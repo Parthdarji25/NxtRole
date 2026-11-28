@@ -481,3 +481,11 @@ how it was recorded so the trade-off stays visible.
 **Key concepts.** **SSRF** (server-side request forgery) tricks a server into opening a private address; NxtRole resolves the name itself and connects only to a public address it checked. A **rate limit** caps how often something may be asked, protecting your server and other people's.
 
 **Interview question.** "A user pastes a link your server will open. What can go wrong?" **Answer.** It may point at internal services directly, by a redirect or by a name that resolves to a private address; so check the scheme, resolve and pin the address, re-check redirects, and limit size and time.
+
+## Entry 43 · After Phase 6 · Letting people correct a guess
+
+**What was built.** The suggested company name can now be changed before the company is added.
+
+**Key concepts.** When software **guesses** (here, a name from a web address), show the guess and let the person correct it before it is saved. A **shared record** (one company row that jobs and watches point to) should not be renamed by a later add, so the screen says which name is kept.
+
+**Interview question.** "Why check a name on the server when the form already checks it?" **Answer.** The form can be skipped; anything can send a request, so only the server's check protects the data. The form's check just answers sooner.

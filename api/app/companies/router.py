@@ -5,7 +5,7 @@ import uuid
 from fastapi import APIRouter, BackgroundTasks, Request
 from pydantic import BaseModel
 
-from app.companies import service
+from app.companies import repository, service
 from app.companies.detect import FoundBoard, detect
 from app.companies.schemas import AddWatch, ChangeWatch, FindCompany, Watches, WatchSaved
 from app.core.deps import CurrentUser
@@ -19,6 +19,8 @@ SEARCHES_A_MINUTE = 10
 
 class Found(BaseModel):
     name: str
+    # The board is already listed under this name, which adding it again keeps.
+    name_fixed: bool
     careers_url: str | None
     # What was done, in words.
     steps: list[str]
@@ -37,8 +39,11 @@ async def find(body: FindCompany, request: Request, current: CurrentUser) -> Fou
     app = request.app.state
     await enforce_rate_limit(app.redis, f"find-company:{current.user.id}", SEARCHES_A_MINUTE, 60)
     result = await detect(app.source_client, body.name_or_url, fetch_page=app.fetch_page)
+    board = result.found
+    known = await repository.by_feed(current.db, board.kind, board.token) if board else None
     return Found(
-        name=result.name,
+        name=known.name if known else result.name,
+        name_fixed=known is not None,
         careers_url=result.careers_url,
         steps=result.steps,
         feed=result.found,

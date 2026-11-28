@@ -110,8 +110,34 @@ async def test_a_company_is_found_before_it_is_watched(owner: Owner) -> None:
     body = found.json()
     assert body["feed"]["token"] == "groww"
     assert body["feed"]["open_jobs"] == 4
+    assert (body["name"], body["name_fixed"]) == ("Groww", False)
     # Looking saves nothing.
     assert (await owner.call("GET", "/api/company-watches")).json()["items"] == []
+
+
+async def test_the_name_chosen_for_a_new_company_is_kept(owner: Owner) -> None:
+    added = await owner.watch("  Groww Invest Tech ")
+
+    assert added.json()["watch"]["name"] == "Groww Invest Tech"
+    assert (await owner.jobs())["items"][0]["company"] == "Groww Invest Tech"
+
+
+async def test_a_job_board_already_listed_keeps_its_name(owner: Owner) -> None:
+    watch = (await owner.watch()).json()["watch"]
+    await owner.call("DELETE", f"/api/company-watches/{watch['id']}")
+
+    found = await owner.call("POST", "/api/company-watches/find", json={"name_or_url": "Groww"})
+    again = await owner.watch("Another spelling")
+
+    assert (found.json()["name"], found.json()["name_fixed"]) == ("Groww", True)
+    assert again.json()["watch"]["name"] == "Groww"
+
+
+async def test_a_company_name_needs_a_letter_or_a_number(owner: Owner) -> None:
+    refused = await owner.watch("--", None)
+
+    assert (refused.status_code, code_of(refused)) == (422, "validation_error")
+    assert (await owner.watch("3M", None)).status_code == 201
 
 
 async def test_watching_twice_or_with_a_wrong_feed_is_refused(owner: Owner) -> None:

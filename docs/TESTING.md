@@ -169,7 +169,7 @@ The test exists; it fails first when the behaviour is removed (checked once); it
 
 ## 9. Edge-case register
 
-Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70), the Phase 2 checklist (E-71 to E-75) Phase 3 (E-76 to E-79), Phase 4 (E-80 to E-83) Phase 5 (E-84 to E-92) and Phase 6 (E-93 to E-101). **Status:** `planned` until the owning phase writes the test; then `written`, then `passing`. The "Planned test" column is the intended name (the phase may refine it).
+Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70), the Phase 2 checklist (E-71 to E-75) Phase 3 (E-76 to E-79), Phase 4 (E-80 to E-83) Phase 5 (E-84 to E-92) and Phase 6 (E-93 to E-102). **Status:** `planned` until the owning phase writes the test; then `written`, then `passing`. The "Planned test" column is the intended name (the phase may refine it).
 
 | ID | Edge case | Phase | Expected behaviour | Planned test | Status |
 |---|---|---|---|---|---|
@@ -274,6 +274,7 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 | E-99 | **A company post that also mentions WhatsApp** | 6 | Warned, not hidden | `test_a_company_post_that_mentions_whatsapp_is_warned_not_hidden` | passing |
 | E-100 | **Repeated adding or retrying** | 6 | Refused for a minute | `test_adding_companies_is_limited`, `test_sources_report_their_health_and_can_be_retried` | passing |
 | E-101 | **A job address that is wrong or gone** | 6 | "This job is not here" | `jobs.test.tsx`: never asks the API about an address that cannot be a job | passing |
+| E-102 | **A company name that is wrong, empty or already listed** | 6 | Can be corrected first; needs a letter or number; a listed job board keeps its name and the screen says so | `test_the_name_chosen_for_a_new_company_is_kept`, `test_a_job_board_already_listed_keeps_its_name`, `test_a_company_name_needs_a_letter_or_a_number`; `jobs.test.tsx`: saves the name as it was corrected, asks for a name before adding, does not offer to rename | passing |
 
 ## 10. Threat tests (from `docs/SECURITY.md`)
 

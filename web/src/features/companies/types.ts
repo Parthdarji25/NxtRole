@@ -17,6 +17,8 @@ export type Watch = {
 
 export type Found = {
   name: string;
+  /** The job board is already listed under this name, so it cannot be changed. */
+  name_fixed: boolean;
   careers_url: string | null;
   steps: string[];
   feed: {

@@ -7,7 +7,11 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 FeedKind = Literal["greenhouse", "lever", "ashby"]
-CompanyName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
+# A name needs a letter or a number: it is what jobs of one company are matched on.
+CompanyName = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=2, max_length=120, pattern=r"[^\W_]"),
+]
 
 
 class FindCompany(BaseModel):

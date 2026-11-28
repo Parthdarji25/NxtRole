@@ -345,6 +345,7 @@ describe("a job's page with the API", () => {
 describe("watched companies with the API", () => {
   const found = {
     name: "Another company",
+    name_fixed: false,
     careers_url: null,
     steps: ["It has a public job feed"],
     feed: {
@@ -356,16 +357,23 @@ describe("watched companies with the API", () => {
     },
   };
 
-  it("adds a company only after it is shown and agreed to", async () => {
-    const server = await open(<CompaniesContainer />, {
-      "POST /api/company-watches/find": [ok(found)],
-      "POST /api/company-watches": [{ status: 201, body: { watch: watch(), event_id: "e1" } }],
-    });
+  const saved = (name: string) => ({
+    status: 201,
+    body: { watch: { ...watch(), name }, event_id: "e1" },
+  });
+  const findIt = async () => {
     await screen.findByText("Test company");
-
     await userEvent.type(screen.getByLabelText("Company name or careers page"), "Another");
     await press("Find their job feed");
     await screen.findByText("It has a public job feed");
+  };
+
+  it("adds a company only after it is shown and agreed to", async () => {
+    const server = await open(<CompaniesContainer />, {
+      "POST /api/company-watches/find": [ok(found)],
+      "POST /api/company-watches": [saved("Another company")],
+    });
+    await findIt();
     expect(server.count("POST /api/company-watches")).toBe(0);
     await press("Add Another company");
 
@@ -376,6 +384,52 @@ describe("watched companies with the API", () => {
       feed_token: "another",
       careers_url: null,
     });
+  });
+
+  it("saves the name as it was corrected", async () => {
+    const server = await open(<CompaniesContainer />, {
+      "POST /api/company-watches/find": [ok(found)],
+      "POST /api/company-watches": [saved("AnotherCo Labs")],
+    });
+    await findIt();
+    const name = screen.getByLabelText("Company name");
+
+    await userEvent.clear(name);
+    await userEvent.type(name, "  AnotherCo   Labs {Enter}");
+
+    expect(await screen.findByText("AnotherCo Labs added")).toBeVisible();
+    expect(bodyOf(server, "POST /api/company-watches")).toMatchObject({ name: "AnotherCo Labs" });
+  });
+
+  it("asks for a name before adding", async () => {
+    const server = await open(<CompaniesContainer />, {
+      "POST /api/company-watches/find": [ok(found)],
+    });
+    await findIt();
+
+    await userEvent.clear(screen.getByLabelText("Company name"));
+    await userEvent.type(screen.getByLabelText("Company name"), "--");
+    await press("Add --");
+
+    expect(screen.getByText("Enter the company’s name.")).toBeVisible();
+    expect(server.count("POST /api/company-watches")).toBe(0);
+  });
+
+  it("does not offer to rename a job board already listed", async () => {
+    const server = await open(<CompaniesContainer />, {
+      "POST /api/company-watches/find": [ok({ ...found, name_fixed: true })],
+      "POST /api/company-watches": [saved("Another company")],
+    });
+    await findIt();
+
+    expect(
+      screen.getByText("NxtRole already lists this company as Another company."),
+    ).toBeVisible();
+    expect(screen.queryByLabelText("Company name")).toBeNull();
+    await press("Add Another company");
+
+    await screen.findByText("Another company added");
+    expect(bodyOf(server, "POST /api/company-watches")).toMatchObject({ name: "Another company" });
   });
 
   it("removes a company with an Undo", async () => {

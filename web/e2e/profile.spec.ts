@@ -39,6 +39,8 @@ test.describe("on a desktop", () => {
   test.use({ viewport: DESKTOP });
 
   test("resume to approved profile, search, rules and a second version", async ({ page }) => {
+    // Two uploads and five screens: about 35 seconds on a computer short of memory.
+    test.setTimeout(90_000);
     await signIn(page, "resume-desktop");
     await open(page, "/resume");
     await expect(heading(page, "Approve your profile first")).toBeVisible();

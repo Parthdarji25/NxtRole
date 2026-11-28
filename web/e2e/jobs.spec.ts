@@ -81,7 +81,8 @@ test.describe("on a desktop", () => {
     await press(page, "Get details");
     await press(page, "Fill in the details by hand");
     await page.getByLabel("Job title").fill("Data entry from home");
-    await page.getByLabel("Company").fill("Test desk");
+    // By role: a job already listed behind the drawer has a "Company" tab as well.
+    await page.getByRole("textbox", { name: "Company", exact: true }).fill("Test desk");
     await page
       .getByLabel("Job description (optional)")
       .fill("Pay a registration fee of Rs 999 to start. <b>Work from home.</b>");

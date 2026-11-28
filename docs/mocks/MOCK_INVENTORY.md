@@ -86,6 +86,7 @@ extra Search fields with one Save; Privacy without switches; "Change" on a rule 
 | Sources | Pause and Remove per company; "Where jobs come from"; says when jobs are read; no alerts panel |
 | Safety rules | A switch on means "hide"; warn-only rules start off |
 | Setup step 3 | Companies to watch, not a list of sites |
+| Add a company | A "Company name" box before adding, so a suggested name can be corrected (D-059) |
 
 ## New screens (decisions, no mock yet)
 

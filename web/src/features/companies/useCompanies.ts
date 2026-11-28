@@ -24,10 +24,10 @@ export function useCompanies() {
       : { status: "loading" };
 
   /** Makes a change, shows what is stored now and offers to take it back. */
-  async function change(task: () => Promise<{ event_id: string | null }>, saved: string) {
+  async function change(task: () => Promise<{ event_id: string | null }>, saved: () => string) {
     const done = await task();
     await refresh();
-    offerUndo({ eventId: done.event_id, saved, undone: "Change undone", refresh });
+    offerUndo({ eventId: done.event_id, saved: saved(), undone: "Change undone", refresh });
   }
   const quietly = (task: Promise<void>) =>
     void task.catch((error: unknown) => showToast(reasonFor(error)));
@@ -36,14 +36,32 @@ export function useCompanies() {
     list,
     find: findCompany,
     /** A failure is shown by the form that asked, so it is passed on. */
-    add: (watch: NewWatch) => change(() => addWatch(watch), `${watch.name} added`),
+    add: async (watch: NewWatch) => {
+      let name = watch.name;
+      await change(
+        async () => {
+          const done = await addWatch(watch);
+          // A company NxtRole already knows keeps the name it has.
+          name = done.watch?.name ?? name;
+          return done;
+        },
+        () => `${name} added`,
+      );
+      return name;
+    },
     pause: (watch: Watch, paused: boolean) =>
       quietly(
         change(
           () => pauseWatch(watch.id, paused),
-          paused ? `${watch.name} paused` : `${watch.name} is checked again`,
+          () => (paused ? `${watch.name} paused` : `${watch.name} is checked again`),
         ),
       ),
-    remove: (watch: Watch) => quietly(change(() => removeWatch(watch.id), `${watch.name} removed`)),
+    remove: (watch: Watch) =>
+      quietly(
+        change(
+          () => removeWatch(watch.id),
+          () => `${watch.name} removed`,
+        ),
+      ),
   };
 }
