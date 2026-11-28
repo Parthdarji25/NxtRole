@@ -7,6 +7,7 @@ from app.core.idempotency import IdempotencyKey
 from app.files.models import File
 from app.history.models import Event, Proposal
 from app.jobs.models import Job, JobContactKey, JobSighting, UserJobState
+from app.matching.models import EvalLabel, EvalRun, JobScore, ProfileEmbedding
 from app.preferences.models import SearchPreferences
 from app.profile.models import ProfileVersion
 from app.rules.models import Rule
@@ -21,12 +22,16 @@ __all__ = [
     "BackgroundJob",
     "Company",
     "CompanyWatch",
+    "EvalLabel",
+    "EvalRun",
     "Event",
     "File",
     "IdempotencyKey",
     "Job",
     "JobContactKey",
+    "JobScore",
     "JobSighting",
+    "ProfileEmbedding",
     "ProfileVersion",
     "Proposal",
     "RefreshToken",

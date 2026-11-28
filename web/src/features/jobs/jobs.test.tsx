@@ -41,6 +41,9 @@ const job = (part: Partial<JobItem> = {}): JobItem => ({
   url: "https://careers.example.com/1",
   trust: { level: "high", reason: "No warning signs found" },
   saved: false,
+  score: null,
+  unsure: false,
+  score_pending: false,
   ...part,
 });
 
@@ -80,6 +83,19 @@ const detail = (part: Partial<JobDetail> = {}): JobDetail => ({
     careers_url: null,
   },
   similar: 0,
+  fit: {
+    status: "not_scored",
+    score: null,
+    score_a: null,
+    score_b: null,
+    unsure: false,
+    reasons: [],
+    missing_skills: [],
+    scored_at: null,
+    older_profile: false,
+  },
+  label: null,
+  hidden_by_rules: [],
   ...part,
 });
 
@@ -117,11 +133,12 @@ const list = (items: JobItem[], part: Partial<JobList> = {}): JobList => ({
   items,
   next_cursor: null,
   counts: { all: items.length, saved: 0, companies: 1 },
-  hidden: { older: 0, set_aside: 0, by_safety: 0 },
+  outside_rules: [],
+  hidden: { older: 0, set_aside: 0, by_safety: 0, by_rules: 0 },
   ...part,
 });
 
-const LIST = "GET /api/jobs?segment=all&sort=newest";
+const LIST = "GET /api/jobs?segment=all&sort=match";
 const DETAIL = `GET /api/jobs/${ID}`;
 const STATE_PUT = `PUT /api/jobs/${ID}/state`;
 const WATCHES = "GET /api/company-watches";
@@ -151,6 +168,7 @@ describe("what the list asks for", () => {
     sort: "salary",
     postedWithin: 7,
     remoteOnly: true,
+    minScore: null,
   };
 
   it("sends the filters of the chosen view only", () => {

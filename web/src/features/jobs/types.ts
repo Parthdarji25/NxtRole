@@ -23,13 +23,21 @@ export type JobItem = {
   url: string | null;
   trust: { level: TrustLevel; reason: string } | null;
   saved: boolean;
+  /** The match score, 0 to 100; null when not scored. */
+  score: number | null;
+  /** The two scorings disagree, or the post says too little. */
+  unsure: boolean;
+  /** Chosen for scoring and still waiting for the AI. */
+  score_pending: boolean;
 };
 
 export type JobList = {
   items: JobItem[];
+  /** Hidden by a rule, yet scored very high. */
+  outside_rules: JobItem[];
   next_cursor: string | null;
   counts: { all: number; saved: number; companies: number };
-  hidden: { older: number; set_aside: number; by_safety: number };
+  hidden: { older: number; set_aside: number; by_safety: number; by_rules: number };
 };
 
 export type Signal = {
@@ -71,14 +79,35 @@ export type JobDetail = JobItem & {
   };
   /** Other jobs that share a personal contact with this one. */
   similar: number;
+  fit: Fit;
+  /** The owner's "Good fit" or "Not a fit". */
+  label: Label | null;
+  /** Why the list does not show it. */
+  hidden_by_rules: { rule_id: string; text: string }[];
+};
+
+export type Label = "good" | "not_for_me";
+
+export type Fit = {
+  status: "scored" | "pending" | "not_scored" | "no_profile" | "risky";
+  score: number | null;
+  score_a: number | null;
+  score_b: number | null;
+  unsure: boolean;
+  reasons: { kind: "good" | "gap"; point: string; quote: string }[];
+  missing_skills: string[];
+  scored_at: string | null;
+  older_profile: boolean;
 };
 
 export type Filters = {
   segment: "all" | "saved" | "companies";
-  sort: "newest" | "salary";
+  sort: "match" | "newest" | "salary";
   /** Days, or null for any time. */
   postedWithin: 1 | 3 | 7 | 30 | null;
   remoteOnly: boolean;
+  /** Only jobs scored at least this much, or null for any. */
+  minScore: 80 | 90 | null;
 };
 
 export type SourceHealth = {

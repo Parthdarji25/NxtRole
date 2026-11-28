@@ -6,7 +6,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
 from app.ai.budget import Budget
-from app.ai.models import Role, chain
+from app.ai.models import OWN_MODEL_ROLES, chain
 from app.ai.usage import PROVIDER, Status, ai_status, recent_usage
 from app.core.deps import CurrentUser
 
@@ -54,7 +54,7 @@ async def ai(request: Request, current: CurrentUser) -> Ai:
     return Ai(
         status=await ai_status(budget, settings),
         provider=PROVIDER,
-        models=[Model(role=role.value, name=chain(settings, role)[0]) for role in Role],
+        models=[Model(role=role.value, name=chain(settings, role)[0]) for role in OWN_MODEL_ROLES],
         requests_per_day=settings.ai_requests_per_day,
         tokens_per_day=settings.ai_tokens_per_day,
         usage=[Day.model_validate(row, from_attributes=True) for row in rows],

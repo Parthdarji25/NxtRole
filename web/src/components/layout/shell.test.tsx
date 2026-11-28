@@ -96,8 +96,9 @@ describe("search and agent log", () => {
     await userEvent.keyboard("{Control>}k{/Control}");
     const box = screen.getByRole("searchbox");
     expect(box).toHaveFocus();
-    await userEvent.type(box, "react");
-    expect(screen.getByRole("status")).toHaveTextContent("Nothing found.");
+    // One letter is not searched.
+    await userEvent.type(box, "r");
+    expect(screen.getByRole("status")).toHaveTextContent("Type at least two letters.");
   });
 
   it("forgets the search text after closing", async () => {

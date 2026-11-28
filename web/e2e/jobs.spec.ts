@@ -36,6 +36,8 @@ test.describe("on a desktop", () => {
   test.use({ viewport: DESKTOP });
 
   test("watch a company, read its jobs and check one", async ({ page }) => {
+    // A long journey with several accessibility checks: about 40 seconds.
+    test.setTimeout(120_000);
     await signIn(page, "jobs-desktop");
     await open(page, "/jobs");
     await page.getByRole("link", { name: "Watch companies" }).click();
@@ -69,6 +71,41 @@ test.describe("on a desktop", () => {
     // The change survives a reload, and the undone one stays undone.
     await page.reload();
     await expect(page.getByRole("button", { name: "✓ Saved" })).toBeVisible();
+
+    // No profile yet, so no score; the owner's own answer is saved all the same.
+    await expect(page.getByText("Approve your profile first", { exact: false })).toBeVisible();
+    await press(page, "Good fit");
+    await expect(page.getByText("Your answer is saved")).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Good fit", pressed: true })).toBeVisible();
+
+    // A rule hides jobs and says so, and its removal brings them back.
+    await open(page, "/settings/sources");
+    await press(page, "+ Add a rule");
+    await page.getByLabel("Word in the job title").fill("manager");
+    await press(page, "Add rule");
+    await expect(page.getByText("Hid 1 job this month")).toBeVisible();
+    await accessibleAndNotWide(page, "rules");
+
+    await open(page, "/jobs");
+    await expect(page.getByText("1 hidden by your rules", { exact: false })).toBeVisible();
+
+    // Search finds it all the same.
+    await page.keyboard.press("Control+k");
+    await page.getByRole("searchbox").fill("internal audit");
+    const search = page.getByRole("dialog", { name: "Search" });
+    await expect(search.getByRole("link", { name: /Internal Audit/ })).toBeVisible();
+    await accessibleAndNotWide(page, "search");
+    await search.getByRole("link", { name: /Internal Audit/ }).click();
+    await expect(page.getByText("Hidden by your rules:", { exact: false })).toBeVisible();
+
+    await open(page, "/settings/sources");
+    await press(page, /^Delete: Hide job titles/);
+    await expect(page.getByText("Rule deleted")).toBeVisible();
+
+    await open(page, "/settings?section=ai");
+    await expect(page.getByText("Match scores agree with you")).toBeVisible();
+    await accessibleAndNotWide(page, "AI settings");
   });
 
   test("a job added by hand with a fee is flagged and hidden", async ({ page }) => {
@@ -137,5 +174,12 @@ test.describe("on a phone", () => {
     // "Back" returns to the same view of the list.
     await page.getByRole("link", { name: "Jobs" }).first().click();
     await expect(page.getByRole("button", { name: /All companies/ })).toBeVisible();
+
+    // Phones search from the top of Today.
+    await open(page, "/today");
+    await press(page, "Search");
+    await page.getByRole("searchbox").fill("illustrator");
+    await expect(page.getByRole("link", { name: /Creative Illustrator/ })).toBeVisible();
+    await accessibleAndNotWide(page, "phone search");
   });
 });

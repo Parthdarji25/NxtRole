@@ -1,6 +1,7 @@
 """Jobs as the screens see them, and what the owner does with them."""
 
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
@@ -9,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.companies import repository as companies
 from app.core.errors import AppError
+from app.evals import labels
 from app.history import service as history
 from app.history.models import Event
 from app.history.snapshot import not_found
@@ -18,8 +20,10 @@ from app.jobs.schemas import (
     ChangeState,
     CompanyInfo,
     Counts,
+    Fit,
     HiddenCounts,
     HiddenSimilar,
+    HidingRule,
     JobDetail,
     JobItem,
     JobList,
@@ -28,6 +32,12 @@ from app.jobs.schemas import (
     Trust,
     TrustReportIn,
 )
+from app.matching import scores
+from app.profile import repository as profiles
+from app.rules import filter as rule_filter
+from app.rules import kinds, learn
+from app.rules import repository as rules_repository
+from app.rules.models import Rule
 from app.sources.models import Source
 from app.trust import rules
 from app.trust.models import TrustCheck, TrustReport
@@ -36,6 +46,9 @@ from app.user_settings import safety
 CHANGE = "job_state"
 AI_RULE = "specific_description"
 NOTHING_FOUND = "No warning signs found"
+# A job a rule hides is still shown when it scores at least this much (D-060).
+OUTSIDE_SCORE = 85
+OUTSIDE_SHOWN = 3
 
 
 def signals_of(check: TrustCheck) -> list[SignalOut]:
@@ -90,6 +103,9 @@ def _item(row: listing.Row, sources: list[str], user_id: uuid.UUID) -> dict[str,
         "url": job.url,
         "trust": trust_of(row.check),
         "saved": bool(row.state and row.state.saved),
+        "score": row.score,
+        "unsure": bool(row.unsure),
+        "score_pending": row.score_pending,
     }
 
 
@@ -102,18 +118,85 @@ async def jobs(
 ) -> JobList:
     now = datetime.now(UTC)
     hidden_rules = await safety.hidden_rules(db, user_id)
-    rows, next_cursor = await listing.page(db, user_id, filters, hidden_rules, now, limit, cursor)
-    everything, saved, hidden = await listing.counts(db, user_id, filters, hidden_rules, now)
-    sources = await listing.source_names(db, [row.job.id for row in rows])
+    active = await rules_repository.active(db, user_id)
+    rule_hidden = rule_filter.hidden(user_id, active) if active else None
+    rows, next_cursor = await listing.page(
+        db, user_id, filters, hidden_rules, now, limit, cursor, rule_hidden
+    )
+    everything, saved, hidden = await listing.counts(
+        db, user_id, filters, hidden_rules, now, rule_hidden
+    )
+    outside: list[listing.Row] = []
+    if rule_hidden is not None and cursor is None and filters.segment == "all":
+        outside = await listing.outside_rules(
+            db, user_id, hidden_rules, rule_hidden, OUTSIDE_SCORE, OUTSIDE_SHOWN
+        )
+    sources = await listing.source_names(db, [row.job.id for row in [*rows, *outside]])
     watched = await companies.watched(db, user_id)
+
+    def items(found: list[listing.Row]) -> list[JobItem]:
+        return [JobItem(**_item(row, sources.get(row.job.id, []), user_id)) for row in found]
+
     return JobList(
-        items=[JobItem(**_item(row, sources.get(row.job.id, []), user_id)) for row in rows],
+        items=items(rows),
+        outside_rules=items(outside),
         next_cursor=next_cursor,
         counts=Counts(all=everything, saved=saved, companies=len(watched)),
         hidden=HiddenCounts(
-            older=hidden.older, set_aside=hidden.set_aside, by_safety=hidden.by_safety
+            older=hidden.older,
+            set_aside=hidden.set_aside,
+            by_safety=hidden.by_safety,
+            by_rules=hidden.by_rules,
         ),
     )
+
+
+async def _fit(db: AsyncSession, user_id: uuid.UUID, row: listing.Row) -> Fit:
+    if row.check is not None and row.check.level == "risky":
+        return Fit(status="risky")
+    profile = await profiles.approved(db, user_id)
+    if profile is None:
+        return Fit(status="no_profile")
+    found = await scores.latest_row(db, user_id, row.job.id)
+    if found is None:
+        return Fit(status="not_scored")
+    if found.score is None:
+        return Fit(status="pending")
+    return Fit.model_validate(
+        {
+            "status": "scored",
+            "score": found.score,
+            "score_a": found.score_a,
+            "score_b": found.score_b,
+            "unsure": found.unsure,
+            "reasons": found.reasons,
+            "missing_skills": found.missing_skills,
+            "scored_at": found.scored_at,
+            "older_profile": found.profile_version_id != profile.id,
+        }
+    )
+
+
+async def _hiding_rules(
+    db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID
+) -> list[HidingRule]:
+    active: Sequence[Rule] = await rules_repository.active(db, user_id)
+    if not active:
+        return []
+    conditions = [rule_filter.hidden(user_id, [rule]) for rule in active]
+    statement = (
+        listing.base(user_id)
+        .where(Job.id == job_id)
+        .with_only_columns(*conditions, maintain_column_froms=True)
+    )
+    found = (await db.execute(statement)).first()
+    if found is None:
+        return []
+    return [
+        HidingRule(rule_id=rule.id, text=kinds.describe(rule.kind, rule.value))
+        for rule, breaks in zip(active, found, strict=True)
+        if breaks
+    ]
 
 
 async def _row(db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID) -> listing.Row:
@@ -181,6 +264,9 @@ async def detail(db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID) -> Job
             careers_url=company.careers_url,
         ),
         similar=len(await _similar(db, user_id, job.id)),
+        fit=await _fit(db, user_id, row),
+        label=(chosen.label if (chosen := await labels.of(db, user_id, job.id)) else None),
+        hidden_by_rules=await _hiding_rules(db, user_id, job.id),
     )
 
 
@@ -206,7 +292,20 @@ async def change_state(
     if wanted.hidden is not None:
         values["hidden"] = wanted.hidden
         values["hidden_by"] = "you" if wanted.hidden else None
-    return await _apply(db, user_id, job_id, values)
+    event = await _apply(db, user_id, job_id, values)
+    if event is not None and wanted.skipped:
+        # Similar reasons may now suggest a rule; it hides nothing until confirmed.
+        await learn.suggest(db, user_id)
+    return event
+
+
+async def label(
+    db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID, wanted: str | None
+) -> Event | None:
+    await _row(db, user_id, job_id)
+    return await history.apply_change(
+        db, user_id, "job_label", job_id, {"label": wanted}, expected_version=None
+    )
 
 
 async def keep(db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID) -> Event | None:

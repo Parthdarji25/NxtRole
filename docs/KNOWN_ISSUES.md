@@ -44,9 +44,9 @@ Mock conflicts are tracked in `docs/mocks/MOCK_INVENTORY.md` (M1 to M22) and the
 | KI-031 | 2026-11-28 | Sources | Jobs are read only when a company is added, on "Retry now", or by running `fetch-jobs`. Nothing runs on a schedule yet (FR-033) | medium | open | 8 |
 | KI-032 | 2026-11-28 | Sources | Settings does not show each source's last run, jobs read and error count (FR-032), and the banner does not say how many jobs a recovered source added (FR-031) | low | open | 8 |
 | KI-033 | 2026-11-28 | Jobs | The Company tab has no watching-since date, latest signal or alert switch (FR-040) | low | open | 8 |
-| KI-034 | 2026-11-28 | Jobs | Pay in another currency is shown as written, not converted to rupees (FR-043) | low | open | 7 |
-| KI-035 | 2026-11-28 | Jobs | A posting that says only "Remote", with no country, is kept although it may be for another country | low | open | 7 |
-| KI-036 | 2026-11-28 | Trust | A personal phone number without WhatsApp, or a post with no company contact at all, has no rule of its own (part of FR-053) | medium | open | 7 |
+| KI-034 | 2026-11-28 | Jobs | Pay in another currency is shown as written, not converted to rupees (FR-043) | low | moved to Phase 8 (D-060) | 8 |
+| KI-035 | 2026-11-28 | Jobs | A posting that says only "Remote", with no country, is kept although it may be for another country | low | moved to Phase 8 (D-060) | 8 |
+| KI-036 | 2026-11-28 | Trust | A personal phone number without WhatsApp, or a post with no company contact at all, has no rule of its own (part of FR-053) | medium | moved to Phase 8 (D-060) | 8 |
 | KI-037 | 2026-11-28 | Trust | The AI description check does not run for jobs added by hand | low | open | 8 |
 | KI-038 | 2026-11-28 | Trust | After the rules change, jobs show no trust badge until the next `fetch-jobs` | low | open | 8 |
 | KI-039 | 2026-11-28 | Jobs | A job added by hand is not merged with the same job later read from a board, and cannot be deleted (only set aside) | low | open | 9 |
@@ -56,5 +56,11 @@ Mock conflicts are tracked in `docs/mocks/MOCK_INVENTORY.md` (M1 to M22) and the
 | KI-043 | 2026-11-28 | Add a job | A careers page that builds its text with JavaScript cannot be read from its link; the details are typed by hand | low | accepted | - |
 | KI-044 | 2026-11-28 | Tests | Three long browser tests have a longer time limit: two that visit every screen (about 80 seconds each alone) and the resume journey (about 36 seconds on 29 Nov 2026) | low | accepted | - |
 | KI-045 | 2026-11-29 | Companies | A company already listed keeps its name: removing it and adding it again with the same name in different capitals, or the same job board with another name, does not rename it (D-059) | low | open | 9 |
-| KI-046 | 2026-11-29 | Sources and memory | The screen says "Your rules filter jobs before any AI runs", but saved rules and search settings do not filter the Jobs list yet; Phase 7 builds the rule filter | medium | open | 7 |
+| KI-046 | 2026-11-29 | Sources and memory | The screen said rules filter jobs before they did | medium | fixed in Phase 7 | 7 |
 | KI-047 | 2026-11-29 | Tests | On the founder's computer (7.9 GB memory, little free) the Jobs browser tests fail when two or three run at once: requests are not answered in time. One at a time, all 276 browser tests passed (274 in one run; a keyboard test on rerun; the resume test after its longer limit). The cause of the slowness is not proven | medium | open; compare with GitHub's checks | 8 |
+| KI-048 | 2026-11-29 | Scoring | The two passes often differ by 5 or more, even with the same model (30 and 22 in a real run), so many scores may be marked "unsure" | medium | open: review after real labels | 13 |
+| KI-049 | 2026-11-29 | Scoring | The judge model hits its free limit quickly and the main model is used twice, which uses its allowance faster | low | open | 12 |
+| KI-050 | 2026-11-29 | Search | The similarity floor (0.58) was measured on 13 recorded posts; it may need tuning on real jobs | low | open | 13 |
+| KI-051 | 2026-11-29 | Hosting | The local model needs about 200 MB on disk and loads inside the API; whether it fits the free host is unchecked (search falls back to words) | medium | open | 15 |
+| KI-052 | 2026-11-29 | Rules | Company types are unknown, so a company-type rule is shown as "not checked yet" (D-060) | low | accepted | - |
+| KI-053 | 2026-11-29 | Scoring | Scores and the acceptance test have not run on the founder's real profile and jobs; 26 labels are needed for a pass or fail | medium | open (founder) | 16 |

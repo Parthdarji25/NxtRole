@@ -21,6 +21,7 @@ from app.db.session import create_engine
 from app.health.service import CHECK_TIMEOUT_SECONDS, ping_redis
 from app.jobs.command import fetch_jobs
 from app.jobs.fetch import ADAPTERS
+from app.matching.command import score_now
 from app.setup_local import setup_local
 
 CONTAINER_HINT = (
@@ -163,7 +164,10 @@ def run_check_ai(env_file: Path = ENV_FILE) -> int:
 
 
 def run_database_command(
-    command: str, session_id: str | None = None, source: str | None = None
+    command: str,
+    session_id: str | None = None,
+    source: str | None = None,
+    limit: int | None = None,
 ) -> int:
     """The commands that work on the database, with one set of plain error messages."""
     try:
@@ -175,6 +179,7 @@ def run_database_command(
             "list-sessions": lambda: admin.list_sessions(settings, terminal),
             "revoke-sessions": lambda: admin.revoke_sessions(settings, terminal, session_id),
             "fetch-jobs": lambda: fetch_jobs(settings, source),
+            "score": lambda: score_now(settings, limit),
         }
         outcome = asyncio.run(actions[command](), loop_factory=new_event_loop)
     except (ConfigError, admin.CommandError) as error:
@@ -208,6 +213,10 @@ def main(argv: list[str] | None = None) -> int:
     revoke.add_argument("--session", help="only this one (the id shown by list-sessions)")
     fetch = commands.add_parser("fetch-jobs", help="read the watched companies' job boards now")
     fetch.add_argument("--source", choices=sorted(ADAPTERS), help="only this source")
+    score = commands.add_parser("score", help="score the best jobs with AI now")
+    score.add_argument(
+        "--limit", type=int, choices=range(1, 101), metavar="1-100", help="the most jobs to score"
+    )
     args = parser.parse_args(argv)
 
     if args.command == "check-config":
@@ -217,7 +226,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "check-ai":
         return run_check_ai()
     return run_database_command(
-        args.command, getattr(args, "session", None), getattr(args, "source", None)
+        args.command,
+        getattr(args, "session", None),
+        getattr(args, "source", None),
+        getattr(args, "limit", None),
     )
 
 

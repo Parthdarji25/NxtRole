@@ -15,6 +15,8 @@ from app.db.session import set_current_user
 from app.jobs import repository
 from app.jobs.ingest import Counts, save_board
 from app.jobs.normalize import JobDraft, normalize
+from app.matching.embed import Embedder
+from app.matching.index import embed_jobs
 from app.sources.ashby import Ashby
 from app.sources.base import (
     Adapter,
@@ -61,6 +63,8 @@ class BoardResult:
 @dataclass
 class Report:
     boards: list[BoardResult] = field(default_factory=list)
+    # Jobs prepared for search by meaning; None when that was not asked for or did not work.
+    embedded: int | None = None
 
     def totals(self) -> Counts:
         total = Counts()
@@ -99,6 +103,7 @@ async def run_fetch(
     kind: str | None = None,
     company_id: uuid.UUID | None = None,
     now: datetime | None = None,
+    embedder: Embedder | None = None,
 ) -> Report:
     now = now or datetime.now(UTC)
     async with sessions() as db:
@@ -127,6 +132,10 @@ async def run_fetch(
     # A run for everything also checks the jobs that are on no board.
     if kind is None and company_id is None:
         await _check_added_jobs(sessions, now)
+    # Last, and never able to fail the run: the jobs are already saved.
+    if embedder is not None:
+        indexed = await embed_jobs(sessions, embedder)
+        report.embedded = None if indexed.unavailable else indexed.done
     return report
 
 

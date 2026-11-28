@@ -7,7 +7,15 @@ import { api } from "@/lib/api";
 import { SLOW_TIMEOUT_MILLISECONDS } from "@/lib/http";
 
 import type { NewJob } from "./AddJobDrawer";
-import type { Filters, JobDetail, JobFields, JobList, JobState, SourceHealth } from "./types";
+import type {
+  Filters,
+  JobDetail,
+  JobFields,
+  JobList,
+  JobState,
+  Label,
+  SourceHealth,
+} from "./types";
 
 export const JOBS = ["jobs"];
 export const SOURCES = ["sources"];
@@ -25,6 +33,7 @@ export function listQuery(filters: Filters, company: string | null): string {
     sort: filters.sort,
   });
   if (filters.remoteOnly) query.set("remote", "true");
+  if (filters.minScore) query.set("min_score", String(filters.minScore));
   // "Posted" is offered for all jobs only.
   if (filters.segment === "all" && filters.postedWithin) {
     query.set("posted_within", String(filters.postedWithin));
@@ -56,6 +65,12 @@ export const reportTrust = (id: string, rule: string, note: string) =>
   api<null>(`/api/jobs/${id}/trust-report`, {
     method: "POST",
     body: { rule, note: note || null },
+  });
+
+export const labelJob = (id: string, label: Label | null) =>
+  api<{ label: Label | null; event_id: string | null }>(`/api/jobs/${id}/label`, {
+    method: "PUT",
+    body: { label },
   });
 
 export const readLink = (url: string) =>

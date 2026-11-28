@@ -609,7 +609,7 @@ requirements that need one. **Priority** is MVP (in the first release) or Later 
 
 | ID | Requirement | Priority | Screen / job |
 |---|---|---|---|
-| FR-063 | Jobs are filtered by the owner's confirmed rules (titles, places, minimum fixed pay, remote, excluded companies, notice period) before any AI runs. Jobs the rules hide are counted, not shown. | MVP | J1, S06 |
+| FR-063 | Jobs are filtered by the owner's confirmed rules (places, minimum fixed pay, work style, experience, excluded companies, title words, notice period) before any AI runs; wanted job titles only affect ranking, and a detail a post does not state never hides it (D-060). Jobs the rules hide are counted, not shown. | MVP | J1, S06 |
 | FR-064 | Remaining jobs are ranked by local embeddings and keyword search, and only the top 30 each day go to the AI for scoring. | MVP | J1 |
 | FR-065 | The AI scores each job twice, independently, and gives three reasons, each with a quote from the job post. Code checks that every quote really appears in the post. A reason with a quote that does not appear is dropped, and a job with no valid reason is marked "unsure".<br>**Test:** Given an AI answer that quotes text not in the post, When validated, Then that reason is removed and the score is flagged unsure. | MVP | J1, S07 |
 | FR-066 | "Why it fits" shows the reasons with their quotes, the missing skills, and the line "Every quote above was checked word for word against the job post". | MVP | S07 |
@@ -625,7 +625,7 @@ requirements that need one. **Priority** is MVP (in the first release) or Later 
 | ID | Requirement | Priority | Screen / job |
 |---|---|---|---|
 | FR-071 | "Your rules" lists every rule with its source ("You set" or "Learned from N skips") and its effect ("Hid 41 jobs this month"). The owner can add, edit and delete rules (for example a minimum fixed pay, or skipping "immediate joiners only" roles). | MVP | S21 |
-| FR-072 | When the owner skips several jobs with the same reason, NxtRole suggests a rule ("Hide IT services companies?") that shows the evidence and waits for the owner. Nothing is learned without a Confirm.<br>**Test:** Given 4 skips with the reason "Company type", When the weekly learning runs, Then one suggestion appears with the 4 jobs as evidence and no rule is active until confirmed. | MVP | S21, S18 |
+| FR-072 | When the owner skips several jobs with the same reason, NxtRole suggests a rule ("Hide IT services companies?") that shows the evidence and waits for the owner. Nothing is learned without a Confirm.<br>**Test:** Given 3 skips with the reason "Company type" within 30 days, When the third is saved, Then one suggestion appears with the jobs as evidence (D-060) and no rule is active until confirmed. | MVP | S21, S18 |
 | FR-073 | A dismissed suggestion is not suggested again for 30 days. A confirmed rule starts on the next run. | MVP | S21 |
 | FR-074 | Rule changes are saved in History and can be undone. | MVP | S21 |
 | FR-075 | Rules are applied before any AI and are shown as the reason when a job is hidden. | MVP | S21, S06 |

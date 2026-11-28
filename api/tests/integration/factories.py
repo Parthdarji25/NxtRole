@@ -16,12 +16,16 @@ from app.db.models import (
     BackgroundJob,
     Company,
     CompanyWatch,
+    EvalLabel,
+    EvalRun,
     Event,
     File,
     IdempotencyKey,
     Job,
     JobContactKey,
+    JobScore,
     JobSighting,
+    ProfileEmbedding,
     ProfileVersion,
     Proposal,
     RefreshToken,
@@ -35,6 +39,7 @@ from app.db.models import (
     UserSettings,
 )
 from app.db.session import create_engine, create_session_factory
+from app.matching.embed import DIMENSIONS
 
 
 async def add_job(session: AsyncSession, added_by: uuid.UUID | None = None, **values: Any) -> Job:
@@ -130,7 +135,13 @@ async def one_row_in_every_table(settings: Settings, email: str) -> uuid.UUID:
                     size_bytes=1,
                 ),
                 BackgroundJob(user_id=user.id, kind="profile_extract"),
-                ProfileVersion(user_id=user.id, version_no=1, status="approved", facts=[]),
+                ProfileVersion(
+                    id=(version := uuid.uuid4()),
+                    user_id=user.id,
+                    version_no=1,
+                    status="approved",
+                    facts=[],
+                ),
                 SearchPreferences(user_id=user.id),
                 Rule(user_id=user.id, kind="min_fixed_pay", value={}, origin="you"),
                 AiUsage(user_id=user.id, day=date(2026, 11, 28), provider="groq", model="test"),
@@ -138,6 +149,29 @@ async def one_row_in_every_table(settings: Settings, email: str) -> uuid.UUID:
                 UserJobState(user_id=user.id, job_id=job.id),
                 TrustReport(user_id=user.id, job_id=job.id, rule="test"),
                 UserSettings(user_id=user.id),
+            ]
+        )
+        await session.flush()
+        # After the version they point at.
+        session.add_all(
+            [
+                ProfileEmbedding(
+                    profile_version_id=version,
+                    user_id=user.id,
+                    embedding=[0.0] * DIMENSIONS,
+                    embedded_with="test",
+                ),
+                JobScore(
+                    user_id=user.id,
+                    job_id=job.id,
+                    profile_version_id=version,
+                    prompt_version="test",
+                    input_hash="test",
+                ),
+                EvalLabel(user_id=user.id, job_id=job.id, label="good"),
+                EvalRun(
+                    user_id=user.id, kind="scoring", compared=0, agreed=0, prompt_version="test"
+                ),
             ]
         )
         return user.id

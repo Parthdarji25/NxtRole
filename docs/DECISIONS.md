@@ -70,6 +70,8 @@ Status values: **Accepted** (agreed by the founder) · **Superseded by D-xxx**.
 | D-057 | Phase 6 screens approved: age never lowers trust, any age listed, safety defaults | Phase 6 |
 | D-058 | Phase 6 approved; its open items stay in Known issues | Phase 6 |
 | D-059 | A company's name can be corrected before it is added | after Phase 6 |
+| D-060 | Phase 7 plan: rules, scoring, suggestions and eval choices | Phase 7 |
+| D-061 | Phase 7 build choices: second pass, thresholds, search floor | Phase 7 |
 
 All 13 questions in ROADMAP section I and all conflicts M1 to M22 are covered. Q1 = D-003, Q2 = D-010, Q3 = D-020,
 Q4 = D-011, Q5 = D-012, Q6 = D-014, Q7 = D-015, Q8 = D-009, Q9 = D-008, Q10 = D-016, Q11 and Q12 = D-002, Q13 = D-004.
@@ -781,6 +783,39 @@ Verification sources for these records are listed in `docs/TECH_STACK.md`.
   name, and the screen says so.
 - **Why:** From a careers page the name comes from the web address ("Jpmorganchase"), and jobs of one company are matched on its name.
 - **Alternatives:** Guess better from the page's title (still a guess); allow renaming listed companies (they are shared, and their jobs are matched on the name).
+
+---
+
+## D-060 · Phase 7 plan accepted (amends FR-063 and FR-072)
+- **Date:** 2026-11-29 · **Status:** Accepted · **From:** Phase 7 plan ("Go": all recommendations)
+- **Decision:**
+  1. A rule hides a job **only when the post clearly breaks it**. A detail the post does not state (such as pay) never hides it.
+  2. **Pay, work style, places, experience and notice period** hide jobs. **Job titles only affect ranking** (amends FR-063).
+  3. NxtRole does not know a company's type, so a company-type rule shows **"not checked yet"**; suggestions name companies instead.
+  4. Each run also scores **up to 3** close jobs that the rules hid; those scoring **85 or more** appear under "Outside your rules".
+  5. A rule is suggested after **3** similar skips within 30 days (amends FR-072, which said 4 in its test). It never applies without a Confirm.
+  6. Screens the mocks do not draw ("Good fit / Not a fit", unsure and pending, adding a rule) are designed in the mock style and **shown first**.
+     Phone search sits on Today, as the phone mock draws it; the Jobs screen gets no new search box.
+  7. Labelled jobs used as **examples** for the AI are left out of the agreement figure, so about 26 labels are needed.
+  8. KI-034 (foreign pay), KI-035 ("Remote" with no country) and KI-036 (personal phone numbers) **move to Phase 8**.
+- **Why:** Nothing is hidden on a guess, and the score test cannot mark its own homework.
+- **Alternatives:** Hide jobs with unknown details; let titles hide jobs; 4 skips; count example labels in the eval.
+
+---
+
+## D-061 · Phase 7 build choices (amends D-033)
+- **Date:** 2026-11-29 · **Status:** Accepted under the founder's instruction to work without waiting for approval; to be reviewed in the Phase 7 report
+- **Decision:**
+  1. The second scoring uses the **judge model, or else the main model again**, never the small model. In a real run with the invented profile, the small
+     model scored 60 where the other two gave 32 and 35.
+  2. Scores: **70** or more counts as "good fit" in the test; **unsure** when the two differ by 5 or more, when no quote passes the check, or when the post has
+     fewer than 80 words; **85** or more shows a job "Outside your rules".
+  3. Search by meaning keeps jobs with a similarity of **0.58** or more (measured on 13 recorded job posts).
+  4. A job is read in up to four pieces of 1,500 characters and the vectors are averaged, so a long "About us" does not drown the requirements.
+  5. A removed rule is kept and marked, so Undo can bring it back.
+  6. Screens the mocks do not draw (label buttons, adding a rule, waiting states, AI tests) were built in the mock style without a separate picture approval.
+- **Why:** Each follows from a measurement or from keeping Undo working.
+- **Alternatives:** Keep the small model as backup (many false "unsure" or high scores); one pass only; a lower search floor (nonsense appears).
 
 ---
 

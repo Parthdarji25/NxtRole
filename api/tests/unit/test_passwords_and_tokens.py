@@ -124,7 +124,7 @@ def unsigned_token() -> str:
         "type": "access",
         "jti": "x",
         "iat": now,
-        "exp": now + 600,
+        "exp": now + 21_600,
     }
     return f"{part({'alg': 'none', 'typ': 'JWT'})}.{part(claims)}."
 
@@ -137,7 +137,8 @@ def signed(**changes: object) -> str:
         "type": "access",
         "jti": "x",
         "iat": now,
-        "exp": now + timedelta(minutes=5),
+        # Built when the tests are collected, so it must outlast the whole run.
+        "exp": now + timedelta(hours=6),
     }
     claims.update(changes)
     return jwt.encode({k: v for k, v in claims.items() if v is not None}, SECRET, "HS256")

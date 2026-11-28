@@ -69,4 +69,6 @@ async def retry(
     app = request.app.state
     # A run takes a while to record itself, so presses are also counted.
     await enforce_rate_limit(app.redis, f"source-retry:{source.id}", 1, 60)
-    tasks.add_task(run_fetch, app.sessions, app.source_client, kind=source.kind)
+    tasks.add_task(
+        run_fetch, app.sessions, app.source_client, kind=source.kind, embedder=app.embedder
+    )

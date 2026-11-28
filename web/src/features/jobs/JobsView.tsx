@@ -14,6 +14,7 @@ import { shortDateTime } from "@/lib/dates";
 import { cn } from "@/lib/cn";
 
 import { ageWords, placeWords, salaryWords, sourceWords } from "./format";
+import { ScoreMark } from "./Fit";
 import type { Filters, JobItem, JobList, SourceHealth } from "./types";
 
 export type JobsState =
@@ -34,11 +35,10 @@ function RowText({ job, now }: { job: JobItem; now: Date }) {
     <>
       <span className="flex w-full items-start justify-between gap-2.5">
         <span className="heading text-[21px] leading-[1.15] break-words">{job.title}</span>
-        {job.trust && (
-          <span className="shrink-0">
-            <TrustBadge level={job.trust.level} />
-          </span>
-        )}
+        <span className="flex shrink-0 flex-col items-end gap-1">
+          <ScoreMark job={job} />
+          {job.trust && <TrustBadge level={job.trust.level} />}
+        </span>
       </span>
       <span className="text-[13px] text-ink-2">
         {job.company} · {placeWords(job)} · {salaryWords(job)}
@@ -96,12 +96,13 @@ function Row({
 }
 
 function hiddenWords(list: JobList, filters: Filters): string {
-  const { older, set_aside: aside, by_safety: safety } = list.hidden;
+  const { older, set_aside: aside, by_safety: safety, by_rules: rules } = list.hidden;
   const parts = [];
   if (older > 0 && filters.postedWithin) {
     const period = filters.postedWithin === 1 ? "24 hours" : `${filters.postedWithin} days`;
     parts.push(`${older} older than ${period}`);
   }
+  if (rules > 0) parts.push(`${rules} hidden by your rules`);
   if (safety > 0) parts.push(`${safety} hidden by your safety rules`);
   if (aside > 0) parts.push(`${aside} set aside by you`);
   return parts.join(", ");
@@ -120,10 +121,13 @@ function FilterBar({
   filters,
   onFilters,
   hidden,
+  review,
 }: {
   filters: Filters;
   onFilters: (filters: Filters) => void;
   hidden: string;
+  /** Where the hidden jobs can be looked at. */
+  review: string;
 }) {
   const set = (part: Partial<Filters>) => onFilters({ ...filters, ...part });
   return (
@@ -133,8 +137,25 @@ function FilterBar({
           value={filters.sort}
           onChange={(event) => set({ sort: event.target.value as Filters["sort"] })}
         >
+          <option value="match">Best match</option>
           <option value="newest">Newest</option>
           <option value="salary">Salary</option>
+        </Select>
+      </Choice>
+      <Choice label="Match">
+        <Select
+          value={filters.minScore ?? ""}
+          onChange={(event) =>
+            set({
+              minScore: event.target.value
+                ? (Number(event.target.value) as Filters["minScore"])
+                : null,
+            })
+          }
+        >
+          <option value="">Any</option>
+          <option value="80">80% +</option>
+          <option value="90">90% +</option>
         </Select>
       </Choice>
       {filters.segment === "all" && (
@@ -169,7 +190,7 @@ function FilterBar({
       {hidden && (
         <span className="text-[13px] text-ink-3 md:ml-auto">
           {hidden} ·{" "}
-          <Link href="/settings?section=safety" className="underline">
+          <Link href={review} className="underline">
             review
           </Link>
         </span>
@@ -248,6 +269,9 @@ export function JobsView({
   now: Date;
 }) {
   const counts = state.status === "ready" ? state.list.counts : null;
+  const byRules = state.status === "ready" && state.list.hidden.by_rules > 0;
+  const bySafety = state.status === "ready" && state.list.hidden.by_safety > 0;
+  const review = byRules && !bySafety ? "/settings/sources" : "/settings?section=safety";
   const listing = filters.segment !== "companies" || company !== null;
 
   function body() {
@@ -256,7 +280,7 @@ export function JobsView({
       return <ErrorState onRetry={state.retry}>{state.message}</ErrorState>;
     }
     const { list } = state;
-    if (list.items.length === 0) {
+    if (list.items.length === 0 && list.outside_rules.length === 0) {
       const hidden = hiddenWords(list, filters);
       if (filters.segment === "saved") {
         return <EmptyState title="Nothing saved yet">Save a job and it stays here.</EmptyState>;
@@ -273,6 +297,11 @@ export function JobsView({
     return (
       <div className="flex items-stretch overflow-hidden lg:rounded-[var(--radius-panel)] lg:border lg:border-rule">
         <div className="w-full min-w-0 lg:max-h-[720px] lg:w-[420px] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-rule">
+          {list.items.length === 0 && (
+            <p className="border-b border-rule py-4 text-sm text-ink-3 lg:px-5">
+              {QUIET_EMPTY.filteredJobs}
+            </p>
+          )}
           <ul aria-label="Jobs">
             {list.items.map((job) => (
               <Row
@@ -290,6 +319,24 @@ export function JobsView({
                 Show more
               </Button>
             </div>
+          )}
+          {list.outside_rules.length > 0 && (
+            <section aria-labelledby="outside-title">
+              <h2 id="outside-title" className="kicker border-b border-rule pt-5 pb-2 lg:px-5">
+                Outside your rules
+              </h2>
+              <ul aria-label="Outside your rules">
+                {list.outside_rules.map((job) => (
+                  <Row
+                    key={job.id}
+                    job={job}
+                    now={now}
+                    selected={job.id === selected}
+                    onSelect={onSelect}
+                  />
+                ))}
+              </ul>
+            </section>
           )}
         </div>
         <section className="min-w-0 flex-1 bg-card px-8 py-7 max-lg:hidden">{panel}</section>
@@ -338,6 +385,7 @@ export function JobsView({
           filters={filters}
           onFilters={onFilters}
           hidden={state.status === "ready" ? hiddenWords(state.list, filters) : ""}
+          review={review}
         />
       )}
 

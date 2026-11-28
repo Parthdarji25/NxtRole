@@ -36,6 +36,7 @@ from app.sources import safe_fetch
 from app.sources.base import BoardNotFound
 from app.sources.safe_fetch import Page
 from tests.ai_helpers import SYNTHETIC_ANSWER, FakeTransport
+from tests.matching_helpers import WordEmbedder
 from tests.source_helpers import recorded
 
 API_DIR = Path(__file__).resolve().parents[1]
@@ -144,6 +145,7 @@ def main() -> int:
                 ai_transport=FakeTransport(SYNTHETIC_ANSWER),
                 source_client=RecordedBoards(),
                 fetch_page=no_page,
+                embedder=WordEmbedder(),
             ),
             host="127.0.0.1",
             port=PORT,

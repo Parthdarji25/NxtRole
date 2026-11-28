@@ -170,6 +170,13 @@ Tests: `test_fetcher_ssrf_and_limits_table`, `test_safe_fetch.py`, `test_source_
 | Retention and clean-up | Appendix B, FR-204 |
 | Consent and invite flow before other users | Later (D-003) |
 
+### Phase 7: matching as built
+
+- Embeddings are computed on this computer; no resume or job text leaves it for search or ranking.
+- Scoring is a personal AI call: it needs Zero Data Retention, hides identity (from the resume's confirmed list, else name and email), and removes contacts from job text. Only checked quotes of the **job post** are stored.
+- Job text is fenced as untrusted data; a post cannot close its fence, and code verifies quotes, so invented proof is dropped.
+- Search is limited to 60 a minute per person and only reads the owner's visible jobs. New tables have row-level security; the new database function returns user ids only.
+
 ## 5. Provider checklist (to complete in Phase 5; D-012, D-024)
 
 | Item | Status |

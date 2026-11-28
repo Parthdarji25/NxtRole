@@ -246,17 +246,18 @@ Lists are cursor-paginated: `?cursor=&limit=` returns `{items, next_cursor}`.
 
 | ID | Method and path | Auth | Request | Response | Errors | Tables | Phase |
 |---|---|---|---|---|---|---|---|
-| JOBS-1 | `GET /api/jobs` | user | `segment` (`all`, `saved`), `sort` (`newest`, `salary`), `posted_within` (1, 3, 7, 30), `remote`, `company_id`, `limit`, `cursor`. Phase 7 adds matches and scores | `{items, next_cursor, counts: {all, saved, companies}, hidden: {older, set_aside, by_safety}}` | `validation_error` 422 | jobs, trust_checks, user_job_states, user_settings, company_watches, companies | Phase 6 (built); 7 |
-| JOBS-2 | `GET /api/jobs/{id}` | user | none | The list fields plus `{description, apply_url, notice_requirement, days_open, signals, checked_at, sightings, state, company_info, similar}`. Text only | `not_found` 404 | jobs, job_sightings, trust_checks, companies, company_watches | Phase 6 (built); 7 |
+| JOBS-1 | `GET /api/jobs` | user | `segment` (`all`, `saved`), `sort` (`match`, `newest`, `salary`), `posted_within` (1, 3, 7, 30), `min_score` (80, 90), `remote`, `company_id`, `limit`, `cursor` | `{items, outside_rules, next_cursor, counts: {all, saved, companies}, hidden: {older, set_aside, by_safety, by_rules}}`; each job has `score`, `unsure`, `score_pending`. `outside_rules` (first page of `all`): up to 3 jobs a rule hides that scored 85 or more | `validation_error` 422 | jobs, trust_checks, job_scores, rules, user_job_states, user_settings, company_watches, companies | Phases 6, 7 (built) |
+| JOBS-2 | `GET /api/jobs/{id}` | user | none | The list fields plus `{description, apply_url, notice_requirement, days_open, signals, checked_at, sightings, state, company_info, similar, fit, label, hidden_by_rules}`. `fit.status`: `scored`, `pending`, `not_scored`, `no_profile`, `risky`. Text only | `not_found` 404 | jobs, job_sightings, trust_checks, job_scores, eval_labels, rules, companies, company_watches | Phases 6, 7 (built) |
 | JOBS-3 | `GET /api/jobs/{id}/people` | user | none | Contacts at the company (names, titles; no emails exist) | `not_found` 404 | contacts, jobs | Phase 11 |
 | JOBS-4 | `POST /api/jobs` | user | `{title, company, location?, pay?, experience?, description?, link? (https), add_anyway?}` | 201 `{job_id}`; trust-checked at once; seen only by its owner. The application status arrives in Phase 9 | `validation_error` 422; `duplicate_found` 409 with `job_id` | jobs, companies, job_sightings, trust_checks, job_contact_keys | Phase 6 (built) |
 | JOBS-5 | `POST /api/jobs/from-link` | user (10 a minute) | `{url}` | `{fields: {title, company, location, pay, experience, description}, filled_from}`. Saves nothing | `invalid_url`, `blocked_url`, `login_site` 422; `fetch_failed` 502; `rate_limited` 429 | none | Phase 6 (built) |
 | JOBS-6 | `PUT /api/jobs/{id}/state` | user | `{saved?, skipped?, skip_reason?, hidden?}`; skipping needs a reason | `{state, event_id}` | `not_found` 404, `validation_error` 422 | user_job_states, events | Phase 6 (built) |
 | JOBS-7 | `POST /api/jobs/{id}/hide-similar` | user | none | `{hidden_count, event_ids}` (this job and posts sharing a contact; undo each event) | `not_found` 404 | user_job_states, job_contact_keys, events | Phase 6 (built) |
 | JOBS-8 | `POST /api/jobs/{id}/keep` | user | none | `{state, event_id}`; safety rules no longer hide it | `not_found` 404 | user_job_states, events | Phase 6 (built) |
-| JOBS-9 | `PUT /api/jobs/{id}/label` | user | `{label: good \| not_for_me}` | Saved evaluation label | `not_found` 404 | eval_labels | Phase 7 |
+| JOBS-9 | `PUT /api/jobs/{id}/label` | user | `{label: good \| not_for_me \| null}` | `{label, event_id}` (can be undone) | `not_found` 404, `validation_error` 422 | eval_labels, events | Phase 7 (built) |
 | JOBS-10 | `POST /api/jobs/{id}/trust-report` | user | `{rule, note?}` | 204 | `not_found` 404, `validation_error` 422 (that rule did not run) | trust_reports | Phase 6 (built) |
-| JOBS-11 | `GET /api/search` | user | `q`, `types` (jobs, companies, notes, questions) | Grouped results; "Nothing found" is an empty list | `validation_error` 422 | jobs, companies, notes, interview_logs | Phase 11 |
+| JOBS-11 | `GET /api/search` | user (60 a minute) | `q` (2 to 100 characters) | `{jobs: [{id, title, company, city, remote_type, salary_text, trust, score}], by_meaning}`; at most 20; words and meaning together; jobs a rule hides are included. `by_meaning` false when the local model cannot be used. Companies, notes and questions join in Phase 11 | `validation_error` 422, `rate_limited` 429 | jobs, trust_checks, job_scores, user_job_states, user_settings | Phase 7 (built), 11 |
+| JOBS-12 | `GET /api/jobs/{id}/score` | user | none | The `fit` object of JOBS-2 | `not_found` 404 | job_scores | Phase 7 (built) |
 | SAFE-1 | `GET /api/settings/safety` | user | none | `{rules: [{rule, label, action}], version, hidden: [{job_id, title, company, why}]}` (at most 20 hidden) | - | user_settings, jobs, trust_checks | Phase 6 (built) |
 | SAFE-2 | `PUT /api/settings/safety` | user | `{asks_for_money, messaging_only, pay_far_above, free_email, version}`, each `hide` or `warn` | `{safety, event_id}` | `conflict` 409, `validation_error` 422 | user_settings, events | Phase 6 (built) |
 
@@ -268,10 +269,11 @@ Rules run before any AI. Suggested rules wait for the owner.
 
 | ID | Method and path | Auth | Request | Response | Errors | Tables | Phase |
 |---|---|---|---|---|---|---|---|
-| RULES-1 | `GET /api/rules` | user | none yet | `{items:[{id, kind, text, origin, status, hid_count}]}`. Phase 5 lists the owner's rules made from preferences; filtering by status and editing arrive in Phase 7 | - | rules | Phase 5 (built), 7 |
-| RULES-2 | `POST /api/rules` | user | `{kind, value}` | Created rule; history row | `validation_error` 422 | rules, events | Phase 7 |
-| RULES-3 | `PATCH /api/rules/{id}` | user | `{value?, status?}` (confirm, dismiss, edit) + version | Updated rule; a dismissed suggestion sets `dismissed_until` (30 days) | `conflict` 409, `not_found` 404 | rules, events | Phase 7 |
-| RULES-4 | `DELETE /api/rules/{id}` | user | none | 204; history row (undoable) | `not_found` 404 | rules, events | Phase 7 |
+| RULES-1 | `GET /api/rules` | user | none | `{items:[{id, kind, text, origin, status, checked, editable, hid_count, value, reason, jobs, version}]}`; suggestions first; dismissed and removed ones left out. `hid_count`: jobs of the last 30 days | - | rules, jobs | Phases 5, 7 (built) |
+| RULES-2 | `POST /api/rules` | user | `{kind, value}`; `kind`: `exclude_title_word {word}`, `exclude_city {city}`, `exclude_companies {companies:[{id}]}`, `exclude_immediate_joiners {}` | 201 `{rule, event_id}`; the same rule twice changes nothing | `validation_error` 422 | rules, events | Phase 7 (built) |
+| RULES-3 | `PATCH /api/rules/{id}` | user | `{status?: active\|dismissed, value?, version}` | `{rule, event_id}`; confirm or dismiss a suggestion (quiet for 30 days), or edit | `conflict` 409, `not_found` 404, `change_in_search` 409, `validation_error` 422 | rules, events | Phase 7 (built) |
+| RULES-4 | `DELETE /api/rules/{id}` | user | none | 200 `{rule: null, event_id}` (can be undone). Rules from the search settings are changed there | `not_found` 404, `change_in_search` 409 | rules, events | Phase 7 (built) |
+| EVAL-1 | `GET /api/settings/evals` | user | none | `{labels, examples, needed, passing_percent, last: {ran_at, compared, agreed, passed} \| null, scored, waiting}` | - | eval_labels, eval_runs, job_scores | Phase 7 (built) |
 
 ### Today and alerts (Phase 8)
 
@@ -468,10 +470,12 @@ The webhook is signed; no sign-in token is involved.
 | JOB-BACKUP | Daily backup (J11) | Dump, store, check | run_logs | Phase 15 |
 | JOB-AIRETRY | AI retry queue (J12) | Drafts pending, retried at every discovery run (D-040) | background_jobs, documents, ai_usage | Phase 5, 8 |
 | JOB-CALENDAR | Google Calendar sync (J13) | Create, move or remove events | rounds, oauth_connections, events | Phase 12 |
-| JOB-EMBED | Embedding and index jobs | Jobs and notes | jobs, notes | Phase 7 |
+| JOB-EMBED | Embedding and index jobs | After every fetch and after a job is added by hand: jobs without an up-to-date vector get one on this computer (no text leaves it). Profile vectors are made when first needed. Notes join in Phase 11 | jobs, profile_embeddings | Phase 7 (built) |
 | JOB-ACCOUNT | Export and delete account jobs | Whole-account export and cascade delete | files, users, background_jobs | Phase 14 |
 | CLI-OWNER | Owner setup and reset commands (D-027) | `create-owner`, `reset-password`, `check-config` run on the founder's laptop | users, refresh_tokens | Phase 4 |
 | CLI-FETCH | `fetch-jobs [--source greenhouse\|lever\|ashby]` | Reads every watched board once, checks hand-added jobs again, then the AI description check (at most 50 jobs; skipped without a key). Run by hand until Phase 8 schedules it | sources, companies, jobs, job_sightings, trust_checks, job_contact_keys, ai_usage | Phase 6 (built) |
+| CLI-SCORE | `score [--limit N]` | Scores the best jobs (default `SCORE_LIMIT` 30) and up to 3 close ones outside the rules, for each approved profile. Run by hand until Phase 8 | job_scores, jobs, rules, ai_usage, profile_embeddings | Phase 7 (built) |
+| CLI-EVAL | `python -m app.evals scoring` | Compares scores (70 or more = good fit) with the owner's labels; saves the result; exits 1 under 85% once 20 labels are compared | eval_labels, eval_runs, job_scores | Phase 7 (built) |
 
 ## 6. Traceability: every functional requirement to tables, endpoints or jobs, screens and phase
 

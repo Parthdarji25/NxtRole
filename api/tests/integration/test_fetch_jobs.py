@@ -18,6 +18,7 @@ from app.jobs.command import fetch_jobs
 from app.jobs.fetch import Report, run_fetch
 from app.sources.base import BoardNotFound, SourceRateLimited, SourceUnavailable
 from tests.integration.factories import add_job, owner_session
+from tests.matching_helpers import WordEmbedder
 from tests.source_helpers import recorded
 
 START = datetime(2026, 11, 28, 6, 0, tzinfo=UTC)
@@ -343,6 +344,7 @@ async def test_the_command_summarises_each_board(world: World) -> None:
     status = await fetch_jobs(
         world.settings,
         client=Boards(broken=SourceUnavailable(), groww=data),
+        embedder=WordEmbedder(),
         say=lines.append,
     )
 
@@ -351,15 +353,37 @@ async def test_the_command_summarises_each_board(world: World) -> None:
     assert lines[0] == "  Broken (greenhouse): FAILED. The source did not answer."
     assert lines[1].startswith(f"  Groww (greenhouse): {total} listed, {total} in India")
     assert lines[2].startswith(f"Total: 2 boards, 1 failed. new {total},")
-    assert lines[3] == "AI description check skipped: no Groq key in api/.env."
+    assert lines[3] == f"Search by meaning: {total} jobs prepared."
+    assert lines[4] == "AI description check skipped: no Groq key in api/.env."
+
+
+async def test_the_command_goes_on_without_the_local_model(world: World) -> None:
+    await world.watch()
+    embedder = WordEmbedder()
+    embedder.broken = True
+    lines: list[str] = []
+
+    status = await fetch_jobs(
+        world.settings, client=Boards(groww=board()), embedder=embedder, say=lines.append
+    )
+
+    assert status == 0
+    assert "Search by meaning: the local model could not be used, so the jobs wait." in lines
+    assert await world.jobs()
 
 
 async def test_the_command_reports_when_nothing_works_or_nothing_is_watched(world: World) -> None:
     lines: list[str] = []
-    assert await fetch_jobs(world.settings, client=Boards(), say=lines.append) == 0
+    assert (
+        await fetch_jobs(world.settings, client=Boards(), embedder=WordEmbedder(), say=lines.append)
+        == 0
+    )
     assert "No watched company" in lines[0]
 
     await world.watch()
     client = Boards(groww=SourceUnavailable())
 
-    assert await fetch_jobs(world.settings, client=client, say=lines.append) == 1
+    assert (
+        await fetch_jobs(world.settings, client=client, embedder=WordEmbedder(), say=lines.append)
+        == 1
+    )

@@ -16,6 +16,7 @@ ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 EXAMPLE_FILE = "api/.env.example"
 # Ignored by git (see .gitignore: var/).
 DEFAULT_STORAGE_DIR = ENV_FILE.parent / "var" / "uploads"
+DEFAULT_EMBEDDING_CACHE_DIR = ENV_FILE.parent / "var" / "models"
 
 DATABASE_PREFIX = "postgresql+psycopg://"
 REDIS_PREFIXES = ("redis://", "rediss://")
@@ -72,6 +73,10 @@ class Settings(BaseSettings):
 
     # Where uploaded files are kept on this computer. Production uses private storage.
     storage_dir: Path = DEFAULT_STORAGE_DIR
+    # Where the local search model is kept after its one download.
+    embedding_cache_dir: Path = DEFAULT_EMBEDDING_CACHE_DIR
+    # The most jobs scored by AI in one run (D-033).
+    score_limit: int = Field(default=30, ge=1, le=100)
 
     # Used only by the automated tests (the owner of the test database).
     test_database_url: SecretStr | None = None

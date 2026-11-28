@@ -15,6 +15,12 @@ from tests.integration.factories import owner_session
 
 pytestmark = pytest.mark.usefixtures("quick_hashing")
 
+# The rules these wishes make besides pay (D-060). Job titles only affect ranking.
+ALSO_RULES = [
+    "Only jobs asking for 3 to 6 years",
+    "Only jobs in Bengaluru, Pune, Remote (India)",
+    "Skip jobs that cannot wait for a 60-day notice period",
+]
 WANTED = {
     "titles": ["Frontend Developer", "React Developer"],
     "places": ["Bangalore", "Pune", "remote"],
@@ -77,14 +83,17 @@ async def test_saving_stores_each_value_once(owner: Owner) -> None:
     )
     async with owner_session(owner.settings) as db:
         row = (await db.scalars(select(SearchPreferences))).one()
-        [rule] = (await db.scalars(select(Rule))).all()
+        made = {rule.kind: (rule.value, rule.origin) for rule in await db.scalars(select(Rule))}
     assert row.expected_ctc_inr == 1_850_000
-    assert (rule.kind, rule.value, rule.origin) == (
-        "min_fixed_pay",
-        {"amount_inr": 1_400_000},
-        "you",
+    assert made == {
+        "min_fixed_pay": ({"amount_inr": 1_400_000}, "you"),
+        "places": ({"places": ["Bengaluru", "Pune", "Remote (India)"]}, "you"),
+        "experience": ({"min": 3, "max": 6}, "you"),
+        "notice_period": ({"days": 60}, "you"),
+    }
+    assert sorted(await owner.rules()) == sorted(
+        ["Fixed pay of ₹14 lakh a year or more", *ALSO_RULES]
     )
-    assert await owner.rules() == ["Fixed pay of ₹14 lakh a year or more"]
 
 
 async def test_hard_filters_become_rules_you_set(owner: Owner) -> None:
@@ -92,13 +101,25 @@ async def test_hard_filters_become_rules_you_set(owner: Owner) -> None:
 
     items = (await owner.call("GET", "/api/rules")).json()["items"]
     assert {item["origin"] for item in items} == {"you"}
-    assert sorted(item["text"] for item in items) == [
-        "Fixed pay of ₹14 lakh a year or more",
-        "Only remote jobs",
-        "Skip these kinds of company: IT services, Staffing",
-    ]
+    assert sorted(item["text"] for item in items) == sorted(
+        [
+            "Fixed pay of ₹14 lakh a year or more",
+            "Only remote jobs",
+            "Skip these kinds of company: IT services, Staffing",
+            *ALSO_RULES,
+        ]
+    )
+    # A company's type is not known, so that rule says it cannot be checked.
+    assert [item["checked"] for item in items if item["kind"] == "exclude_company_type"] == [False]
 
-    await owner.save(1, min_salary_lpa=None)
+    await owner.save(
+        1,
+        min_salary_lpa=None,
+        places=[],
+        experience_min=None,
+        experience_max=None,
+        notice_days=None,
+    )
 
     assert await owner.rules() == []
 
@@ -113,7 +134,9 @@ async def test_undo_restores_preferences_and_rules_together(owner: Owner) -> Non
     preferences = await owner.preferences()
     assert preferences["titles"] == WANTED["titles"]
     assert preferences["min_salary_lpa"] == "14"
-    assert await owner.rules() == ["Fixed pay of ₹14 lakh a year or more"]
+    assert sorted(await owner.rules()) == sorted(
+        ["Fixed pay of ₹14 lakh a year or more", *ALSO_RULES]
+    )
 
 
 async def test_saving_the_same_again_writes_no_history(owner: Owner) -> None:

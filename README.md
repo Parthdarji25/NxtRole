@@ -215,3 +215,10 @@ Every setting comes from an environment variable. The real files are never commi
 | `sudo` is "not recognized" | `sudo` is a Linux command: run it in the Ubuntu app, or prefix it with `wsl -d Ubuntu` |
 | Database password rejected after you recreated `.env` | The database keeps its first password. Delete the local data with `wsl docker compose down -v`, then `up -d` again |
 | `winget`, `cmd` or a pre-commit step "not found" | Your Windows **PATH** is missing the system folders. Start menu → "Edit the system environment variables" → Environment Variables → under *System variables* select **Path** → Edit → add `C:\Windows\System32`, `C:\Windows`, `C:\Windows\System32\Wbem` and `C:\Windows\System32\WindowsPowerShell\v1.0\` → OK. Restart VS Code |
+
+## Matching and scores (Phase 7)
+
+1. After updating, run `uv run alembic upgrade head` in `api/` and restart the API.
+2. `uv run python -m app.cli fetch-jobs` reads your companies. The first time it also downloads the local search model (about 200 MB).
+3. Approve your profile, then `uv run python -m app.cli score` (start with `--limit 5`).
+4. Mark jobs "Good fit" or "Not a fit"; after about 26 answers, `uv run python -m app.evals scoring` says how well the scores agree with you.

@@ -97,6 +97,18 @@ The browser tests make new passwords for every run. `api/tests/e2e_server.py` bu
 **Recorded boards.** `uv run python -m tests.record_sources` saves real public board answers in `api/tests/fixtures/sources/` as `source_YYYY-MM-DD_board.json`, with contact details removed.
 Tests and browser tests answer from these files and never call a job board.
 
+## 1f. Matching tests added in Phase 7
+
+| File | What it checks |
+|---|---|
+| `unit/test_embed.py`, `unit/test_matching.py` | Text pieces, loading the local model once and again after failure, rank fusion, quote checking, rule words. One test runs the real model when its files are present |
+| `integration/test_embeddings.py` | Vectors for new and changed jobs only, private jobs stay private, search column follows edits, profile vectors |
+| `integration/test_rules.py` | Every rule kind hides only what clearly breaks it; saved and added jobs stay; add, edit, delete, undo; suggestions after 3 skips, 30-day dismissal |
+| `integration/test_search.py` | Words and meaning, falls back without the model, only the owner's open jobs |
+| `integration/test_scoring.py` | Two passes, bad quotes retried and dropped, unsure cases, risky never scored, cache, limits leave jobs pending, injection fenced, new profile version, outside rules, match sort, labels, eval and commands (stand-in AI) |
+| `integration/test_recorded_ai.py` | Replays a real Groq scoring made with the invented profile (`tests/record_scores.py`) |
+| `web/src/features/jobs/matching.test.tsx`, `web/e2e/jobs.spec.ts` | Scores, "Why it fits" states, labels, search, rules and AI settings on screen |
+
 ## 2. Folder layout
 
 ```
@@ -169,19 +181,19 @@ The test exists; it fails first when the behaviour is removed (checked once); it
 
 ## 9. Edge-case register
 
-Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70), the Phase 2 checklist (E-71 to E-75) Phase 3 (E-76 to E-79), Phase 4 (E-80 to E-83) Phase 5 (E-84 to E-92) and Phase 6 (E-93 to E-102). **Status:** `planned` until the owning phase writes the test; then `written`, then `passing`. The "Planned test" column is the intended name (the phase may refine it).
+Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70), the Phase 2 checklist (E-71 to E-75) Phase 3 (E-76 to E-79), Phase 4 (E-80 to E-83) Phase 5 (E-84 to E-92) Phase 6 (E-93 to E-102) and Phase 7 (E-103 to E-109). **Status:** `planned` until the owning phase writes the test; then `written`, then `passing`. The "Planned test" column is the intended name (the phase may refine it).
 
 | ID | Edge case | Phase | Expected behaviour | Planned test | Status |
 |---|---|---|---|---|---|
 | E-01 | First run with no data | 3, 8 | Every screen shows a "what to do next" empty state; no example data | `@E-01 empty-state wording` (component); `e2e: uj-1_first_run_empty_states` (Phase 8) | wording passing; journey planned |
 | E-02 | No approved profile | 5 | Scoring, packs, drafts, tailoring blocked with "Approve your profile" | `test_profile_unapproved_blocks_scoring_and_packs` | passing for Resume and Studio (`preferences.test.tsx`, `profile.spec.ts`); scoring and packs in Phases 7 and 10 |
 | E-03 | No sources and no watched companies | 6 | Today and Jobs say how to add one | `jobs.test.tsx`: says what to do when no company is watched | passing for Jobs; Today in Phase 8 |
-| E-04 | No rules yet | 7 | Nothing hidden; Memory invites a first rule | `component: rules_empty` | planned |
+| E-04 | No rules yet | 7 | Nothing hidden; Memory invites a first rule | `preferences.test.tsx`: says how to make the first rule; `test_before_saving_nothing_is_filtered` | passing |
 | E-05 | Push not allowed or app not installed | 8 | Settings explain why and how; app still works | `e2e: alerts_permission_denied` | planned |
 | E-06 | All AI limits used | 5, 8 | Banner "All limits used"; non-AI work continues; drafts "pending", retried at discovery runs; one push | `test_ai_all_limits_queue_and_banner` | passing for Phase 5: `test_ai_all_limits_queue_and_banner`, `test_when_all_limits_are_used_the_work_waits_and_nothing_is_lost`; banner and automatic retry in Phase 8 |
 | E-07 | One AI model in the chain fails or is slow | 5 | Next model answers; banner "Using backup" | `test_gateway_falls_back_down_chain` | passing: `test_gateway_falls_back_down_chain`; banner in Phase 8 |
 | E-08 | AI returns invalid or unparseable output | 5, 7 | Schema validation, 2 retries, then "unsure" or "pending" | `test_gateway_malformed_output_retries_then_pending` | passing: `test_gateway_malformed_output_retries_then_pending`; scoring in Phase 7 |
-| E-09 | AI quotes text not in the post | 7 | Reason dropped; with none left the job is "unsure" | `test_scoring_drops_unverified_quotes` | planned |
+| E-09 | AI quotes text not in the post | 7 | Reason dropped; with none left the job is "unsure" | `test_scoring_drops_unverified_quotes`, `test_with_no_real_quote_the_score_is_unsure` | passing |
 | E-10 | The same job on several sites | 6 | One job with sightings and "also found on" | `test_ingest_dedupes_same_job_listed_twice` | passing for one job listed twice on a board; the same job from several sources cannot merge until alert emails (Phase 12) and hand-added jobs are not merged (KI-039) |
 | E-11 | Scam posts (fee, WhatsApp only, no company contact) | 6 | Risky; not scored; no pack; can be hidden with similar posts | `test_trust_fee_post_is_risky_and_unscored`, `test_posts_sharing_a_contact_are_hidden_together` | passing; packs refused in Phase 10 |
 | E-12 | Reposted jobs | 6 | Repost count; level at most Check | `test_trust_repost_count_and_level`, `test_the_same_job_under_a_new_id_is_a_repost_within_60_days` | passing |
@@ -211,7 +223,7 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 | E-36 | Delete my account and data | 14 | Rows, files, tokens, subscriptions removed; confirmation; resumable; verified | `test_delete_account_leaves_no_rows_or_files` | planned |
 | E-37 | Delete all contacts; replace the resume | 5, 11 | Confirmation; old data removed or versioned as specified | `test_contacts_delete_all`; `test_resume_replace_makes_new_version` | planned |
 | E-38 | Fewer than 5 applications in a coach group | 9 | "too few"; no percentage | `test_coach_too_few_group` | planned |
-| E-39 | A dismissed rule suggestion | 7 | Not suggested again for 30 days | `test_rule_dismissal_30_days` | planned |
+| E-39 | A dismissed rule suggestion | 7 | Not suggested again for 30 days | `test_rule_dismissal_30_days` | passing |
 | E-40 | Offer without variable pay; new financial year; no tax table | 9 | Estimate works or says "Tax table not available for this year" | `test_offer_estimate_cases` | planned |
 | E-41 | Offer letter text with personal data | 9 | Identity removed before AI | `test_offer_letter_redaction` | planned |
 | E-42 | LinkedIn CSV: other columns, odd encoding, duplicates, huge | 11 | Clear errors; bad rows skipped and counted; limits | `test_contacts_csv_variants` | planned |
@@ -275,6 +287,13 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 | E-100 | **Repeated adding or retrying** | 6 | Refused for a minute | `test_adding_companies_is_limited`, `test_sources_report_their_health_and_can_be_retried` | passing |
 | E-101 | **A job address that is wrong or gone** | 6 | "This job is not here" | `jobs.test.tsx`: never asks the API about an address that cannot be a job | passing |
 | E-102 | **A company name that is wrong, empty or already listed** | 6 | Can be corrected first; needs a letter or number; a listed job board keeps its name and the screen says so | `test_the_name_chosen_for_a_new_company_is_kept`, `test_a_job_board_already_listed_keeps_its_name`, `test_a_company_name_needs_a_letter_or_a_number`; `jobs.test.tsx`: saves the name as it was corrected, asks for a name before adding, does not offer to rename | passing |
+| E-103 | **No approved profile** | 7 | Nothing is scored; the screen says why | `test_nothing_is_scored_without_an_approved_profile` | passing |
+| E-104 | **AI limits or unusable answers** | 7 | Score stays pending and finishes on a later run | `test_limits_leave_jobs_pending_for_the_next_run`, `test_an_unusable_answer_leaves_only_that_job_waiting` | passing |
+| E-105 | **A very short post** | 7 | Marked unsure | `test_a_very_short_post_is_unsure` | passing |
+| E-106 | **A great job outside the rules** | 7 | Shown under "Outside your rules" | `test_a_great_job_outside_the_rules_is_shown` | passing |
+| E-107 | **The profile changes** | 7 | Old score shown and marked until scored again | `test_a_new_profile_scores_again_and_keeps_the_old_score_until_then` | passing |
+| E-108 | **The local model cannot load** | 7 | Fetching works; search uses words only; loading is retried later | `test_the_command_goes_on_without_the_local_model`, `test_without_the_model_words_still_work` | passing |
+| E-109 | **A job post that gives orders to the AI** | 7 | Fenced as data; quotes still checked | `test_instructions_in_a_posting_are_only_data` | passing |
 
 ## 10. Threat tests (from `docs/SECURITY.md`)
 

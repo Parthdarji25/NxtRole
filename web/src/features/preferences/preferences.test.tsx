@@ -187,11 +187,18 @@ describe("privacy, rules and the profile gate", () => {
               text: "Fixed pay of ₹14 lakh a year or more",
               origin: "you",
               status: "active",
+              checked: true,
+              editable: false,
               hid_count: 0,
+              value: { amount_inr: 1400000 },
+              reason: null,
+              jobs: [],
+              version: 1,
             },
           ],
         }),
       ],
+      "GET /api/company-watches": [ok({ items: [] })],
     });
 
     expect(await screen.findByText("You set")).toBeInTheDocument();
@@ -202,7 +209,10 @@ describe("privacy, rules and the profile gate", () => {
   });
 
   it("says how to make the first rule", async () => {
-    await open(<RulesContainer />, { "GET /api/rules": [ok({ items: [] })] });
+    await open(<RulesContainer />, {
+      "GET /api/rules": [ok({ items: [] })],
+      "GET /api/company-watches": [ok({ items: [] })],
+    });
 
     expect(await screen.findByText(/No rules yet/)).toBeInTheDocument();
   });

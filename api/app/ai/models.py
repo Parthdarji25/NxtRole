@@ -14,7 +14,13 @@ class Role(StrEnum):
     SMALL = "small"
     # A different family of model that checks another model's work.
     JUDGE = "judge"
+    # A second opinion on a score: the judge, or else the main model again. The small model
+    # is not used: in a real run it scored far higher than the others (D-061).
+    SECOND = "second"
 
+
+# The roles with a model of their own; "second" only chooses between them.
+OWN_MODEL_ROLES = (Role.MAIN, Role.SMALL, Role.JUDGE)
 
 Effort = Literal["low", "medium", "high"]
 
@@ -56,11 +62,29 @@ TRUST_DESCRIPTION = Purpose(
 )
 
 
+# The owner's facts against a job. Two passes, by different models when possible (D-033).
+JOB_SCORE_A = Purpose(
+    name="job_score",
+    role=Role.MAIN,
+    personal=True,
+    max_output_tokens=1_500,
+    reasoning_effort="low",
+)
+JOB_SCORE_B = Purpose(
+    name="job_score",
+    role=Role.SECOND,
+    personal=True,
+    max_output_tokens=1_500,
+    reasoning_effort="low",
+)
+
+
 def chain(settings: Settings, role: Role) -> list[str]:
     """The models to try, in order."""
     names = {
         Role.MAIN: [settings.ai_main_model, settings.ai_small_model],
         Role.SMALL: [settings.ai_small_model],
         Role.JUDGE: [settings.ai_judge_model, settings.ai_small_model],
+        Role.SECOND: [settings.ai_judge_model, settings.ai_main_model],
     }[role]
     return list(dict.fromkeys(names))

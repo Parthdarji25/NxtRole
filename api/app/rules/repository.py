@@ -7,21 +7,64 @@ from typing import Any
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.rules.kinds import (
+    EXCLUDE_COMPANY_TYPE,
+    EXPERIENCE,
+    MIN_FIXED_PAY,
+    NOTICE_PERIOD,
+    PLACES,
+    WORK_MODES,
+)
 from app.rules.models import Rule
 
-# The rules the owner sets from their preferences.
-MIN_FIXED_PAY = "min_fixed_pay"
-WORK_MODES = "work_modes"
-EXCLUDE_COMPANY_TYPE = "exclude_company_type"
+__all__ = [
+    "EXCLUDE_COMPANY_TYPE",
+    "EXPERIENCE",
+    "MIN_FIXED_PAY",
+    "NOTICE_PERIOD",
+    "PLACES",
+    "WORK_MODES",
+    "active",
+    "all_rules",
+    "one",
+    "set_yours",
+    "yours",
+]
 
 
 async def all_rules(db: AsyncSession, user_id: uuid.UUID) -> Sequence[Rule]:
-    statement = select(Rule).where(Rule.user_id == user_id).order_by(Rule.kind, Rule.id)
+    statement = (
+        select(Rule)
+        .where(Rule.user_id == user_id, Rule.removed.is_(False))
+        .order_by(Rule.kind, Rule.id)
+    )
     return (await db.scalars(statement)).all()
 
 
+async def active(db: AsyncSession, user_id: uuid.UUID) -> Sequence[Rule]:
+    """The rules that hide jobs now: only ones the owner set or confirmed."""
+    statement = (
+        select(Rule)
+        .where(Rule.user_id == user_id, Rule.status == "active", Rule.removed.is_(False))
+        .order_by(Rule.kind, Rule.id)
+    )
+    return (await db.scalars(statement)).all()
+
+
+async def one(db: AsyncSession, user_id: uuid.UUID, rule_id: uuid.UUID) -> Rule | None:
+    """Also finds a removed rule: history reads it to undo the removal."""
+    statement = select(Rule).where(Rule.user_id == user_id, Rule.id == rule_id)
+    return (await db.scalars(statement)).one_or_none()
+
+
 async def yours(db: AsyncSession, user_id: uuid.UUID) -> dict[str, Rule]:
-    statement = select(Rule).where(Rule.user_id == user_id, Rule.origin == "you")
+    """The rules made from the search settings, by kind."""
+    statement = select(Rule).where(
+        Rule.user_id == user_id,
+        Rule.origin == "you",
+        Rule.status == "active",
+        Rule.removed.is_(False),
+    )
     return {rule.kind: rule for rule in (await db.scalars(statement)).all()}
 
 

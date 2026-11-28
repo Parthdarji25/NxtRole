@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { Icon } from "@/components/ui/icons";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { QUIET_EMPTY } from "@/content/emptyStates";
+import { SearchResults } from "@/features/search/SearchResults";
 
 type Shell = { openSearch: () => void; openAgentLog: () => void };
 
@@ -86,7 +87,7 @@ function SearchDialog({
               onChange={(event) => setQuery(event.target.value)}
               aria-label="Search jobs, companies, notes, questions"
               placeholder="Search jobs, companies, notes, questions…"
-              maxLength={200}
+              maxLength={100}
               className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-3 focus-visible:outline-none"
               autoFocus
             />
@@ -97,9 +98,7 @@ function SearchDialog({
               <Icon name="close" size={16} />
             </DialogPrimitive.Close>
           </div>
-          <p role="status" className="px-4 py-6 text-sm text-ink-3">
-            {query.trim() ? QUIET_EMPTY.search : "Type to search."}
-          </p>
+          <SearchResults query={query} onChosen={() => change(false)} />
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

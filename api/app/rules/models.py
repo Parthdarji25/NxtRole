@@ -15,13 +15,16 @@ class Rule(Record, Base):
         CheckConstraint("origin IN ('you', 'learned')", name="origin"),
         CheckConstraint("status IN ('active', 'suggested', 'dismissed')", name="status"),
         Index("ix_rules_user_id_status", "user_id", "status"),
-        # The owner has one rule of each kind.
+        # One rule of each kind made from the search settings; any number of the others.
         Index(
             "uq_rules_user_id_kind_you",
             "user_id",
             "kind",
             unique=True,
-            postgresql_where=text("origin = 'you'"),
+            postgresql_where=text(
+                "origin = 'you' AND kind IN ('min_fixed_pay', 'work_modes', 'places', "
+                "'experience', 'notice_period', 'exclude_company_type')"
+            ),
         ),
     )
 
@@ -34,4 +37,6 @@ class Rule(Record, Base):
     evidence: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     dismissed_until: Mapped[datetime | None]
     hid_count: Mapped[int] = mapped_column(server_default=text("0"))
+    # Taken away by the owner, and kept so that Undo can bring it back.
+    removed: Mapped[bool] = mapped_column(server_default=text("false"))
     version: Mapped[int] = mapped_column(server_default=text("1"))

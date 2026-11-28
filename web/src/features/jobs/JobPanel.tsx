@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAction } from "@/lib/useAction";
 
 import { Description } from "./Description";
+import { FitSummary } from "./Fit";
 import { experienceWords, placeWords, postedWords, salaryWords, sourceWords } from "./format";
 import type { JobDetail } from "./types";
 
@@ -68,16 +69,14 @@ export function JobPanel({
       </div>
       <p className="text-[13px] text-ink-3">Source: {sourceWords(job)}</p>
 
-      <Tabs defaultValue="description">
+      <Tabs defaultValue={job.fit.status === "scored" ? "fit" : "description"}>
         <TabsList aria-label="Job details">
           <TabsTrigger value="fit">Why it fits</TabsTrigger>
           <TabsTrigger value="company">Company</TabsTrigger>
           <TabsTrigger value="description">Description</TabsTrigger>
         </TabsList>
         <TabsContent value="fit">
-          <p className="text-ink-3">
-            Not scored yet. Match scores with quoted reasons arrive in a later update.
-          </p>
+          <FitSummary job={job} />
         </TabsContent>
         <TabsContent value="company" className="flex flex-col gap-2 text-sm">
           <p className="font-semibold">{company.name}</p>

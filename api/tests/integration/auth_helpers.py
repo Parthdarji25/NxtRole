@@ -14,10 +14,12 @@ from app.auth.models import RefreshToken
 from app.companies.detect import FetchPage
 from app.config import Settings
 from app.main import create_app
+from app.matching.embed import Embedder
 from app.sources.base import JsonGetter
 from app.users.models import User
 from tests.conftest import running_client
 from tests.integration.factories import owner_session
+from tests.matching_helpers import WordEmbedder
 
 EMAIL = "owner@example.com"
 PASSWORD = "a long quiet evening in pune"
@@ -62,6 +64,7 @@ async def api(
     transport: Transport | None = None,
     source_client: JsonGetter | None = None,
     fetch_page: FetchPage | None = None,
+    embedder: Embedder | None = None,
     **changes: Any,
 ) -> AsyncIterator[httpx.AsyncClient]:
     """The app as a browser sees it. One trusted forwarder, so a test can pick its address
@@ -72,6 +75,8 @@ async def api(
         ai_transport=transport,
         source_client=source_client,
         fetch_page=fetch_page,
+        # Never the real model: tests download nothing.
+        embedder=embedder or WordEmbedder(),
     )
     # Secure cookies are only sent to secure addresses.
     async with running_client(app, base_url="https://test") as client:

@@ -7,9 +7,11 @@ belongs to a job (sightings, contact keys, trust checks) follows the job.
 import uuid
 from datetime import datetime
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
+    Computed,
     ForeignKey,
     Index,
     SmallInteger,
@@ -18,15 +20,22 @@ from sqlalchemy import (
     func,
     text,
 )
+from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, Record
+from app.matching.embed import DIMENSIONS
 from app.sources.models import one_of
 
 REMOTE_TYPES = ("onsite", "hybrid", "remote", "unknown")
 CONTACT_KINDS = ("whatsapp", "phone", "email", "domain")
 # The reasons behind "Not for me" (FR-048).
 SKIP_REASONS = ("location", "pay", "company_type", "role_level", "notice_period", "other")
+# What a search by words looks in; a title word counts for more (migration 0007).
+SEARCH_TEXT = (
+    "setweight(to_tsvector('english', title), 'A') || "
+    "setweight(to_tsvector('english', description_text), 'B')"
+)
 
 
 class Job(Record, Base):
@@ -44,6 +53,13 @@ class Job(Record, Base):
             postgresql_where=text("closed_at IS NULL"),
         ),
         Index("ix_jobs_added_by_user_id", "added_by_user_id"),
+        Index("ix_jobs_search", "search", postgresql_using="gin"),
+        Index(
+            "ix_jobs_embedding",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
     )
 
     company_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id"))
@@ -91,6 +107,20 @@ class Job(Record, Base):
     # The same company, title and city: the same job, wherever it was found.
     fingerprint: Mapped[str] = mapped_column(Text)
     repost_count: Mapped[int] = mapped_column(server_default=text("0"))
+
+    # For search. Large, so they are read only by the queries that ask for them.
+    embedding: Mapped[list[float] | None] = mapped_column(
+        Vector(DIMENSIONS), deferred=True, deferred_raiseload=True
+    )
+    # The `content_hash` and the model the vector was made from.
+    embedded_hash: Mapped[str | None] = mapped_column(Text)
+    embedded_with: Mapped[str | None] = mapped_column(Text)
+    search: Mapped[str] = mapped_column(
+        TSVECTOR,
+        Computed(SEARCH_TEXT, persisted=True),
+        deferred=True,
+        deferred_raiseload=True,
+    )
 
 
 class JobSighting(Record, Base):

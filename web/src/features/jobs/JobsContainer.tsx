@@ -39,7 +39,14 @@ type View = { filters: Filters; company: string | null };
 
 const START: View = {
   // Most genuine jobs are older than a month, so nothing is left out at first (D-057).
-  filters: { segment: "all", sort: "newest", postedWithin: null, remoteOnly: false },
+  // Best match first; jobs not scored yet follow, newest first.
+  filters: {
+    segment: "all",
+    sort: "match",
+    postedWithin: null,
+    remoteOnly: false,
+    minScore: null,
+  },
   company: null,
 };
 const VIEW = ["jobs-view"];
@@ -133,7 +140,8 @@ export function JobsContainer() {
 
   const pages = list.data?.pages;
   const items = pages?.flatMap((page) => page.items) ?? [];
-  const selected = items.find((job) => job.id === chosen)?.id ?? items[0]?.id ?? null;
+  const shown = [...items, ...(pages?.[0]?.outside_rules ?? [])];
+  const selected = shown.find((job) => job.id === chosen)?.id ?? shown[0]?.id ?? null;
 
   const detail = useQuery({
     queryKey: jobKey(selected ?? ""),

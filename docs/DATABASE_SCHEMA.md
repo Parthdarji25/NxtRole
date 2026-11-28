@@ -316,7 +316,7 @@ Minimum fixed pay, work modes and company types to avoid are **not** columns: th
 | dismissed_until | timestamptz | null | 30 days after a dismissal (FR-073) |
 | hid_count | int | not null default 0 | Shown as how many jobs the rule hid |
 | version | int | not null default 1 | |
-Index: `(user_id, status)`; at most one rule of each kind with origin `you`. Phase 5 kinds: `min_fixed_pay` `{amount_inr}`, `work_modes` `{modes}`, `exclude_company_type` `{types}`.
+Index: `(user_id, status)`; at most one rule of each **search-setting kind** with origin `you`. Search-setting kinds: `min_fixed_pay` `{amount_inr}`, `work_modes` `{modes}`, `places` `{places}`, `experience` `{min, max}`, `notice_period` `{days}`, `exclude_company_type` `{types}` (not checkable, D-060). Added or learned: `exclude_companies`, `exclude_title_word`, `exclude_city`, `exclude_immediate_joiners`. `removed` boolean keeps a deleted rule for Undo. Phase 7 also added the function `profiled_user_ids()` (ids only).
 
 **company_watches** (FR-028, FR-029, FR-034)
 | Column | Type | Notes |
@@ -329,11 +329,17 @@ Built in Phase 6. The state of the board (last reading, error) is on `companies`
 
 ### 4.3 Matching and the daily brief
 
+Phase 7 (migrations `0007` and `0008`) added to **jobs**: `embedding vector(384)` (HNSW, cosine), `embedded_hash`, `embedded_with` (model and text version) and a
+generated `search tsvector` (title weighted above description, GIN). All are optional until a job is indexed.
+
+**profile_embeddings** (one per profile version; U): `profile_version_id` (PK), `user_id`, `embedding vector(384)`, `embedded_with`.
+
 **job_scores**
 | Column | Type | Null / default | Notes |
 |---|---|---|---|
 | job_id | uuid | not null → jobs | |
-| profile_version_id | uuid | not null → profile_versions | |
+| profile_version_id | uuid | not null → profile_versions |
+| input_hash | text | not null | The job's words and the owner's wishes; a change means scoring again |
 | prompt_version | text | not null | |
 | model | text | not null | Model that produced it |
 | score_a, score_b | smallint | null | The two independent passes (FR-065) |
@@ -342,7 +348,7 @@ Built in Phase 6. The state of the board (last reading, error) is on `companies`
 | reasons | jsonb | not null default `[]` | List of `{text, quote, quote_start, quote_end, verified}` |
 | missing_skills | jsonb | not null default `[]` | |
 | scored_at | timestamptz | null | |
-Index: `unique(user_id, job_id, profile_version_id, prompt_version)`, `(user_id, score desc)`.
+Also `outside_rules` boolean (scored although a rule hides it). Index: `unique(user_id, job_id, profile_version_id, prompt_version)`, `(user_id, score)`, `(job_id)`. Built in Phase 7.
 
 **user_job_states** (PK = `(user_id, job_id)`) (U)
 | Column | Type | Notes |
@@ -360,8 +366,10 @@ Index: `unique(user_id, job_id, profile_version_id, prompt_version)`, `(user_id,
 | Column | Type | Notes |
 |---|---|---|
 | job_id | uuid → jobs | `unique(user_id, job_id)` |
-| label | text | `good`, `not_for_me` |
+| label | text | `good`, `not_for_me`; changes go through history (built in Phase 7) |
 | note | text | |
+
+**eval_runs** (Phase 7; U): `kind`, `compared`, `agreed`, `passed` (empty while there are too few labels), `prompt_version`, `created_at`.
 
 **trust_reports** (FR-059)
 | Column | Type | Notes |

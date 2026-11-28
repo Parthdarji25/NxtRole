@@ -15,12 +15,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.companies.schemas import WatchValues
 from app.companies.target import WatchTarget
+from app.evals.labels import LabelTarget, LabelValues
 from app.history.snapshot import Snapshot, not_found
 from app.jobs.state import JobStateTarget, JobStateValues
 from app.preferences.schemas import PreferenceValues
 from app.preferences.target import PreferencesTarget
 from app.profile.schemas import ProfileFacts
 from app.profile.target import CareerProfileTarget
+from app.rules.target import RuleTarget, RuleValues
 from app.user_settings.safety import SafetyTarget, SafetyValues
 from app.users import repository as users
 from app.users.schemas import DisplayName
@@ -92,6 +94,8 @@ TARGETS: dict[str, Target] = {
     "company_watch": WatchTarget(),
     "job_state": JobStateTarget(),
     "safety_rules": SafetyTarget(),
+    "rule": RuleTarget(),
+    "job_label": LabelTarget(),
 }
 
 CHANGES: dict[str, Change] = {
@@ -101,4 +105,6 @@ CHANGES: dict[str, Change] = {
     "company_watch": Change("company_watch", "companies.watch_changed", WatchValues),
     "job_state": Change("job_state", "jobs.choice_changed", JobStateValues),
     "safety_rules": Change("safety_rules", "settings.safety_changed", SafetyValues),
+    "rule": Change("rule", "rules.changed", RuleValues),
+    "job_label": Change("job_label", "jobs.label_changed", LabelValues),
 }

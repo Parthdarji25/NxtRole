@@ -71,7 +71,7 @@ Everything else in ROADMAP C is kept.
 
 Notes:
 - **psycopg for everything.** LangGraph's PostgreSQL checkpointer uses psycopg, so using it for the app avoids two drivers.
-- `fastembed` 0.9.1 runs on Python 3.13; the model is downloaded once and cached. Confirm the model name is still supported in Phase 7.
+- `fastembed` 0.9.1 runs on Python 3.13; the model is downloaded once and cached (about 200 MB on disk). Confirmed in Phase 7: the model is supported; the library adds no query instruction, so NxtRole adds the model's suggested one to searches. `pgvector` 0.5.1 gives SQLAlchemy the vector type.
 - `groq` 1.7.0 is 3 months old: fine under the 7-day rule. `argon2-cffi` 25.1.0 is older but stable.
 
 ## 4. Frontend (TypeScript)

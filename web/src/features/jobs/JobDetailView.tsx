@@ -10,10 +10,11 @@ import { mediumDate, shortDateTime } from "@/lib/dates";
 import { useAction } from "@/lib/useAction";
 
 import { Description } from "./Description";
+import { FitSection, LabelButtons, RuleNotice } from "./Fit";
 import { experienceWords, placeWords, postedWords, salaryWords, sourceWords } from "./format";
 import { NotForMe } from "./NotForMe";
 import { TrustCheck } from "./TrustCheck";
-import type { JobDetail, SkipReason } from "./types";
+import type { JobDetail, Label, SkipReason } from "./types";
 
 export type JobActions = {
   save: (saved: boolean) => Promise<void>;
@@ -23,6 +24,7 @@ export type JobActions = {
   /** Takes a hidden job back into the list. */
   show: () => Promise<void>;
   report: (rule: string, note: string) => Promise<void>;
+  label: (label: Label | null) => Promise<void>;
 };
 
 const LEVEL_NOTES = {
@@ -76,6 +78,8 @@ export function JobDetailView({
         </div>
       </header>
 
+      <RuleNotice rules={job.hidden_by_rules} />
+
       {/*
         A phone is one column: the columns dissolve ("contents") and "order" places the
         buttons where its mock has them, first for a normal job and after the flags for a risky one.
@@ -93,16 +97,10 @@ export function JobDetailView({
               </p>
             </section>
           ) : (
-            <section aria-labelledby="fit-title" className="flex flex-col gap-2">
-              <h2 id="fit-title" className="heading text-[26px] md:text-[28px]">
-                Why it fits
-              </h2>
-              <p className="border-y border-rule py-4 text-ink-3">
-                {level === "risky"
-                  ? "Risky jobs are not scored."
-                  : "Not scored yet. Match scores with quoted reasons arrive in a later update."}
-              </p>
-            </section>
+            <div className="flex flex-col gap-4">
+              <FitSection fit={job.fit} />
+              <LabelButtons chosen={job.label} onChoose={actions.label} />
+            </div>
           )}
 
           <TrustCheck signals={job.signals} onReport={actions.report} />

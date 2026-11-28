@@ -117,5 +117,8 @@ export const QUIET_EMPTY = {
   pipelineStage: "Nothing in this stage yet.",
   filteredJobs: "Nothing matches these filters.",
   search: "Nothing found. Try a company, a skill or a word from a note.",
+  searchHint: "Type at least two letters.",
+  searching: "Searching…",
+  wordsOnly: "Searching words only for now.",
   agentLog: "Nothing has run yet. What NxtRole does while you are away will be listed here.",
 } as const;

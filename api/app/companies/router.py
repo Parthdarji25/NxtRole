@@ -62,7 +62,13 @@ async def add(
     )
     if readable:
         # Its jobs are read once the watch is saved, after this answer is sent.
-        tasks.add_task(run_fetch, app.sessions, app.source_client, company_id=company_id)
+        tasks.add_task(
+            run_fetch,
+            app.sessions,
+            app.source_client,
+            company_id=company_id,
+            embedder=app.embedder,
+        )
     [watch] = await service.watches(current.db, current.user.id, company_id)
     return WatchSaved(watch=watch, event_id=event.id if event else None)
 

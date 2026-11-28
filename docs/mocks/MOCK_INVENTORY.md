@@ -88,6 +88,16 @@ extra Search fields with one Save; Privacy without switches; "Change" on a rule 
 | Setup step 3 | Companies to watch, not a list of sites |
 | Add a company | A "Company name" box before adding, so a suggested name can be corrected (D-059) |
 
+## Differences from the mocks after Phase 7 (D-060, D-061)
+
+| Screen | Difference |
+|---|---|
+| Jobs | Score and "unsure" beside the trust badge; Sort "Best match" first, Match filter; an "Outside your rules" group; hidden counts name your rules |
+| Job page | "Why it fits" quotes say "From the job post"; "Good fit / Not a fit" buttons; a notice when a rule hides the job |
+| Search | Jobs only for now; says when only words are searched. Phone search opens from Today |
+| Sources and memory | "+ Add a rule" form; Edit changes a word or city in place; company-type rules say "not checked yet" |
+| Settings, AI models | Groq only; today's use, seven days of calls and the AI tests; no provider banners or traces |
+
 ## New screens (decisions, no mock yet)
 
 Designed in the mock style in the stated phase and **shown to the founder before they are built** (D-015).

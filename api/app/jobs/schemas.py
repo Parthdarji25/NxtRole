@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.evals.labels import Label
 from app.jobs.state import JobStateValues, SkipReason
 
 Short = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
@@ -80,6 +81,11 @@ class JobItem(BaseModel):
     url: str | None
     trust: Trust | None
     saved: bool
+    # The match score, 0 to 100; null when not scored.
+    score: int | None
+    unsure: bool
+    # Chosen for scoring, and still waiting for the AI.
+    score_pending: bool
 
 
 class Counts(BaseModel):
@@ -94,10 +100,13 @@ class HiddenCounts(BaseModel):
     # Hidden or marked "Not for me" by the owner.
     set_aside: int
     by_safety: int
+    by_rules: int
 
 
 class JobList(BaseModel):
     items: list[JobItem]
+    # Hidden by a rule, yet scored 85 or more (first page of "all" only).
+    outside_rules: list[JobItem]
     next_cursor: str | None
     counts: Counts
     hidden: HiddenCounts
@@ -126,6 +135,43 @@ class CompanyInfo(BaseModel):
     careers_url: str | None
 
 
+class Reason(BaseModel):
+    kind: Literal["good", "gap"]
+    point: str
+    # Words of the posting, checked by code.
+    quote: str
+
+
+class Fit(BaseModel):
+    status: Literal["scored", "pending", "not_scored", "no_profile", "risky"]
+    score: int | None = None
+    score_a: int | None = None
+    score_b: int | None = None
+    unsure: bool = False
+    reasons: list[Reason] = []
+    missing_skills: list[str] = []
+    scored_at: datetime | None = None
+    # Scored for an earlier version of the profile; the next run scores it again.
+    older_profile: bool = False
+
+
+class HidingRule(BaseModel):
+    rule_id: uuid.UUID
+    text: str
+
+
+class LabelIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # null removes the label.
+    label: Label | None
+
+
+class LabelSaved(BaseModel):
+    label: Label | None
+    event_id: uuid.UUID | None
+
+
 class JobDetail(JobItem):
     description: str
     apply_url: str | None
@@ -138,6 +184,11 @@ class JobDetail(JobItem):
     company_info: CompanyInfo
     # Other jobs that share a personal contact with this one.
     similar: int
+    fit: Fit
+    # The owner's "Good fit" or "Not a fit".
+    label: Label | None
+    # Why the list does not show it.
+    hidden_by_rules: list[HidingRule]
 
 
 class ChangeState(BaseModel):

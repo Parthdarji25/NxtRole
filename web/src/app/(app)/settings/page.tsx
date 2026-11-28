@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { SettingsLayout } from "@/components/layout/settings-layout";
 import { SETTINGS_SECTIONS, type SettingsKey } from "@/content/settings";
 import { AccountSettings } from "@/features/account/AccountSettings";
+import { AiContainer } from "@/features/ai/AiContainer";
 import { SearchSettingsContainer } from "@/features/preferences/SearchSettingsContainer";
 import { PrivacyContainer } from "@/features/privacy/PrivacyContainer";
 import { SafetyContainer } from "@/features/safety/SafetyContainer";
@@ -13,6 +14,7 @@ export const metadata: Metadata = { title: "Settings" };
 /** The sections that can be used. The others arrive with the features they set. */
 const SECTIONS: Partial<Record<SettingsKey, ReactNode>> = {
   search: <SearchSettingsContainer />,
+  ai: <AiContainer />,
   privacy: <PrivacyContainer />,
   safety: <SafetyContainer />,
   accounts: <AccountSettings />,

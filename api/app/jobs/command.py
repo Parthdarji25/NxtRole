@@ -15,6 +15,7 @@ from app.core.redis import create_redis
 from app.db.session import create_engine, create_session_factory
 from app.jobs.fetch import BoardResult, Report, run_fetch
 from app.jobs.ingest import Counts
+from app.matching.embed import Embedder, LocalEmbedder
 from app.sources.base import JsonGetter
 from app.sources.http import SourceClient
 from app.trust.judge import Judged, judge_descriptions
@@ -50,6 +51,12 @@ def describe(report: Report) -> list[str]:
     return lines
 
 
+def describe_embedding(embedded: int | None) -> str:
+    if embedded is None:
+        return "Search by meaning: the local model could not be used, so the jobs wait."
+    return f"Search by meaning: {embedded} jobs prepared."
+
+
 def describe_judging(judged: Judged) -> str:
     line = f"AI description check: {judged.judged} jobs checked, {judged.waiting} waiting."
     return f"{line} Stopped early: {judged.stopped}" if judged.stopped else line
@@ -78,6 +85,7 @@ async def fetch_jobs(
     *,
     client: JsonGetter | None = None,
     ai_transport: Transport | None = None,
+    embedder: Embedder | None = None,
     say: Callable[[str], None] = print,
 ) -> int:
     """Returns 1 when every board failed, so a scheduled run can notice."""
@@ -87,9 +95,11 @@ async def fetch_jobs(
         client = own = SourceClient()
     sessions = create_session_factory(engine)
     try:
-        report = await run_fetch(sessions, client, kind=source)
+        embedder = embedder or LocalEmbedder(settings.embedding_cache_dir)
+        report = await run_fetch(sessions, client, kind=source, embedder=embedder)
         for line in describe(report):
             say(line)
+        say(describe_embedding(report.embedded))
         if report.boards:
             if settings.groq_api_key is None and ai_transport is None:
                 say("AI description check skipped: no Groq key in api/.env.")

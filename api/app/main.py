@@ -25,6 +25,8 @@ from app.files.text import MAX_BYTES
 from app.health.router import router as health_router
 from app.history.router import router as history_router
 from app.jobs.router import router as jobs_router
+from app.matching.embed import Embedder, LocalEmbedder
+from app.matching.router import router as matching_router
 from app.preferences.router import router as preferences_router
 from app.profile.router import router as profile_router
 from app.rules.router import router as rules_router
@@ -51,9 +53,10 @@ def create_app(
     *,
     source_client: JsonGetter | None = None,
     fetch_page: FetchPage | None = None,
+    embedder: Embedder | None = None,
 ) -> FastAPI:
-    """`ai_transport`, `source_client` and `fetch_page` let tests supply what the AI, the
-    job boards and web pages answer."""
+    """`ai_transport`, `source_client`, `fetch_page` and `embedder` let tests supply what the
+    AI, the job boards, web pages and the local model answer."""
     settings = settings or get_settings()
     # Fail at start-up, with a clear message, when tokens could not be signed.
     settings.require_jwt_secret()
@@ -75,6 +78,8 @@ def create_app(
         boards = SourceClient() if source_client is None else None
         app.state.source_client = source_client or boards
         app.state.fetch_page = fetch_page or safe_fetch.fetch_page
+        # Loads its model only when first needed.
+        app.state.embedder = embedder or LocalEmbedder(settings.embedding_cache_dir)
         try:
             yield
         finally:
@@ -109,6 +114,7 @@ def create_app(
     app.include_router(rules_router)
     app.include_router(ai_router)
     app.include_router(jobs_router)
+    app.include_router(matching_router)
     app.include_router(companies_router)
     app.include_router(sources_router)
     app.include_router(safety_router)

@@ -16,6 +16,7 @@ import {
   hideSimilar,
   jobKey,
   keepJob,
+  labelJob,
   refreshJobs,
   reportTrust,
 } from "./api";
@@ -98,6 +99,10 @@ export function JobDetailContainer({ id }: { id: string }) {
     },
     report: async (rule, note) => {
       await reportTrust(id, rule, note);
+    },
+    label: async (label) => {
+      const done = await labelJob(id, label);
+      await changed(done.event_id, label ? "Your answer is saved" : "Your answer is removed");
     },
   };
 

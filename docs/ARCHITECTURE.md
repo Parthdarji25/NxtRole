@@ -381,6 +381,29 @@ A job added by hand is visible only to the person who added it.
 
 **When it runs.** After a company is added or "Retry now" (inside the API process), and with `uv run python -m app.cli fetch-jobs`. The Phase 8 scheduler runs it hourly.
 
+## 10b. Matching (D-034, D-060, D-061; built in Phase 7)
+
+```mermaid
+flowchart LR
+  J["New or changed job"] --> E["Local vector (fastembed), in pieces"]
+  P["Approved profile"] --> PV["Profile vector"]
+  R["Confirmed rules"] --> F["Filter in the database"]
+  E --> F
+  F --> K["Rank: meaning + wanted titles + age (reciprocal rank fusion)"]
+  PV --> K
+  K --> T["Top 30, never Risky, plus up to 3 outside the rules"]
+  T --> A["AI scores twice (main, then judge)"]
+  A --> Q["Code checks every quote; drops bad ones"]
+  Q --> S["job_scores: score, unsure, reasons"]
+  S --> L["Owner labels test the scores (eval)"]
+```
+
+- **Rules** are database conditions (`app/rules/filter.py`), so the list, its counts, search results' notes and scoring agree. A detail a post does not state never hides it.
+- **Search** merges full text and title/company matches with the nearest job vectors; without the model it searches words only.
+- **Scoring** keeps one row per job, profile version and prompt; the same words and wishes are never scored twice. When AI limits run out, rows stay pending.
+- **Suggestions** are made right after the third similar skip and wait for the owner (`app/rules/learn.py`).
+- The model (about 200 MB on disk) loads on first use, runs two threads, and failure never breaks fetching or search.
+
 ## 11. Local and production
 
 ```mermaid

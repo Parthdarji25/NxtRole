@@ -5,7 +5,7 @@ It lists the provider's models, which uses no tokens and sends nothing about the
 
 from collections.abc import Callable
 
-from app.ai.models import Role, chain
+from app.ai.models import OWN_MODEL_ROLES, chain
 from app.ai.transport import GroqTransport, TransportError
 from app.config import Settings
 
@@ -36,7 +36,7 @@ async def check_ai(settings: Settings, say: Callable[[str], None] = print) -> in
     say(f"  [ OK ] Groq accepted the key and offers {len(available)} models.")
 
     passed = True
-    for role in Role:
+    for role in OWN_MODEL_ROLES:
         name = chain(settings, role)[0]
         if name in available:
             say(f"  [ OK ] {role.value} model: {name}")

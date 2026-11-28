@@ -229,3 +229,9 @@ Not built yet (their phase builds them): the compound patterns of section 3.2 (l
 | Safety switches | `features/safety/SafetyRules.tsx` | On means hide |
 
 Loading, empty, error and success states use the shared parts of section 4. While a new company's jobs are being read, the Jobs list shows the loading placeholders.
+
+## Added in Phase 7
+
+- `ScoreMark`, `FitSection`, `FitSummary`, `LabelButtons`, `RuleNotice` (`features/jobs/Fit.tsx`): scores are text with "unsure" in amber, never colour alone.
+- Rule rows with Confirm/Dismiss, Edit/Delete or Change; the add-rule form uses the shared field controls.
+- Search results inside the Ctrl K dialog; AI settings use the shared progress bar, with numbers as text beside every bar.

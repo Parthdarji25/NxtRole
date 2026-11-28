@@ -122,3 +122,9 @@ Every setting comes from environment variables through **one module** (`api/app/
 - [ ] Runbook and rollback tried once
 - [ ] Smoke test of every core journey on desktop and phone
 - [ ] Privacy notice live; export and delete work
+
+## Phase 7 settings
+
+- `EMBEDDING_CACHE_DIR` (optional): where the local search model (about 200 MB) is kept; the first fetch downloads it once.
+- `SCORE_LIMIT` (optional, default 30): the most jobs the AI scores in one run.
+- Run `uv run python -m app.cli score` after fetching (Phase 8 schedules both).

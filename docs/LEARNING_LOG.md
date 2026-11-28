@@ -489,3 +489,43 @@ how it was recorded so the trade-off stays visible.
 **Key concepts.** When software **guesses** (here, a name from a web address), show the guess and let the person correct it before it is saved. A **shared record** (one company row that jobs and watches point to) should not be renamed by a later add, so the screen says which name is kept.
 
 **Interview question.** "Why check a name on the server when the form already checks it?" **Answer.** The form can be skipped; anything can send a request, so only the server's check protects the data. The form's check just answers sooner.
+
+## Entry 44 · Phase 7 · Embeddings: meaning as numbers
+
+**What was built.** Every job gets a list of 384 numbers made on this computer; similar meanings give similar numbers.
+
+**Key concepts.** An **embedding** is a vector that places text by meaning. **Cosine similarity** measures the angle between vectors; PostgreSQL's pgvector finds the nearest ones, with an **HNSW index** that avoids comparing every row. The model was measured on real job posts to choose a cut-off.
+
+**Interview question.** "Why average several chunks of a long document?" **Answer.** Models read a limited length; averaging keeps later content, such as requirements, from being cut off.
+
+## Entry 45 · Phase 7 · Hybrid search
+
+**What was built.** Search finds exact words and related meanings, merged.
+
+**Key concepts.** **Full-text search** matches word stems and weighs titles. **Reciprocal rank fusion** adds 1/(60 + place) from each ranked list, so no two score scales need comparing.
+
+**Interview question.** "Why combine keyword and vector search?" **Answer.** Keywords catch exact names; vectors catch other words for the same idea.
+
+## Entry 46 · Phase 7 · Grounding: proof or nothing
+
+**What was built.** The AI must quote the job post; code checks each quote word for word and drops invented ones.
+
+**Key concepts.** **Grounding** ties a model's claim to a source your code can check. Scoring **twice** shows how stable the answer is: a gap marks it "unsure". A real run showed the two passes can differ by 8 points.
+
+**Interview question.** "How do you reduce made-up claims from a model?" **Answer.** Ask for verifiable evidence, check it in code, and reject or flag what fails.
+
+## Entry 47 · Phase 7 · Rules the owner controls
+
+**What was built.** Rules filter jobs before any AI; similar skips suggest a rule that waits for Confirm.
+
+**Key concepts.** Keeping rules as **database conditions** lets lists, counts and scoring agree. A rule never hides what a post does not say. **Soft delete** (marking instead of removing) keeps Undo possible.
+
+**Interview question.** "Why should a learned rule wait for the user?" **Answer.** The pattern may be wrong; hiding things silently is hard to notice and undo.
+
+## Entry 48 · Phase 7 · Testing the AI with your own labels
+
+**What was built.** "Good fit / Not a fit" answers and a command comparing scores with them.
+
+**Key concepts.** An **eval** is a repeatable test of AI quality. Examples shown to the model are left out of the test (**no data leakage**). Under 20 compared answers it refuses to say pass or fail.
+
+**Interview question.** "What is data leakage in an eval?" **Answer.** Test items influencing the model's input, which makes results look better than real use.

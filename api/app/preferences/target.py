@@ -87,3 +87,19 @@ class PreferencesTarget:
             rules.EXCLUDE_COMPANY_TYPE,
             {"types": wanted.avoid_company_types} if wanted.avoid_company_types else None,
         )
+        await rules.set_yours(
+            db, user_id, rules.PLACES, {"places": wanted.places} if wanted.places else None
+        )
+        least, most = wanted.experience_min, wanted.experience_max
+        await rules.set_yours(
+            db,
+            user_id,
+            rules.EXPERIENCE,
+            {"min": least, "max": most} if least is not None or most is not None else None,
+        )
+        await rules.set_yours(
+            db,
+            user_id,
+            rules.NOTICE_PERIOD,
+            {"days": wanted.notice_days} if wanted.notice_days is not None else None,
+        )
