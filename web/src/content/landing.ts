@@ -40,7 +40,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     title: "It checks where jobs are posted.",
     lead: "Small agents read official job feeds and company careers pages before you wake, then every hour from 7 AM to 9 PM.",
     bullets: [
-      "Official job feeds: Greenhouse, Lever, Ashby, Adzuna and Arbeitnow.",
+      "Public job feeds: Greenhouse, Lever and Ashby.",
       "Careers pages of the companies you follow, read straight from their job feeds.",
       "Your job-alert emails, and links you paste.",
     ],

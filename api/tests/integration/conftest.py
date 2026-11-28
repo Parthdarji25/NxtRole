@@ -74,19 +74,29 @@ def migrated_database(alembic_config: Config, test_settings: Settings) -> None:
         )
 
 
+# Configuration created by a migration, not data: kept between tests and made new again.
+KEPT = "('alembic_version', 'sources')"
+RESET_SOURCES = (
+    "UPDATE sources SET status = 'ok', last_run_at = NULL, last_ok_at = NULL, "
+    "last_error = NULL, next_retry_at = NULL"
+)
+
+
 async def empty_everything(settings: Settings) -> None:
     engine = create_engine(settings.require_migration_database_url())
     async with engine.begin() as connection:
         tables = (
             await connection.scalars(
                 text(
-                    "SELECT quote_ident(tablename) FROM pg_tables "
-                    "WHERE schemaname = 'public' AND tablename <> 'alembic_version'"
+                    # KEPT is written above, not taken from any input.
+                    "SELECT quote_ident(tablename) FROM pg_tables "  # noqa: S608
+                    f"WHERE schemaname = 'public' AND tablename NOT IN {KEPT}"
                 )
             )
         ).all()
         if tables:
             await connection.execute(text(f"TRUNCATE {', '.join(tables)} CASCADE"))
+            await connection.execute(text(RESET_SOURCES))
     await engine.dispose()
 
     redis = create_redis(settings.redis_url.get_secret_value())

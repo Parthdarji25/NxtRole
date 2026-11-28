@@ -29,8 +29,8 @@ A phase may not be marked done while a **critical** or **high** issue is open (s
 | KI-018 | 2026-11-28 | AI | The real Groq service had not been used. On 28 Nov 2026 `check-ai` passed and Groq's answer to the synthetic resume was recorded and replayed: 22 facts, none rejected by the quote check. The founder's own resume is the remaining check (Phase 5 acceptance) | high | fixed (Phase 5) | 5 |
 | KI-019 | 2026-11-28 | AI | The free-plan limits are NxtRole's defaults, not read from the founder's account | low | open (founder: send the numbers from Groq's Limits page) | 5 |
 | KI-020 | 2026-11-28 | AI, terms | Groq's Services Agreement, section 2, says the services are not for consumer use. The founder has to read it and decide | medium | open | before launch |
-| KI-021 | 2026-11-28 | Profile | Saved answers (FR-024) are not built. Notice period and expected pay are stored in preferences; there is no `saved_answers` table | medium | open (founder decides the phase; recommended: 10, where packs use them) | 10 |
-| KI-022 | 2026-11-28 | Onboarding | Setup records how far it got but does not reopen there, and there is no finished screen or finishing rule (FR-020, FR-021): steps 3 to 5 do not exist yet | medium | open (founder decides; recommended: 8, with the last setup step it depends on) | 8 |
+| KI-021 | 2026-11-28 | Profile | Saved answers (FR-024) are not built. Notice period and expected pay are stored in preferences; there is no `saved_answers` table | medium | moved to Phase 10 (D-055) | 10 |
+| KI-022 | 2026-11-28 | Onboarding | Setup records how far it got but does not reopen there, and there is no finished screen or finishing rule (FR-020, FR-021): steps 3 to 5 do not exist yet | medium | moved to Phase 8 (D-055) | 8 |
 | KI-023 | 2026-11-28 | Profile | No screen to delete a resume file or to see and restore older profile versions (the API can) | low | open | 14 |
 | KI-024 | 2026-11-28 | Profile | A resume is read inside the API process: a restart interrupts it and it must be started again | low | open | 8 |
 | KI-025 | 2026-11-28 | Files, production | Uploads go through the API to a local folder. The host allows requests of about 4.5 MB, so production needs the direct-to-storage upload of D-029 | medium | open | 15 |
@@ -40,3 +40,18 @@ A phase may not be marked done while a **critical** or **high** issue is open (s
 | KI-029 | 2026-11-28 | Privacy, preferences | A city written only in the address line is hidden from AI with it, so no location fact is found and setup step 2 does not suggest the city. The owner types it | low | open | 8 |
 
 Mock conflicts are tracked in `docs/mocks/MOCK_INVENTORY.md` (M1 to M22) and their decisions in `docs/DECISIONS.md`, not here.
+| KI-030 | 2026-11-28 | Sources | There is no broad job search: jobs come only from companies the owner watches on Greenhouse, Lever or Ashby, and from jobs added by hand (D-056). Many Indian companies use none of the three | medium | accepted (D-056); alert emails in Phase 12 | 12 |
+| KI-031 | 2026-11-28 | Sources | Jobs are read only when a company is added, on "Retry now", or by running `fetch-jobs`. Nothing runs on a schedule yet (FR-033) | medium | open | 8 |
+| KI-032 | 2026-11-28 | Sources | Settings does not show each source's last run, jobs read and error count (FR-032), and the banner does not say how many jobs a recovered source added (FR-031) | low | open | 8 |
+| KI-033 | 2026-11-28 | Jobs | The Company tab has no watching-since date, latest signal or alert switch (FR-040) | low | open | 8 |
+| KI-034 | 2026-11-28 | Jobs | Pay in another currency is shown as written, not converted to rupees (FR-043) | low | open | 7 |
+| KI-035 | 2026-11-28 | Jobs | A posting that says only "Remote", with no country, is kept although it may be for another country | low | open | 7 |
+| KI-036 | 2026-11-28 | Trust | A personal phone number without WhatsApp, or a post with no company contact at all, has no rule of its own (part of FR-053) | medium | open | 7 |
+| KI-037 | 2026-11-28 | Trust | The AI description check does not run for jobs added by hand | low | open | 8 |
+| KI-038 | 2026-11-28 | Trust | After the rules change, jobs show no trust badge until the next `fetch-jobs` | low | open | 8 |
+| KI-039 | 2026-11-28 | Jobs | A job added by hand is not merged with the same job later read from a board, and cannot be deleted (only set aside) | low | open | 9 |
+| KI-040 | 2026-11-28 | Companies | A board guessed from a company's name can belong to another company with that name. Sample job titles are shown to check before adding | low | accepted; finder agent in Phase 10 | 10 |
+| KI-041 | 2026-11-28 | Companies | Boards are read inside the API process after adding or retrying: a restart in that moment drops the reading until the next one | low | open | 8 |
+| KI-042 | 2026-11-28 | Database | The words of closed jobs are never trimmed, so the free database slowly fills | low | open | 14 |
+| KI-043 | 2026-11-28 | Add a job | A careers page that builds its text with JavaScript cannot be read from its link; the details are typed by hand | low | accepted | - |
+| KI-044 | 2026-11-28 | Tests | Two browser tests that visit every screen needed a longer time limit (about 80 seconds each alone) | low | accepted | - |

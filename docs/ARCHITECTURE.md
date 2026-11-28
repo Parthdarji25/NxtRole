@@ -41,7 +41,7 @@ flowchart LR
     WK["Worker: morning run, hourly discovery, burst jobs, backup"]
   end
   GQ["Groq (AI models)"]
-  SRC["Job sources: Greenhouse, Lever, Ashby, Adzuna, Arbeitnow"]
+  SRC["Public job boards: Greenhouse, Lever, Ashby"]
   GM["Gmail script in the owner's Google account"]
   GC["Google Calendar API"]
   PUSH["Browser push service"]
@@ -350,6 +350,36 @@ sequenceDiagram
 - The job runs **inside the API process** until the Phase 8 worker. A job cut off by a restart (running for 10 minutes, or never started for 2) shows as interrupted and can be started again.
 - Storage is a small interface (`files/storage.py`): a private local folder now, Supabase Storage in Phase 15 (D-029).
 - A long resume is cut at 30,000 characters and read in parts that fit the per-minute limit.
+
+## 10a. Jobs: sources, cleaning and trust (D-056, D-057; built in Phase 6)
+
+```mermaid
+flowchart LR
+  W["Watched companies"] --> A["Adapter (one per board type)"]
+  A -->|"postings"| N["Clean for India: place, pay, experience, plain text"]
+  M["Add a job: link or by hand"] --> N
+  N --> S["Save: update, merge, repost, close"]
+  S --> R["Trust rules in code"]
+  R --> I["One AI opinion: is the description specific?"]
+  R --> L["Jobs screen"]
+  I --> L
+```
+
+| Part | Where | What it does |
+|---|---|---|
+| Adapter | `sources/{greenhouse,lever,ashby}.py` | Turns one board's answer into the same `Posting` shape. Adding a source means one new adapter |
+| Source client | `sources/http.py` | Only the three job-board hosts; 1 request a second per host; 3 tries; honours `Retry-After` up to 30 seconds; 25 MB cap |
+| Safe page fetch | `sources/safe_fetch.py` | For links a person pastes: the rules of `docs/SECURITY.md` 4.6 |
+| Cleaning | `jobs/{text,places,salary,requirements,identity,normalize}.py` | Keeps jobs in India or open to it; never guesses a salary |
+| Saving | `jobs/ingest.py` | Every listing is a sighting; same fingerprint merges; a new id within 60 days is a repost; closed after 2 readings without it |
+| A run | `jobs/fetch.py` | One transaction and one lock per board, so a failing board never stops the others. A source is "paused" only when it fails and none of its boards worked |
+| Trust | `trust/{rules,service,judge}.py` | Versioned rules give pass, warn or fail with the words behind it. A fail makes Risky, a warn makes Check first. The AI can only add a warning, and never sees a Risky job or contact details |
+| Companies | `companies/{detect,service}.py` | Finds the board from an address, a careers page or the name; the owner confirms before anything is saved |
+
+**Shared and private.** Companies and jobs from boards are shared rows; what a person does with them (watch, save, skip, hide) is private (row-level security).
+A job added by hand is visible only to the person who added it.
+
+**When it runs.** After a company is added or "Retry now" (inside the API process), and with `uv run python -m app.cli fetch-jobs`. The Phase 8 scheduler runs it hourly.
 
 ## 11. Local and production
 

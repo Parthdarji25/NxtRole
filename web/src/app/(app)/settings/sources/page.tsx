@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 
 import { Screen } from "@/components/layout/screen";
 import { SettingsMenu } from "@/components/layout/settings-menu";
-import { EmptyScreenState } from "@/components/states/EmptyScreenState";
-import { EMPTY_STATES } from "@/content/emptyStates";
+import { CompaniesContainer } from "@/features/companies/CompaniesContainer";
 import { RulesContainer } from "@/features/rules/RulesContainer";
 
 export const metadata: Metadata = { title: "Sources and memory" };
@@ -24,14 +23,18 @@ export default function SourcesPage() {
         />
         <div className="flex min-w-0 flex-1 flex-col gap-8">
           <RulesContainer />
-          <EmptyScreenState content={EMPTY_STATES.sources} />
+          <CompaniesContainer />
           <section aria-labelledby="where" className="flex flex-col gap-2 text-sm">
             <h2 id="where" className="heading text-xl">
               Where jobs come from
             </h2>
-            <p>Official job feeds: Greenhouse, Lever, Ashby, Adzuna and Arbeitnow.</p>
-            <p>Job-alert emails read by the Gmail script in your own account.</p>
-            <p>Jobs you add yourself.</p>
+            <p>
+              <strong>Public job feeds:</strong> Greenhouse, Lever and Ashby, for the companies you
+              watch.
+            </p>
+            <p>
+              <strong>Jobs you add yourself,</strong> from a link or typed in.
+            </p>
             <p className="font-semibold">
               Never: logging in to job sites or scraping pages behind a login.
             </p>

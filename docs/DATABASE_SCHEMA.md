@@ -106,29 +106,30 @@ erDiagram
 
 ## 3. Global tables **[global]**
 
+Phase 6 built these in migration `0005`. Columns planned for later phases are named under each table.
+
 ### sources
-Where jobs come from (one row per adapter). Seeded by a migration with the **configuration** of real sources (names and kinds only, no job data), never sample jobs.
+Where jobs come from (one row per source). The migration adds the **configuration** of the real sources (names and kinds only), never sample jobs.
 | Column | Type | Null / default | Notes |
 |---|---|---|---|
-| kind | text | not null | `greenhouse`, `lever`, `ashby`, `adzuna`, `arbeitnow`, `email_alert`, `manual` |
+| kind | text | not null, unique | `greenhouse`, `lever`, `ashby`, `manual` (`email_alert` is allowed for Phase 12) |
 | name | text | not null, unique | Display name |
 | status | text | not null default `ok` | `ok`, `paused`, `error` |
 | last_run_at, last_ok_at | timestamptz | null | |
-| last_error | text | null | Short, never a secret |
+| last_error | text | null | A plain message, never a secret |
 | next_retry_at | timestamptz | null | Shown in the "Source paused" banner |
-| rate_limit | jsonb | not null default `{}` | Requests per minute, daily cap |
 
 ### companies
 | Column | Type | Null / default | Notes |
 |---|---|---|---|
 | name | text | not null | As shown |
-| normalized_name | text | not null, unique | Lower case, punctuation and "pvt ltd" stripped; used to merge duplicates |
-| domain | text | null | Official domain (used by the trust check "contact matches the company") |
+| normalized_name | text | not null, unique | Lower case, punctuation and legal endings ("Pvt Ltd") removed |
+| domain | text | null | Not filled yet |
 | careers_url | text | null | Public https only |
-| feed_kind | text | null | `greenhouse`, `lever`, `ashby`, or null ("No public feed") |
-| feed_token | text | null | Board token or slug for that feed |
-| is_it_services | boolean | null | Set by rules, used by rule suggestions |
-Index: `unique(normalized_name)`.
+| feed_kind, feed_token | text | null together | `greenhouse`, `lever` or `ashby` and the board name; both null means "No public feed". Unique together |
+| feed_checked_at | timestamptz | null | Last time the board was read |
+| feed_error | text | null | Why the last reading failed |
+| open_jobs | int | null | Jobs in India or open to it at the last good reading |
 
 ### jobs
 | Column | Type | Null / default | Notes |
@@ -136,36 +137,29 @@ Index: `unique(normalized_name)`.
 | company_id | uuid | not null → companies | |
 | source_id | uuid | not null → sources | First source that reported it |
 | external_id | text | not null | Id on that source |
-| added_by_user_id | uuid | null → users, on delete cascade | Null = shared; set = added by that user (by hand or from their email) |
-| title | text | not null | |
-| normalized_title | text | not null | For matching and de-duplication |
-| description_text | text | not null | Plain text, capped at 20,000 characters |
-| snapshot_text | text | null | Copy kept in case the posting is taken down (FR-042) |
-| url | text | not null | Page on the source |
-| apply_url | text | null | The company's own application page |
-| location_raw | text | null | |
-| city | text | null | Normalised (Bangalore = Bengaluru) |
-| state | text | null | |
-| country | text | not null default `IN` | v1 stores only India and remote (D-006); the column stays for later |
-| remote_type | text | not null default `onsite` | `onsite`, `hybrid`, `remote` |
-| salary_text | text | null | Original wording, never altered |
-| salary_min_inr, salary_max_inr | bigint | null | Per year; null = "Not stated" |
-| salary_currency | text | null | Original currency if not INR |
+| added_by_user_id | uuid | null → users, on delete cascade | Null = shared; set = added by that user, seen only by them |
+| title, normalized_title | text | not null | |
+| description_text | text | not null default `''` | Plain text, at most 20,000 characters. Kept when the posting closes (FR-042) |
+| url, apply_url | text | null | https only |
+| location_raw, city, country | text | null | City normalised (Bangalore = Bengaluru); country null for a bare "Remote" |
+| remote_type | text | not null default `unknown` | `onsite`, `hybrid`, `remote`, `unknown` |
+| salary_text | text | null | Original wording |
+| salary_min_inr, salary_max_inr | bigint | null | Rupees a year; null = "Salary not stated" |
+| salary_currency | text | null | For pay written in another currency (shown as written) |
 | experience_min, experience_max | smallint | null | Years |
-| notice_requirement | text | null | For example "immediate joiners only" |
-| posted_at | timestamptz | null | Missing dates are left null (E: missing posted date) |
-| first_seen_at, last_seen_at | timestamptz | not null | |
-| closed_at | timestamptz | null | Set when a source stops listing it |
-| content_hash | text | not null | Hash of normalised text, detects edits |
-| fingerprint | text | not null | Hash of company + normalised title + city; detects the same job on other sources |
+| notice_requirement | text | null | For example "Immediate joiners" |
+| posted_at | timestamptz | null | A date in the future is replaced by the time of reading |
+| first_seen_at, last_seen_at | timestamptz | not null default now() | |
+| closed_at | timestamptz | null | Set after the board leaves it out twice |
+| missed_runs | smallint | not null default 0 | Readings in a row without it |
+| content_hash | text | not null | Changes when the words change |
+| fingerprint | text | not null | Company, title, city and work style: finds the same job again |
 | repost_count | int | not null default 0 | |
-| found_in_email | boolean | not null default false | "Found only in one forwarded alert email" signal |
-| embedding | vector(384) | null | fastembed `bge-small-en-v1.5` (D-034) |
-| search | tsvector | generated | From title and description, English config |
-Indexes: `unique(source_id, external_id)`; `(fingerprint)`; `(company_id, posted_at desc)`; `(posted_at desc) where closed_at is null`; `gin(search)`; `hnsw(embedding vector_cosine_ops)`; `(added_by_user_id)`.
+Constraints: `unique(source_id, external_id)`; smallest salary and experience are not above the largest. Indexes: `(fingerprint)`, `(company_id, posted_at)`, `(first_seen_at) where closed_at is null`, `(added_by_user_id)`.
+Later: `embedding vector(384)` and a search column (Phases 7 and 11).
 
 ### job_sightings
-The same job seen on another source, or seen again after a repost (FR-044).
+Every listing of a job: its first id, and any other id the same job appeared under (FR-044, FR-061).
 | Column | Type | Null / default | Notes |
 |---|---|---|---|
 | job_id | uuid | not null → jobs | |
@@ -176,22 +170,22 @@ The same job seen on another source, or seen again after a repost (FR-044).
 Index: `unique(source_id, external_id)`, `(job_id)`.
 
 ### job_contact_keys
-Used to hide a scam and its siblings ("Hidden, with 2 posts that use the same WhatsApp number").
+Fingerprints of the personal contacts in a post, used to hide a scam and its siblings (FR-057).
 | Column | Type | Null / default | Notes |
 |---|---|---|---|
 | job_id | uuid | not null → jobs | |
-| kind | text | not null | `whatsapp`, `phone`, `email`, `domain` |
-| value_hash | text | not null | Hash of the normalised value; the raw number is not stored here |
-Index: `(kind, value_hash)`, `(job_id)`.
+| kind | text | not null | `whatsapp`, `phone`, `email` (`domain` allowed, not used) |
+| value_hash | text | not null | SHA-256 of the normalised value; the raw number is not stored here |
+Index: `unique(job_id, kind, value_hash)`, `(kind, value_hash)`.
 
 ### trust_checks
 | Column | Type | Null / default | Notes |
 |---|---|---|---|
 | job_id | uuid | not null → jobs | |
-| rules_version | text | not null | The version of the rule set that ran |
+| rules_version | text | not null | The version of the rule set that ran; screens read only the current one |
 | level | text | not null | `high`, `check`, `risky` |
-| signals | jsonb | not null | List of `{rule, passed, label, evidence_quote, evidence_fact}` (FR-055) |
-| ai_signal | jsonb | null | Only the "specific description" signal, only if not risky (FR-054) |
+| signals | jsonb | not null | List of `{rule, status, label, quote, fact, by}`; status `pass`, `warn` or `fail` (FR-055) |
+| ai_signal | jsonb | null | `{specific, reason, content_hash}`: the one AI opinion, never on a Risky job (FR-054) |
 | checked_at | timestamptz | not null default now() | |
 Index: `unique(job_id, rules_version)`.
 
@@ -232,7 +226,7 @@ Index: `(kind, started_at desc)`.
 | version | int | not null default 1 | Rises with each profile change |
 (U). No public sign-up route creates rows (D-027).
 
-**user_settings** (one row per user; PK = `user_id`) (U)
+**user_settings** (one row per user; PK = `user_id`) (U). Phase 6 built `user_id`, `safety_rules`, `version` and `updated_at`; the other columns arrive with their screens.
 | Column | Type | Notes |
 |---|---|---|
 | brief_time | time default `07:00` | IST |
@@ -328,10 +322,10 @@ Index: `(user_id, status)`; at most one rule of each kind with origin `you`. Pha
 | Column | Type | Notes |
 |---|---|---|
 | company_id | uuid → companies | `unique(user_id, company_id)` |
-| alerts_on | boolean default true | The bell (FR-094) |
-| paused | boolean default false | |
-| last_checked_at | timestamptz | |
-| latest_signal | jsonb | `{text, source_url, seen_at}` from the radar (J5) |
+| alerts_on | boolean default true | The bell (FR-094); no screen until Phase 8 |
+| paused | boolean default false | A paused company is not read |
+
+Built in Phase 6. The state of the board (last reading, error) is on `companies`. Later: `latest_signal` (Phase 8 radar).
 
 ### 4.3 Matching and the daily brief
 
@@ -358,8 +352,9 @@ Index: `unique(user_id, job_id, profile_version_id, prompt_version)`, `(user_id,
 | skipped | boolean default false | |
 | skip_reason | text | From a short list or `other` (FR-048) |
 | hidden | boolean default false | |
-| hidden_by | text | `you`, `rule:<id>`, `trust` |
+| hidden_by | text | `you` or `trust` (Phase 7 adds `rule:<id>`) |
 | kept_despite_risky | boolean default false | "I know this company, keep it" (FR-058) |
+| version, updated_at | int, timestamptz | Built in Phase 6; every change goes through history |
 
 **eval_labels** (FR-069)
 | Column | Type | Notes |
@@ -707,6 +702,22 @@ timeout and a row limit. Scheduled system work runs with a role allowed to set t
 
 Each has row-level security on `user_id`. `background_jobs` rows with no user (system work, Phase 8) are invisible to the app user.
 
+### Built in Phase 6 (migration `0005`)
+
+| Table | The app user may | Which rows |
+|---|---|---|
+| `sources` | read, change | all (shared) |
+| `companies` | read, add, change | all (shared) |
+| `jobs` | read, add, change (never delete) | shared jobs, and the user's own hand-added jobs |
+| `job_sightings`, `trust_checks` | read, add, change | rows of a job the user can see |
+| `job_contact_keys` | read, add, remove | rows of a job the user can see |
+| `company_watches` | read, add, change, remove | own |
+| `user_job_states`, `user_settings` | read, add, change | own |
+| `trust_reports` | read, add | own |
+
+The fetch signs in as nobody. Three functions (the third added by migration `0006`) run with the owner's rights and return ids only: `watched_company_ids()` (which boards to read),
+`a_watching_user_id()` (who the AI call is counted for) and `job_adder_ids()` (whose hand-added jobs to check again, each then read signed in as that person).
+
 ## 7. Migrations (Alembic)
 
 | Rule | Detail |
@@ -725,7 +736,7 @@ Each has row-level security on `user_id`. `background_jobs` rows with no user (s
 |---|---|
 | 4 | users, refresh_tokens, idempotency_keys, proposals, events (built; D-050) |
 | 5 | files, background_jobs, profile_versions, search_preferences, rules, ai_usage (built, D-053). `saved_answers` not built (KI-021); `user_settings` with the first setting that needs it |
-| 6 | sources, companies, jobs, job_sightings, job_contact_keys, trust_checks, trust_reports, user_job_states, company_watches |
+| 6 | sources, companies, jobs, job_sightings, job_contact_keys, trust_checks, trust_reports, user_job_states, company_watches, user_settings (built, migrations 0005 and 0006) |
 | 7 | job_scores, eval_labels (`rules` was created in Phase 5) |
 | 8 | briefs, notifications, push_subscriptions, run_logs (`background_jobs` was created in Phase 5) |
 | 9 | applications, rounds, notes, offers, tax_tables, follow_ups, coach_reports, interview_logs |

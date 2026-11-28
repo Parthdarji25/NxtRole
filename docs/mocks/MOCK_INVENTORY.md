@@ -24,11 +24,11 @@ Phase numbers refer to `docs/ROADMAP.md`. "UI" = the shell and states are built 
 |---|---|---|---|---|---|---|---|---|
 | 1 | Landing page (public) | `/` | Landing | MLanding | 01-Landing, 01-MLanding | 3 | 3 | Built; 3D view not built |
 | 2 | Sign in | `/login` | Login | MLogin | 02-Login, 02-MLogin | 3 | 4 | Built and connected (Phase 4) |
-| 3 | Onboarding (5 steps + done screen) | `/onboarding` | Onboarding | MOnboarding | 03-Onboarding, 03-MOnboarding | 3 | 5, 6, 8, 12 | Step layout only |
+| 3 | Onboarding (5 steps + done screen) | `/onboarding` | Onboarding | MOnboarding | 03-Onboarding, 03-MOnboarding | 3 | 5, 6, 8, 12 | Steps 1 to 3 built; 4 and 5 later |
 | 4 | Today brief | `/today` | Brief | MToday | 04-Brief, 04-MToday | 3 | 8 | Shell, header and empty state |
 | 5 | Fresh jobs (from an alert) | `/today/fresh` | none (desktop: a block on Today, D-016) | MFresh | none | 3 | 8 | Empty state |
-| 6 | Jobs list + add a job | `/jobs` | Jobs | MJobs | 06-Jobs, 06-MJobs | 3 | 6, 7 | Shell, header and empty state |
-| 7 | Job detail: fit, trust, duplicates | `/jobs/[id]` | JobCheck | MJobCheck | none | 3 | 6, 7 | Shell, header and empty state |
+| 6 | Jobs list + add a job | `/jobs` | Jobs | MJobs | 06-Jobs, 06-MJobs | 3 | 6, 7 | Built in Phase 6 (matching in 7) |
+| 7 | Job detail: fit, trust, duplicates | `/jobs/[id]` | JobCheck | MJobCheck | none | 3 | 6, 7 | Built in Phase 6 (fit in 7) |
 | 8 | Ask NxtRole | `/ask` | Ask | MAsk | 05-Ask, 05-MAsk | 3 | 11 | Shell, header and empty state |
 | 9 | Pipeline: rounds, offers, history | `/pipeline` | Pipeline | MPipeline | 07-Pipeline, 07-MPipeline | 3 | 9 | Shell, header and empty state |
 | 10 | Follow-ups | `/follow-ups` | Nudges | MNudges | none | 3 | 9 | Shell, header and empty state |
@@ -41,8 +41,8 @@ Phase numbers refer to `docs/ROADMAP.md`. "UI" = the shell and states are built 
 | 17 | Progress: overview, interview log, learn | `/progress` | Progress | MProgress | 11-Progress, 11-MProgress | 3 | 9, 10 | Shell, header and empty state |
 | 18 | Weekly coach | `/progress/coach` | Coach | MCoach | none | 3 | 9 | Shell, header and empty state |
 | 19 | Network (referral finder) | `/network` | Network | MNetwork | none | 3 | 11 | Shell, header and empty state |
-| 20 | Settings: nine sections (search, agents, AI models, sources and memory, privacy, safety rules, notifications, accounts, connections, D-017) | `/settings` | Settings | MSettings | 12-Settings, 13-MSettings | 3 | 4-8, 11, 12, 14 | Menu and empty sections |
-| 21 | Settings: sources, alerts and memory | `/settings/sources` | Memory | MMemory | none | 3 | 6, 7, 8 | Empty state and source list |
+| 20 | Settings: nine sections (search, agents, AI models, sources and memory, privacy, safety rules, notifications, accounts, connections, D-017) | `/settings` | Settings | MSettings | 12-Settings, 13-MSettings | 3 | 4-8, 11, 12, 14 | Search, privacy, accounts, safety rules built |
+| 21 | Settings: sources, alerts and memory | `/settings/sources` | Memory | MMemory | none | 3 | 6, 7, 8 | Rules and watched companies built |
 | 22 | More (phone menu) | `/more` | none | MMore | 12-MMore | 3 | 3 | Built |
 
 *The "Older PNG" names are from the pack. The PNG folders are not in the repository (see correction 2).*
@@ -57,11 +57,11 @@ and error states shared by the whole app. Its real content arrives in the "Data"
 |---|---|---|
 | All app screens | No avatar, no count badges, no "next run" time; the status line says agents are not set up; the phone button says "Agent log" | No account, data or agents exist yet (golden rule 1) |
 | Today | No name in the greeting; no week, matches or "Needs you" | Same |
-| Jobs, Progress | Jobs segments and most sub-tabs are not drawn yet | They arrive with their data |
+| Progress | Most sub-tabs are not drawn yet | They arrive with their data |
 | Landing | The tour's picture area shows the step number instead of the 3D view; truthful wording; legal links in the footer | 3D not built (D-018); D-046; M21 |
 | Landing | The "7 AM" words in the closing band are lighter than the mock | The mock's colour is unreadable on that background (4.5:1) |
 | Sign in | Email and password; terms are links and underlined | D-010; accessibility |
-| Onboarding | Steps 3 to 5 say they are not ready | Built with Phases 6, 8 and 12 |
+| Onboarding | Steps 4 and 5 say they are not ready | Built with Phases 8 and 12 |
 | Side menu | Rows have a 44 px touch area | Accessibility |
 | Job detail, Offer check, Company brief, Application pack (desktop) | No back link above the title; the empty state has the way back | The mocks name the job or company in that link; added with the data |
 
@@ -72,6 +72,20 @@ which arrive in Phases 12 and 14). "Sign out" on More follows its mock. Today gr
 connected. The founder approved these differences from the mocks: the "what will be hidden" check and the fact review (not drawn in the mocks); "Choose a PDF or Word file";
 a file card on phones in place of the green dashed box; the phone's roles and pay views both counted as step 2; a typed salary between − and +; no "most matches pay" line;
 extra Search fields with one Save; Privacy without switches; "Change" on a rule in place of Edit and Delete (Phase 7).
+
+## Differences from the mocks after Phase 6 (approved, D-056 and D-057)
+
+| Screen | Difference |
+|---|---|
+| Jobs | Tabs All jobs, Saved, Companies. A trust badge and reason instead of match %; no Best match, match, country or visa filter; "Posted" adds "Any time" and starts there |
+| Jobs side panel | Tabs Why it fits ("Not scored yet"), Company, Description, plus "Trust check and more". No People, apply queue or tailoring |
+| Companies tab | No hiring signal or alert switch |
+| Jobs, empty | Wording points to adding companies |
+| Job page | A Description section; "Other" in Not for me; "keep it" and "Wrong call?" on desktop too; a hidden job offers "Show it again"; no application pack or research |
+| Add a job | Reworded help, an optional description box, a duplicate warning; no status picker or "Other ways to add" |
+| Sources | Pause and Remove per company; "Where jobs come from"; says when jobs are read; no alerts panel |
+| Safety rules | A switch on means "hide"; warn-only rules start off |
+| Setup step 3 | Companies to watch, not a list of sites |
 
 ## New screens (decisions, no mock yet)
 

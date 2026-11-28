@@ -5,24 +5,70 @@ import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime, timedelta
+from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
 from app.db.models import (
     AiUsage,
     BackgroundJob,
+    Company,
+    CompanyWatch,
     Event,
     File,
     IdempotencyKey,
+    Job,
+    JobContactKey,
+    JobSighting,
     ProfileVersion,
     Proposal,
     RefreshToken,
     Rule,
     SearchPreferences,
+    Source,
+    TrustCheck,
+    TrustReport,
     User,
+    UserJobState,
+    UserSettings,
 )
 from app.db.session import create_engine, create_session_factory
+
+
+async def add_job(session: AsyncSession, added_by: uuid.UUID | None = None, **values: Any) -> Job:
+    """A job with its own company, one sighting, one contact key and one trust check."""
+    token = secrets.token_hex(6)
+    kind = "manual" if added_by else "greenhouse"
+    source = (await session.scalars(select(Source.id).where(Source.kind == kind))).one()
+    company = Company(name=f"Test company {token}", normalized_name=f"test company {token}")
+    session.add(company)
+    await session.flush()
+    fields: dict[str, Any] = {
+        "title": "Test role",
+        "normalized_title": "test role",
+        "content_hash": token,
+        "fingerprint": token,
+    }
+    job = Job(
+        company_id=company.id,
+        source_id=source,
+        external_id=token,
+        added_by_user_id=added_by,
+        **(fields | values),
+    )
+    session.add(job)
+    await session.flush()
+    session.add_all(
+        [
+            JobSighting(job_id=job.id, source_id=source, external_id=f"seen-{token}"),
+            JobContactKey(job_id=job.id, kind="domain", value_hash=token),
+            TrustCheck(job_id=job.id, rules_version="test", level="check", signals=[]),
+        ]
+    )
+    await session.flush()
+    return job
 
 
 @asynccontextmanager
@@ -42,6 +88,7 @@ async def one_row_in_every_table(settings: Settings, email: str) -> uuid.UUID:
         user = User(email=email, password_hash="unused", recovery_code_hash="unused")
         session.add(user)
         await session.flush()
+        job = await add_job(session)
         later = datetime.now(UTC) + timedelta(days=1)
         session.add_all(
             [
@@ -87,6 +134,10 @@ async def one_row_in_every_table(settings: Settings, email: str) -> uuid.UUID:
                 SearchPreferences(user_id=user.id),
                 Rule(user_id=user.id, kind="min_fixed_pay", value={}, origin="you"),
                 AiUsage(user_id=user.id, day=date(2026, 11, 28), provider="groq", model="test"),
+                CompanyWatch(user_id=user.id, company_id=job.company_id),
+                UserJobState(user_id=user.id, job_id=job.id),
+                TrustReport(user_id=user.id, job_id=job.id, rule="test"),
+                UserSettings(user_id=user.id),
             ]
         )
         return user.id

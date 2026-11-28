@@ -9,7 +9,6 @@ import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from zoneinfo import ZoneInfo
 
 from pydantic import EmailStr, TypeAdapter, ValidationError
 from sqlalchemy import func, select
@@ -19,11 +18,11 @@ from app.auth import lockout, passwords, repository
 from app.config import Settings
 from app.core.errors import AppError
 from app.core.redis import create_redis
+from app.core.time import IST
 from app.db.session import create_engine, create_session_factory
 from app.users import repository as users
 from app.users.models import User
 
-IST = ZoneInfo("Asia/Kolkata")
 EMAIL = TypeAdapter(EmailStr)
 
 

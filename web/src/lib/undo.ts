@@ -10,21 +10,24 @@ export function offerUndo({
   undone,
   refresh,
 }: {
-  /** null when nothing changed, so there is nothing to take back. */
-  eventId: string | null;
+  /** One history event, or several made together. null or none: nothing changed. */
+  eventId: string | string[] | null;
   saved: string;
   undone: string;
   /** Reads what is stored now, so the screen shows it. */
   refresh: () => Promise<unknown>;
 }): void {
-  if (!eventId) return;
+  const events = eventId === null ? [] : [eventId].flat();
+  if (events.length === 0) return;
   async function undo() {
     try {
-      await api(`/api/events/${eventId}/undo`, { method: "POST" });
+      for (const id of events) await api(`/api/events/${id}/undo`, { method: "POST" });
       await refresh();
       showToast(undone);
     } catch (error) {
       showToast(reasonFor(error));
+      // Some of several changes may have been taken back.
+      if (events.length > 1) await refresh();
     }
   }
   showUndoToast(saved, () => void undo());

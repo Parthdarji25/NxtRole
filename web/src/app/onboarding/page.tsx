@@ -1,18 +1,15 @@
 import type { Metadata } from "next";
 
+import { SourcesSetup } from "@/features/companies/SourcesSetup";
 import { OnboardingFrame, STEP_LABELS } from "@/features/onboarding/OnboardingFrame";
 import { PreferencesSetup } from "@/features/preferences/PreferencesSetup";
 import { ResumeSetup } from "@/features/profile/ResumeSetup";
 
 export const metadata: Metadata = { title: "Set up NxtRole" };
 
-// The headings of steps 3 to 5 of the Onboarding mock. Their forms arrive with the features
-// they set up.
+// The headings of steps 4 and 5 of the Onboarding mock. Their forms arrive with the
+// features they set up.
 const LATER_STEPS = [
-  {
-    title: "Where should we look?",
-    lead: "Official job feeds and company careers pages. NxtRole never logs in to job sites.",
-  },
   {
     title: "Let replies update your pipeline.",
     lead: "A short script in your own Google account sends job emails to NxtRole. You can skip this.",
@@ -37,8 +34,9 @@ export default async function OnboardingPage({
       : 1;
   if (number === 1) return <ResumeSetup />;
   if (number === 2) return <PreferencesSetup />;
+  if (number === 3) return <SourcesSetup />;
 
-  const current = LATER_STEPS[number - 3]!;
+  const current = LATER_STEPS[number - 4]!;
   const isLast = number === STEP_LABELS.length;
   const nextHref = isLast ? "/today" : `/onboarding?step=${number + 1}`;
   const back = { label: "Back", href: `/onboarding?step=${number - 1}` };
@@ -47,8 +45,8 @@ export default async function OnboardingPage({
     <OnboardingFrame
       step={number}
       back={back}
-      // The last two steps are optional in the mock.
-      skip={number >= 4 ? { label: "Skip for now", href: nextHref } : undefined}
+      // These two steps are optional in the mock.
+      skip={{ label: "Skip for now", href: nextHref }}
       next={{ label: isLast ? "Finish setup" : "Continue", href: nextHref }}
       phoneNext={{ label: isLast ? "Finish" : "Continue", href: nextHref }}
     >

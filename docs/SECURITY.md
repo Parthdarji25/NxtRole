@@ -118,6 +118,13 @@ Rules every outgoing fetch of a **user- or job-supplied URL** must pass (NFR-SEC
 
 Test: a table of hostile URLs (`http://169.254.169.254/`, `https://localhost`, a name that resolves to 127.0.0.1, a redirect to a private address, a 5 GB response) must all be refused. Phase 6, repeated in 10 and 14.
 
+**Built in Phase 6.** Pasted links and careers pages go through `sources/safe_fetch.py`: https on port 443 only (plain http is refused, not redirected), no bare IP addresses,
+the name resolved by NxtRole and the connection made to that checked address (the certificate is still checked against the name), at most 3 redirects each checked again,
+2 MB, 8 seconds, text and JSON types only; LinkedIn, Naukri, Indeed, Glassdoor, Instahyre, foundit, Monster and Wellfound are not opened. Job boards are read by a separate client that can reach only the
+three board hosts, and a board name is checked before it goes into an address. Finding a company, adding one, reading a link and "Retry now" are rate limited.
+Job text is stored and shown as plain text; links are kept only if they are https. Contact details are removed before the AI reads a description.
+Tests: `test_fetcher_ssrf_and_limits_table`, `test_safe_fetch.py`, `test_source_client.py`, `test_a_board_name_cannot_change_the_address`.
+
 ### 4.7 Webhook (Gmail script), MCP and other token endpoints
 
 | ID | Threat | Controls | Test, phase |

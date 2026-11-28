@@ -8,12 +8,16 @@ export type ApiProblem = {
   message: string;
   retry_after_seconds?: number;
   fields?: { field: string; message: string }[];
+  /** The job NxtRole already has, when adding one would repeat it. */
+  job_id?: string;
 };
 
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly retryAfterSeconds?: number;
+  /** Everything the API said, for the few answers that carry more, such as a job's id. */
+  readonly problem: ApiProblem;
 
   constructor(status: number, problem: ApiProblem) {
     super(problem.message);
@@ -21,6 +25,7 @@ export class ApiError extends Error {
     this.status = status;
     this.code = problem.code;
     this.retryAfterSeconds = problem.retry_after_seconds;
+    this.problem = problem;
   }
 }
 

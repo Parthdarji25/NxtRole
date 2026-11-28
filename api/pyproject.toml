@@ -9,6 +9,7 @@ dependencies = [
     "email-validator>=2.4.0",
     "fastapi>=0.165.0",
     "groq>=1.7.0",
+    "httpx>=0.28.1",
     "psycopg[binary]>=3.3.9",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.3",
@@ -30,7 +31,6 @@ exclude-newer = "7 days"
 
 [dependency-groups]
 dev = [
-    "httpx>=0.28.1",
     "mypy>=2.4.1",
     "pip-audit>=2.10.1",
     "pre-commit>=4.7.0",
@@ -54,6 +54,9 @@ target-version = "py313"
 [tool.ruff.lint]
 # pyflakes, pycodestyle, import order, modern syntax, likely bugs, async mistakes, security, simplifications
 select = ["E", "F", "W", "I", "UP", "B", "ASYNC", "S", "SIM", "RUF"]
+
+# Dashes and apostrophes that job posts and word processors really write.
+allowed-confusables = ["–", "’"]
 
 [tool.ruff.lint.per-file-ignores]
 # Tests use assert, and fake passwords that protect nothing.

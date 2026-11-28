@@ -5,7 +5,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Literal
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import ForeignKey, Text, select, text
 from sqlalchemy.dialects.postgresql import insert
@@ -15,10 +14,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.ai.budget import Budget
 from app.ai.models import Role, chain
 from app.config import Settings
+from app.core.time import IST
 from app.db.base import Base
 from app.db.session import set_current_user
 
-IST = ZoneInfo("Asia/Kolkata")
 PROVIDER = "groq"
 DAYS_SHOWN = 7
 

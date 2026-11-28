@@ -52,9 +52,9 @@ One shape for every error (NFR-SEC-01):
 | 401 | Not signed in, or a bad token or signature | `unauthorized`, `token_expired` (refresh and retry), `invalid_credentials`, `invalid_refresh`, `session_reused`, `invalid_recovery`, `invalid_signature`, `stale_timestamp` |
 | 403 | Signed in but not allowed | `csrf_missing`, `forbidden_scope` |
 | 404 | Not found **or belongs to someone else** (never reveals which) | `not_found` |
-| 409 | The request conflicts with the current state | `conflict`, `invalid_move`, `undo_blocked`, `already_undone`, `stale_proposal`, `duplicate_found`, `profile_not_approved`, `risky_job`, `blocked_placeholders`, `claims_unchecked`, `idempotency_conflict`, `file_not_ready` |
+| 409 | The request conflicts with the current state | `conflict`, `invalid_move`, `undo_blocked`, `already_undone`, `stale_proposal`, `duplicate_found`, `already_watching`, `profile_not_approved`, `risky_job`, `blocked_placeholders`, `claims_unchecked`, `idempotency_conflict`, `file_not_ready` |
 | 413 / 415 | Too large / wrong type | `file_too_large`, `too_large`, `unsupported_type` |
-| 422 | Input failed validation | `validation_error`, `weak_password`, `invalid_url`, `blocked_url`, `bad_csv`, `not_pdf`, `no_text`, `protected_pdf`, `too_many_pages`, `confirm_required` |
+| 422 | Input failed validation | `validation_error`, `weak_password`, `invalid_url`, `blocked_url`, `login_site`, `feed_unreadable`, `bad_csv`, `not_pdf`, `no_text`, `protected_pdf`, `too_many_pages`, `confirm_required` |
 | 429 | Rate limited | `rate_limited`, `account_locked` |
 | 502 / 503 | A dependency failed | `fetch_failed`, `ai_unavailable` (the work is queued as "Drafts pending", FR-139) |
 | 202 | Accepted, still working | body `{run_id}` or `{status: "brief_pending"}` |
@@ -215,19 +215,30 @@ A fact is `{fact_id, kind, value, company, dates, quote, source}`. `kind`: exper
 | PROF-10 | `PUT /api/saved-answers/{key}` | user | `{value}` | Saved answer | `validation_error` 422 | saved_answers | Not built (KI-021) |
 | PROF-11 | `POST /api/onboarding/finish` | user | none | Onboarding marked done; first brief time stated | `profile_not_approved` 409, `no_titles` 422, `no_places` 422 | search_preferences, profile_versions | Not built: needs steps 3 to 5 (KI-022) |
 
-### Sources and watched companies (Phase 6)
+### Sources and watched companies (Phase 6, built)
 
 Sources are configuration rows; the owner sees health, not secrets.
 
 | ID | Method and path | Auth | Request | Response | Errors | Tables | Phase |
 |---|---|---|---|---|---|---|---|
-| SRC-1 | `GET /api/sources` | user | none | Sources with status, last run, last error text, next retry | - | sources, run_logs | Phase 6 |
-| SRC-2 | `POST /api/sources/{id}/retry` | user | none | 202; a discovery job for that source is queued | `not_found` 404, `rate_limited` 429 | background_jobs, sources | Phase 6 |
-| SRC-3 | `GET /api/company-watches` | user | none | Watched companies: feed, last check, new today, latest signal, alert switch | - | company_watches, companies | Phase 6 |
-| SRC-4 | `POST /api/company-watches/find` | user (Idempotency-Key) | `{name_or_url}` | 202 `{run_id}`; finder agent (public https pages only, max 6 steps) | `invalid_url` 422, `blocked_url` 422 | background_jobs, agent_runs | Phase 6 |
-| SRC-5 | `POST /api/company-watches` | user | `{company_id}` (after the finder result is confirmed) | New watch; first check time | `already_watching` 409 | company_watches, companies, events | Phase 6 |
-| SRC-6 | `PATCH /api/company-watches/{id}` | user | `{alerts_on?, paused?}` | Updated watch | `not_found` 404 | company_watches | Phase 6 |
-| SRC-7 | `DELETE /api/company-watches/{id}` | user | none | 204 | `not_found` 404 | company_watches, events | Phase 6 |
+| SRC-1 | `GET /api/sources` | user | none | `{items: [{id, kind, name, status, last_run_at, last_ok_at, problem, next_retry_at}]}` | - | sources | Phase 6 (built) |
+| SRC-2 | `POST /api/sources/{id}/retry` | user (once a minute per source) | none | 204; the source's watched boards are read after the answer | `not_found` 404, `rate_limited` 429 | sources, jobs | Phase 6 (built) |
+| SRC-3 | `GET /api/company-watches` | user | none | `{items: [Watch]}`; a Watch is `{id, company_id, name, careers_url, feed_kind, alerts_on, paused, last_checked_at, problem, open_jobs, new_today}` | - | company_watches, companies, jobs | Phase 6 (built) |
+| SRC-4 | `POST /api/company-watches/find` | user (10 a minute) | `{name_or_url}` | 200 `{name, careers_url, steps: [words], feed: {kind, token, open_jobs, shown_jobs, sample_titles} or null}`. Saves nothing; at most 6 tries; code only (D-056) | `invalid_url`, `blocked_url`, `login_site` 422; `rate_limited` 429 | none | Phase 6 (built) |
+| SRC-5 | `POST /api/company-watches` | user (10 a minute) | `{name, feed_kind?, feed_token?, careers_url?}`; the feed is read again to check it | 201 `{watch, event_id}`; its jobs are read after the answer | `already_watching` 409, `feed_unreadable` 422, `validation_error` 422, `rate_limited` 429 | companies, company_watches, events | Phase 6 (built) |
+| SRC-6 | `PATCH /api/company-watches/{id}` | user | `{alerts_on?, paused?}` | `{watch, event_id}` | `not_found` 404 | company_watches, events | Phase 6 (built) |
+| SRC-7 | `DELETE /api/company-watches/{id}` | user | none | 200 `{watch: null, event_id}` (can be undone; the jobs stay) | `not_found` 404 | company_watches, events | Phase 6 (built) |
+
+**Source notes (read 28 Nov 2026).** All three are public job-board endpoints that need no key. No published rate limit for reading; Greenhouse says requests "may be rate limited".
+NxtRole makes at most one request a second to each host, waits out a short `Retry-After`, tries three times and names itself `NxtRole/0.1 (personal job search assistant)`.
+
+| Source | Endpoint | Note |
+|---|---|---|
+| Greenhouse | `GET boards-api.greenhouse.io/v1/boards/{board}/jobs?content=true` | `content` arrives HTML-escaped |
+| Lever | `GET api.lever.co/v0/postings/{site}?mode=json` (EU: `api.eu.lever.co`) | Board names starting `eu:` use the EU host |
+| Ashby | `GET api.ashbyhq.com/posting-api/job-board/{name}?includeCompensation=true` | Jobs with `isListed: false` are skipped |
+
+Adzuna is not used and Arbeitnow is left out (D-056).
 
 ### Jobs and trust (Phases 6 and 7)
 
@@ -235,17 +246,21 @@ Lists are cursor-paginated: `?cursor=&limit=` returns `{items, next_cursor}`.
 
 | ID | Method and path | Auth | Request | Response | Errors | Tables | Phase |
 |---|---|---|---|---|---|---|---|
-| JOBS-1 | `GET /api/jobs` | user | `segment` (matches, saved, companies), `sort`, `min_score`, `posted_within`, `remote`, `q`, `cursor` | `{items, next_cursor, hidden_count, hidden_by_rules}` | `validation_error` 422 | jobs, job_scores, trust_checks, user_job_states, rules, companies | Phases 6 and 7 |
-| JOBS-2 | `GET /api/jobs/{id}` | user | none | Job (plain text), fit reasons with quotes, missing skills, trust check, sightings, repost count, days open | `not_found` 404 | jobs, job_scores, trust_checks, job_sightings, companies | Phases 6 and 7 |
+| JOBS-1 | `GET /api/jobs` | user | `segment` (`all`, `saved`), `sort` (`newest`, `salary`), `posted_within` (1, 3, 7, 30), `remote`, `company_id`, `limit`, `cursor`. Phase 7 adds matches and scores | `{items, next_cursor, counts: {all, saved, companies}, hidden: {older, set_aside, by_safety}}` | `validation_error` 422 | jobs, trust_checks, user_job_states, user_settings, company_watches, companies | Phase 6 (built); 7 |
+| JOBS-2 | `GET /api/jobs/{id}` | user | none | The list fields plus `{description, apply_url, notice_requirement, days_open, signals, checked_at, sightings, state, company_info, similar}`. Text only | `not_found` 404 | jobs, job_sightings, trust_checks, companies, company_watches | Phase 6 (built); 7 |
 | JOBS-3 | `GET /api/jobs/{id}/people` | user | none | Contacts at the company (names, titles; no emails exist) | `not_found` 404 | contacts, jobs | Phase 11 |
-| JOBS-4 | `POST /api/jobs` | user (Idempotency-Key) | `{title, company, location?, pay?, experience?, link?, status}` | Created job; possible duplicate offered; with `status: applied` also an application | `validation_error` 422, `duplicate_found` 409 | jobs, companies, job_sightings, applications, user_job_states | Phases 6 and 7 |
-| JOBS-5 | `POST /api/jobs/from-link` | user (rate limited) | `{url}` | `{fields, filled_from}` or `{fallback: "by_hand", link_kept: true}` | `invalid_url` 422, `blocked_url` 422 (private address, login-only site), `fetch_failed` 502 | jobs | Phases 6 and 7 |
-| JOBS-6 | `PUT /api/jobs/{id}/state` | user | `{saved?, skipped?, skip_reason?, hidden?}` | Updated state; history row for skip and hide (undoable) | `not_found` 404 | user_job_states, events | Phases 6 and 7 |
-| JOBS-7 | `POST /api/jobs/{id}/hide-similar` | user | none | `{hidden_count}` (this job and posts sharing a contact) | `not_found` 404 | user_job_states, job_contact_keys, events | Phases 6 and 7 |
-| JOBS-8 | `POST /api/jobs/{id}/keep` | user | none | Risky job kept; history row | `not_found` 404 | user_job_states, events | Phases 6 and 7 |
+| JOBS-4 | `POST /api/jobs` | user | `{title, company, location?, pay?, experience?, description?, link? (https), add_anyway?}` | 201 `{job_id}`; trust-checked at once; seen only by its owner. The application status arrives in Phase 9 | `validation_error` 422; `duplicate_found` 409 with `job_id` | jobs, companies, job_sightings, trust_checks, job_contact_keys | Phase 6 (built) |
+| JOBS-5 | `POST /api/jobs/from-link` | user (10 a minute) | `{url}` | `{fields: {title, company, location, pay, experience, description}, filled_from}`. Saves nothing | `invalid_url`, `blocked_url`, `login_site` 422; `fetch_failed` 502; `rate_limited` 429 | none | Phase 6 (built) |
+| JOBS-6 | `PUT /api/jobs/{id}/state` | user | `{saved?, skipped?, skip_reason?, hidden?}`; skipping needs a reason | `{state, event_id}` | `not_found` 404, `validation_error` 422 | user_job_states, events | Phase 6 (built) |
+| JOBS-7 | `POST /api/jobs/{id}/hide-similar` | user | none | `{hidden_count, event_ids}` (this job and posts sharing a contact; undo each event) | `not_found` 404 | user_job_states, job_contact_keys, events | Phase 6 (built) |
+| JOBS-8 | `POST /api/jobs/{id}/keep` | user | none | `{state, event_id}`; safety rules no longer hide it | `not_found` 404 | user_job_states, events | Phase 6 (built) |
 | JOBS-9 | `PUT /api/jobs/{id}/label` | user | `{label: good \| not_for_me}` | Saved evaluation label | `not_found` 404 | eval_labels | Phase 7 |
-| JOBS-10 | `POST /api/jobs/{id}/trust-report` | user | `{rule, note?}` | 201 report | `not_found` 404 | trust_reports | Phases 6 and 7 |
+| JOBS-10 | `POST /api/jobs/{id}/trust-report` | user | `{rule, note?}` | 204 | `not_found` 404, `validation_error` 422 (that rule did not run) | trust_reports | Phase 6 (built) |
 | JOBS-11 | `GET /api/search` | user | `q`, `types` (jobs, companies, notes, questions) | Grouped results; "Nothing found" is an empty list | `validation_error` 422 | jobs, companies, notes, interview_logs | Phase 11 |
+| SAFE-1 | `GET /api/settings/safety` | user | none | `{rules: [{rule, label, action}], version, hidden: [{job_id, title, company, why}]}` (at most 20 hidden) | - | user_settings, jobs, trust_checks | Phase 6 (built) |
+| SAFE-2 | `PUT /api/settings/safety` | user | `{asks_for_money, messaging_only, pay_far_above, free_email, version}`, each `hide` or `warn` | `{safety, event_id}` | `conflict` 409, `validation_error` 422 | user_settings, events | Phase 6 (built) |
+
+"Hide" applies to a post that raised the warning; for WhatsApp or Telegram it applies only when that is the post's **only** contact (D-057).
 
 ### Rules and memory (Phase 7)
 
@@ -442,7 +457,7 @@ The webhook is signed; no sign-in token is involved.
 |---|---|---|---|---|
 | JOB-MORNING | Morning run (J1) | Section 6 of `docs/ARCHITECTURE.md` | jobs, job_sightings, trust_checks, job_scores, briefs, rules, run_logs, ai_usage, documents, notifications | Phase 8 |
 | JOB-DISCOVERY | Hourly discovery and fresh-job radar (J2) | Fetch, clean, de-duplicate, trust, fresh alerts, retry Drafts pending | sources, companies, jobs, job_sightings, trust_checks, job_scores, notifications, run_logs, background_jobs | Phase 6, 8 |
-| JOB-TRUST | Trust check engine (J3) | Runs on every new or changed job | trust_checks, job_contact_keys, jobs | Phase 6 |
+| JOB-TRUST | Trust check engine (J3) | Runs on every listed job at each fetch, and on a job when it is added by hand | trust_checks, job_contact_keys, jobs | Phase 6 (built) |
 | JOB-FOLLOWUP | Follow-up check (J4) | Day 7, 14, 21 | follow_ups, applications, documents, notifications | Phase 9 |
 | JOB-RADAR | Company radar, hiring signals (J5) | Daily | company_watches, companies | Phase 8 |
 | JOB-RESEARCH | Interview research agent (J6) | When a round is booked | research_briefs, agent_runs, rounds | Phase 10 |
@@ -456,6 +471,7 @@ The webhook is signed; no sign-in token is involved.
 | JOB-EMBED | Embedding and index jobs | Jobs and notes | jobs, notes | Phase 7 |
 | JOB-ACCOUNT | Export and delete account jobs | Whole-account export and cascade delete | files, users, background_jobs | Phase 14 |
 | CLI-OWNER | Owner setup and reset commands (D-027) | `create-owner`, `reset-password`, `check-config` run on the founder's laptop | users, refresh_tokens | Phase 4 |
+| CLI-FETCH | `fetch-jobs [--source greenhouse\|lever\|ashby]` | Reads every watched board once, checks hand-added jobs again, then the AI description check (at most 50 jobs; skipped without a key). Run by hand until Phase 8 schedules it | sources, companies, jobs, job_sightings, trust_checks, job_contact_keys, ai_usage | Phase 6 (built) |
 
 ## 6. Traceability: every functional requirement to tables, endpoints or jobs, screens and phase
 
@@ -522,7 +538,7 @@ Generated from `docs/PRD.md` section 6 and the catalogue above. "Screens" uses t
 | FR-057 | MVP | events, job_contact_keys, user_job_states | JOBS-7 | S07 | Phase 6 |
 | FR-058 | MVP | events, user_job_states | JOBS-8 | S07 | Phase 6 |
 | FR-059 | MVP | trust_reports | JOBS-10 | S07 | Phase 6 |
-| FR-060 | MVP | user_settings | ACCT-10, ACCT-11 | S20 | Phase 6 |
+| FR-060 | MVP | user_settings, events | SAFE-1, SAFE-2 | S20 | Phase 6 |
 | FR-061 | MVP | companies, job_scores, job_sightings, jobs, trust_checks | JOBS-2 | S07 | Phase 6 |
 | FR-062 | MVP | ai_usage, briefs, documents, job_contact_keys, job_scores, job_sightings, jobs, notifications, rules, run_logs, trust_checks | JOB-TRUST, JOB-MORNING | J3, J1 | Phase 6 |
 | FR-063 | MVP | ai_usage, briefs, documents, job_scores, job_sightings, jobs, notifications, rules, run_logs, trust_checks | JOB-MORNING, RULES-1 | J1, S06 | Phase 7 |

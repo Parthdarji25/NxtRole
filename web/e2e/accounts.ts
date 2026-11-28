@@ -13,6 +13,9 @@ export const EMAILS = {
   "resume-desktop": "resume-desktop@example.com",
   "resume-phone": "resume-phone@example.com",
   "resume-files": "resume-files@example.com",
+  /** Each watches a company and changes its jobs. */
+  "jobs-desktop": "jobs-desktop@example.com",
+  "jobs-phone": "jobs-phone@example.com",
   /** One each for the account screen's pictures, so that each shows one device. */
   "desktop-light": "desktop-light@example.com",
   "desktop-dark": "desktop-dark@example.com",

@@ -19,6 +19,8 @@ from app.core.loop import new_event_loop
 from app.core.redis import create_redis
 from app.db.session import create_engine
 from app.health.service import CHECK_TIMEOUT_SECONDS, ping_redis
+from app.jobs.command import fetch_jobs
+from app.jobs.fetch import ADAPTERS
 from app.setup_local import setup_local
 
 CONTAINER_HINT = (
@@ -160,17 +162,21 @@ def run_check_ai(env_file: Path = ENV_FILE) -> int:
     return asyncio.run(check_ai(settings), loop_factory=new_event_loop)
 
 
-def run_account_command(command: str, session_id: str | None) -> int:
+def run_database_command(
+    command: str, session_id: str | None = None, source: str | None = None
+) -> int:
+    """The commands that work on the database, with one set of plain error messages."""
     try:
         settings = load_settings()
         terminal = admin.Terminal()
-        actions: dict[str, Callable[[], Coroutine[Any, Any, None]]] = {
+        actions: dict[str, Callable[[], Coroutine[Any, Any, int | None]]] = {
             "create-owner": lambda: admin.create_owner(settings, terminal),
             "reset-password": lambda: admin.reset_password(settings, terminal),
             "list-sessions": lambda: admin.list_sessions(settings, terminal),
             "revoke-sessions": lambda: admin.revoke_sessions(settings, terminal, session_id),
+            "fetch-jobs": lambda: fetch_jobs(settings, source),
         }
-        asyncio.run(actions[command](), loop_factory=new_event_loop)
+        outcome = asyncio.run(actions[command](), loop_factory=new_event_loop)
     except (ConfigError, admin.CommandError) as error:
         print(error)
         return 1
@@ -184,7 +190,7 @@ def run_account_command(command: str, session_id: str | None) -> int:
     except (KeyboardInterrupt, EOFError):
         print("\nStopped. Nothing was changed.")
         return 1
-    return 0
+    return outcome or 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -200,6 +206,8 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("list-sessions", help="show the devices that are signed in")
     revoke = commands.add_parser("revoke-sessions", help="sign out devices")
     revoke.add_argument("--session", help="only this one (the id shown by list-sessions)")
+    fetch = commands.add_parser("fetch-jobs", help="read the watched companies' job boards now")
+    fetch.add_argument("--source", choices=sorted(ADAPTERS), help="only this source")
     args = parser.parse_args(argv)
 
     if args.command == "check-config":
@@ -208,7 +216,9 @@ def main(argv: list[str] | None = None) -> int:
         return run_setup_local()
     if args.command == "check-ai":
         return run_check_ai()
-    return run_account_command(args.command, getattr(args, "session", None))
+    return run_database_command(
+        args.command, getattr(args, "session", None), getattr(args, "source", None)
+    )
 
 
 if __name__ == "__main__":

@@ -123,7 +123,7 @@ flowchart LR
   GH[GitHub Actions: 05:30 IST brief run, hourly discovery, worker] --> PG
   GH --> R
   GH --> LLM
-  GH --> SRC[Job APIs: Greenhouse, Lever, Ashby, Adzuna, Arbeitnow]
+  GH --> SRC[Job boards: Greenhouse, Lever, Ashby]
   GM[Gmail script in your Google account] -->|webhook + personal key| API
   API --> PUSH[Web push to your phone]
   MCP[Claude / other AI apps] -->|MCP token| API
@@ -160,7 +160,7 @@ events, agent runs, notifications, MCP tokens. Full design in `docs/DATABASE_SCH
 | 3 | Design system and app shell | Tokens, components, navigation, every screen's empty/loading/error state, landing page | 2 | none |
 | 4 | Backend core and authentication | Database base, API conventions, secure login, proposals + history + undo | 3 | none |
 | 5 | AI gateway, resume and profile | Safe AI layer, resume upload, profile facts you approve, preferences | 4 | free Groq key |
-| 6 | Jobs engine and trust check | Job sources, clean-up, duplicates, trust check, Jobs screen, add a job | 5 | free Adzuna key |
+| 6 | Jobs engine and trust check | Job sources, clean-up, duplicates, trust check, Jobs screen, add a job | 5 | no new key (D-056) |
 | 7 | Matching, memory and evals | Embeddings, hybrid search, rules memory, scoring with quotes, evals | 6 | (Groq) |
 | 8 | Background work, Today and alerts | Worker, schedules, locks, Today brief, fresh-job radar, push alerts | 7 | none (push keys made locally) |
 | 9 | Pipeline, follow-ups, offers and coach | Pipeline with undo, follow-ups, offer check, progress and coach | 8 | none |

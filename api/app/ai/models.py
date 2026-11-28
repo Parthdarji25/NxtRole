@@ -46,6 +46,16 @@ PROFILE_EXTRACT = Purpose(
 )
 
 
+# Job posts are public, with contacts removed first: nothing about the owner is sent.
+TRUST_DESCRIPTION = Purpose(
+    name="trust_description",
+    role=Role.SMALL,
+    personal=False,
+    max_output_tokens=600,
+    reasoning_effort="low",
+)
+
+
 def chain(settings: Settings, role: Role) -> list[str]:
     """The models to try, in order."""
     names = {

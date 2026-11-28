@@ -10,6 +10,8 @@ from app.ai.factory import create_transport
 from app.ai.router import router as ai_router
 from app.ai.transport import GroqTransport, Transport
 from app.auth.router import router as auth_router
+from app.companies.detect import FetchPage
+from app.companies.router import router as companies_router
 from app.config import Settings, get_settings
 from app.core.body_limit import Allowance, BodyLimitMiddleware
 from app.core.errors import register_error_handlers
@@ -22,9 +24,15 @@ from app.files.storage import LocalStorage
 from app.files.text import MAX_BYTES
 from app.health.router import router as health_router
 from app.history.router import router as history_router
+from app.jobs.router import router as jobs_router
 from app.preferences.router import router as preferences_router
 from app.profile.router import router as profile_router
 from app.rules.router import router as rules_router
+from app.sources import safe_fetch
+from app.sources.base import JsonGetter
+from app.sources.http import SourceClient
+from app.sources.router import router as sources_router
+from app.user_settings.router import router as safety_router
 from app.users.router import router as account_router
 
 # The one address that receives files. A little room is left so that an oversized file is
@@ -37,8 +45,15 @@ UPLOADS = Allowance(
 )
 
 
-def create_app(settings: Settings | None = None, ai_transport: Transport | None = None) -> FastAPI:
-    """`ai_transport` lets tests supply the AI provider's answers."""
+def create_app(
+    settings: Settings | None = None,
+    ai_transport: Transport | None = None,
+    *,
+    source_client: JsonGetter | None = None,
+    fetch_page: FetchPage | None = None,
+) -> FastAPI:
+    """`ai_transport`, `source_client` and `fetch_page` let tests supply what the AI, the
+    job boards and web pages answer."""
     settings = settings or get_settings()
     # Fail at start-up, with a clear message, when tokens could not be signed.
     settings.require_jwt_secret()
@@ -57,9 +72,14 @@ def create_app(settings: Settings | None = None, ai_transport: Transport | None 
         app.state.storage = LocalStorage(settings.storage_dir)
         transport = ai_transport or create_transport(settings)
         app.state.ai_transport = transport
+        boards = SourceClient() if source_client is None else None
+        app.state.source_client = source_client or boards
+        app.state.fetch_page = fetch_page or safe_fetch.fetch_page
         try:
             yield
         finally:
+            if boards is not None:
+                await boards.close()
             if isinstance(transport, GroqTransport):
                 await transport.close()
             await redis.aclose()
@@ -88,4 +108,8 @@ def create_app(settings: Settings | None = None, ai_transport: Transport | None 
     app.include_router(preferences_router)
     app.include_router(rules_router)
     app.include_router(ai_router)
+    app.include_router(jobs_router)
+    app.include_router(companies_router)
+    app.include_router(sources_router)
+    app.include_router(safety_router)
     return app

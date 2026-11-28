@@ -215,3 +215,17 @@ Not built yet (their phase builds them): the compound patterns of section 3.2 (l
 | `content/profileStates.ts` | `PROFILE_STATES` | What screens say before and after the profile is approved |
 
 **Pattern:** a screen part takes plain values and callbacks; a container reads the API with TanStack Query and passes them in. Every change that can be undone offers Undo through `lib/undo.ts`.
+
+### Added in Phase 6 (screens approved by the founder, D-057)
+
+| Part | Where | Notes |
+|---|---|---|
+| Job row, filter bar, segments | `features/jobs/JobsView.tsx` | Desktop: list (420 px) beside the panel. Phone: rows open the job page |
+| Job panel and job page | `features/jobs/{JobPanel,JobDetailView}.tsx` | Phone order: main buttons first; for a Risky job, after the red flags |
+| Trust check list | `features/jobs/TrustCheck.tsx` | Mark, word and colour together (never colour alone); problems first; "Wrong call?" form |
+| Description | `features/jobs/Description.tsx` | Plain text only; long text starts short |
+| Add a job drawer | `features/jobs/AddJobDrawer.tsx` | Two steps; refused link and duplicate states |
+| Watched companies, Add a company | `features/companies/` | Used by Settings and setup step 3 |
+| Safety switches | `features/safety/SafetyRules.tsx` | On means hide |
+
+Loading, empty, error and success states use the shared parts of section 4. While a new company's jobs are being read, the Jobs list shows the loading placeholders.

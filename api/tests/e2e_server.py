@@ -2,8 +2,8 @@
 
 It builds a new, empty database of its own (never the development one), creates the test
 accounts named in the E2E_* variables, and serves the API on port 8100. AI is a stand-in with
-one scripted answer, so no request leaves this computer, and uploads go to a temporary
-folder. Test code only.
+one scripted answer, and job boards answer with recorded responses, so no request leaves this
+computer. Uploads go to a temporary folder. Test code only.
 """
 
 import asyncio
@@ -14,6 +14,7 @@ import sys
 import tempfile
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import uvicorn
 from alembic import command
@@ -31,13 +32,32 @@ from app.db.roles import APP_ROLE
 from app.db.session import create_engine, create_session_factory
 from app.main import create_app
 from app.setup_local import connect, ensure_login_role
+from app.sources import safe_fetch
+from app.sources.base import BoardNotFound
+from app.sources.safe_fetch import Page
 from tests.ai_helpers import SYNTHETIC_ANSWER, FakeTransport
+from tests.source_helpers import recorded
 
 API_DIR = Path(__file__).resolve().parents[1]
 PORT = 8100
 ROLE = "nxtrole_app_e2e"
 # Redis databases: 0 is development, 1 is pytest, 2 is this.
 REDIS_NUMBER = 2
+
+
+class RecordedBoards:
+    """The one job board the browser tests know, answered from its recorded response."""
+
+    async def get_json(self, url: str) -> Any:
+        if "greenhouse.io/v1/boards/groww/" in url:
+            return recorded("greenhouse", "groww")
+        raise BoardNotFound
+
+
+async def no_page(url: str) -> Page:
+    """Web pages: the address is checked as usual, then nothing is fetched."""
+    safe_fetch.check_url(url)
+    raise safe_fetch.fetch_failed()
 
 
 def prepare(storage: Path) -> Settings:
@@ -119,7 +139,12 @@ def main() -> int:
             return 1
         asyncio.run(seed(settings), loop_factory=new_event_loop)
         uvicorn.run(
-            create_app(settings, ai_transport=FakeTransport(SYNTHETIC_ANSWER)),
+            create_app(
+                settings,
+                ai_transport=FakeTransport(SYNTHETIC_ANSWER),
+                source_client=RecordedBoards(),
+                fetch_page=no_page,
+            ),
             host="127.0.0.1",
             port=PORT,
             loop="app.core.loop:new_event_loop",

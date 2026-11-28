@@ -13,11 +13,15 @@ from typing import Any, Protocol
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.companies.schemas import WatchValues
+from app.companies.target import WatchTarget
 from app.history.snapshot import Snapshot, not_found
+from app.jobs.state import JobStateTarget, JobStateValues
 from app.preferences.schemas import PreferenceValues
 from app.preferences.target import PreferencesTarget
 from app.profile.schemas import ProfileFacts
 from app.profile.target import CareerProfileTarget
+from app.user_settings.safety import SafetyTarget, SafetyValues
 from app.users import repository as users
 from app.users.schemas import DisplayName
 
@@ -85,10 +89,16 @@ TARGETS: dict[str, Target] = {
     "profile": ProfileTarget(),
     "career_profile": CareerProfileTarget(),
     "preferences": PreferencesTarget(),
+    "company_watch": WatchTarget(),
+    "job_state": JobStateTarget(),
+    "safety_rules": SafetyTarget(),
 }
 
 CHANGES: dict[str, Change] = {
     "rename_profile": Change("profile", "profile.name_changed", RenameProfile),
     "profile_facts": Change("career_profile", "profile.facts_changed", ProfileFacts),
     "preferences": Change("preferences", "preferences.changed", PreferenceValues),
+    "company_watch": Change("company_watch", "companies.watch_changed", WatchValues),
+    "job_state": Change("job_state", "jobs.choice_changed", JobStateValues),
+    "safety_rules": Change("safety_rules", "settings.safety_changed", SafetyValues),
 }

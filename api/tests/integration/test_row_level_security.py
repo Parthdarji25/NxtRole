@@ -13,7 +13,9 @@ from app.db.base import Base
 from app.db.session import create_engine, create_session_factory, set_current_user
 from tests.integration.factories import one_row_in_every_table
 
-TABLES = sorted(Base.metadata.tables)
+# Shared by everyone, apart from jobs a person added by hand (tests/integration/test_job_tables.py).
+SHARED = {"sources", "companies", "jobs", "job_sightings", "job_contact_keys", "trust_checks"}
+TABLES = sorted(set(Base.metadata.tables) - SHARED)
 
 
 @pytest.fixture

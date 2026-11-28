@@ -120,6 +120,30 @@ There is no sign-up page. These commands run in `api/` and ask in the terminal; 
 
 Forgot your password but have the recovery code? Open <http://127.0.0.1:3000/login/recover>.
 
+### After pulling or finishing a new phase
+
+```powershell
+cd api
+uv sync
+uv run alembic upgrade head   # adds new tables to your database
+cd ../web
+pnpm install
+```
+
+Then restart the API and the web app.
+
+### Jobs
+
+Add the companies you want to watch in the app (**Settings → Sources and memory**). Their jobs are read at once. To read all of them again, in `api/`:
+
+```powershell
+uv run python -m app.cli fetch-jobs                      # every watched company
+uv run python -m app.cli fetch-jobs --source greenhouse  # one kind of board
+```
+
+It prints what is new, updated, reposted and closed for each company, and any board that failed. With a Groq key it also checks up to 50 new descriptions for vagueness.
+Nothing runs on a schedule yet (Phase 8).
+
 ### AI (Groq), needed to read a resume
 
 1. Create a free key at <https://console.groq.com> under **API Keys**.

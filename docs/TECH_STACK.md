@@ -104,7 +104,7 @@ Notes:
 | Web and API hosting | Vercel Hobby | **4.5 MB body limit confirmed**; Python 3.13 supported; FastAPI supported; function time limit documents **conflict (10 to 300 s)**; Hobby is **non-commercial only**; cron once a day only | See D-029, D-030, D-038. Revisit before charging anyone |
 | Schedules and the worker | GitHub Actions | 2,000 free minutes a month for private repositories (Linux); scheduled runs can be **delayed under load** | Budget in `docs/ARCHITECTURE.md` section 9 |
 | AI | Groq free plan | gpt-oss-120b: 30 requests per minute, 1,000 a day, 8,000 tokens per minute, **200,000 tokens a day** (official table). Zero data retention can be enabled on any account | D-033. Models re-read in Phase 5 (D-053: gpt-oss-120b, gpt-oss-20b, qwen3.8-27b); limit numbers still to be read from the founder's console (KI-019). Whether the free plan trains on data: terms say no, **founder confirms in the console and Data Controls** |
-| Job sources | Greenhouse, Lever, Ashby feeds; Adzuna; Arbeitnow | Ashby: public, unauthenticated posting API (official docs). Adzuna: free key, "for evaluation", quota **to verify** on the portal. Greenhouse and Lever: public per-company endpoints, **to verify in Phase 6** against official docs. Arbeitnow: **to verify** | One adapter per source; recorded fixtures; terms re-read in Phase 6 |
+| Job sources | Greenhouse, Lever, Ashby public job boards | Official docs read 28 Nov 2026: public, no key, no published rate limit for reading. Adzuna not used, Arbeitnow left out (D-056) | One adapter per source; recorded fixtures; own small retry on `httpx`; Python's HTML reader (no tenacity, nh3 or rapidfuzz) |
 | Calendar | Google Calendar API, scope `calendar.events.owned` | Scope exists and is the narrowest that can write events (official docs) | D-031; testing-mode tokens may expire (E-32) |
 | Push | Web Push (VAPID) | Works on Android and iOS 16.4+ for installed web apps | Install help in the app (FR-088) |
 | Errors, tracing | Sentry, Langfuse | Both have free plans | Optional; redacted data only |
@@ -119,7 +119,7 @@ AI-engineer job posts. The cost is more to learn; `docs/LEARNING_LOG.md` carries
 | Item | Phase | What to confirm |
 |---|---|---|
 | Exact Groq model names, limits and zero-data-retention switch | 5 | Read from the console; record |
-| Greenhouse, Lever, Arbeitnow official terms and limits; Adzuna quota | 6 | Record in `docs/API_DOCUMENTATION.md` source notes |
+| Greenhouse, Lever, Ashby terms and limits (done 28 Nov 2026) | 6 | Recorded in `docs/API_DOCUMENTATION.md` source notes |
 | `fastembed` model name still supported; HNSW index settings | 7 | |
 | PDF-from-HTML tool and the ATS "parse my PDF" method | 10 | |
 | Supabase pgvector and storage limits; Vercel function limits | 15 | Re-read the live pages |
@@ -141,6 +141,8 @@ The differences come from the 7-day rule (D-036) and from tool compatibility (D-
 | CI actions and hooks | Pinned by commit hash in `.github/workflows/ci.yml` and `.pre-commit-config.yaml` (gitleaks 8.30.1) |
 
 Libraries listed in sections 3 and 4 that are not here yet are added by the phase that first uses them.
+
+Phase 6: `httpx` 0.28.1 moved from a test tool to a runtime library (reading job boards and pasted links).
 
 ## Sources
 

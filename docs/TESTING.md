@@ -82,6 +82,21 @@ The browser tests make new passwords for every run. `api/tests/e2e_server.py` bu
 
 **Recorded answers (cassettes).** `uv run python -m tests.record_ai` sends the **synthetic** resume (identity removed) to Groq once with the key in `api/.env` and saves each answer in `api/tests/fixtures/ai/` as `prompt__model__date__hash.json`. Tests replay a file only when the request is exactly the same, so changing a prompt means recording again. Never record from a real resume.
 
+## 1e. Jobs and trust tests added in Phase 6
+
+| File | What it checks |
+|---|---|
+| `api/tests/unit/test_adapters.py`, `test_detect.py` | The three adapters on recorded boards; finding a company's board |
+| `api/tests/unit/test_job_cleaning.py` | Salary, places, experience, notice, plain text, matching keys |
+| `api/tests/unit/test_trust_rules.py` | Every rule true and false, including harmless sentences about money and WhatsApp |
+| `api/tests/unit/test_safe_fetch.py`, `test_source_client.py` | Hostile links; request pacing, retries, `Retry-After`, size limits |
+| `api/tests/integration/test_job_tables.py`, `test_fetch_jobs.py`, `test_trust.py`, `test_jobs_api.py` | Row-level security, merging, reposts, closing, failures, the command, the AI check, every route |
+| `web/src/features/jobs/jobs.test.tsx` | The connected screens: what is sent, Undo, empty, error and not-found states |
+| `web/e2e/jobs.spec.ts` | Real browser: watch a company, read jobs, check one, skip and undo, add a scam by hand, safety rules, the phone flow |
+
+**Recorded boards.** `uv run python -m tests.record_sources` saves real public board answers in `api/tests/fixtures/sources/` as `source_YYYY-MM-DD_board.json`, with contact details removed.
+Tests and browser tests answer from these files and never call a job board.
+
 ## 2. Folder layout
 
 ```
@@ -154,31 +169,31 @@ The test exists; it fails first when the behaviour is removed (checked once); it
 
 ## 9. Edge-case register
 
-Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70), the Phase 2 checklist (E-71 to E-75) Phase 3 (E-76 to E-79), Phase 4 (E-80 to E-83) and Phase 5 (E-84 to E-92). **Status:** `planned` until the owning phase writes the test; then `written`, then `passing`. The "Planned test" column is the intended name (the phase may refine it).
+Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70), the Phase 2 checklist (E-71 to E-75) Phase 3 (E-76 to E-79), Phase 4 (E-80 to E-83) Phase 5 (E-84 to E-92) and Phase 6 (E-93 to E-101). **Status:** `planned` until the owning phase writes the test; then `written`, then `passing`. The "Planned test" column is the intended name (the phase may refine it).
 
 | ID | Edge case | Phase | Expected behaviour | Planned test | Status |
 |---|---|---|---|---|---|
 | E-01 | First run with no data | 3, 8 | Every screen shows a "what to do next" empty state; no example data | `@E-01 empty-state wording` (component); `e2e: uj-1_first_run_empty_states` (Phase 8) | wording passing; journey planned |
 | E-02 | No approved profile | 5 | Scoring, packs, drafts, tailoring blocked with "Approve your profile" | `test_profile_unapproved_blocks_scoring_and_packs` | passing for Resume and Studio (`preferences.test.tsx`, `profile.spec.ts`); scoring and packs in Phases 7 and 10 |
-| E-03 | No sources and no watched companies | 6 | Today and Jobs say how to add one | `component: jobs_empty_no_sources` | planned |
+| E-03 | No sources and no watched companies | 6 | Today and Jobs say how to add one | `jobs.test.tsx`: says what to do when no company is watched | passing for Jobs; Today in Phase 8 |
 | E-04 | No rules yet | 7 | Nothing hidden; Memory invites a first rule | `component: rules_empty` | planned |
 | E-05 | Push not allowed or app not installed | 8 | Settings explain why and how; app still works | `e2e: alerts_permission_denied` | planned |
 | E-06 | All AI limits used | 5, 8 | Banner "All limits used"; non-AI work continues; drafts "pending", retried at discovery runs; one push | `test_ai_all_limits_queue_and_banner` | passing for Phase 5: `test_ai_all_limits_queue_and_banner`, `test_when_all_limits_are_used_the_work_waits_and_nothing_is_lost`; banner and automatic retry in Phase 8 |
 | E-07 | One AI model in the chain fails or is slow | 5 | Next model answers; banner "Using backup" | `test_gateway_falls_back_down_chain` | passing: `test_gateway_falls_back_down_chain`; banner in Phase 8 |
 | E-08 | AI returns invalid or unparseable output | 5, 7 | Schema validation, 2 retries, then "unsure" or "pending" | `test_gateway_malformed_output_retries_then_pending` | passing: `test_gateway_malformed_output_retries_then_pending`; scoring in Phase 7 |
 | E-09 | AI quotes text not in the post | 7 | Reason dropped; with none left the job is "unsure" | `test_scoring_drops_unverified_quotes` | planned |
-| E-10 | The same job on several sites | 6 | One job with sightings and "also found on" | `test_ingest_dedupes_same_job_across_sources` | planned |
-| E-11 | Scam posts (fee, WhatsApp only, no company contact) | 6 | Risky; not scored; no pack; can be hidden with similar posts | `test_trust_fee_post_is_risky_and_unscored` | planned |
-| E-12 | Reposted jobs | 6 | Repost count; level at most Check | `test_trust_repost_count_and_level` | planned |
-| E-13 | Closed or removed jobs | 6 | Marked Closed; snapshot kept; link may say it closed | `test_ingest_marks_closed_and_keeps_snapshot` | planned |
-| E-14 | Salary in LPA, monthly, ranges, USD or missing | 6 | Normalised to rupees per year or "Not stated" | `test_salary_parser_formats` (table of recorded real strings) | planned |
-| E-15 | City aliases, hybrid, several locations | 6 | One normalised place; hybrid and remote flags kept | `test_city_normalisation_aliases` | passing for preferences: `test_city_normalisation_aliases`; job places in Phase 6 |
-| E-16 | Job text with markup, scripts or huge text | 6 | Plain text; long text cut with "show more" | `component: job_text_plain_text` + `test_ingest_text_caps` | planned |
-| E-17 | Prompt-injection text in a post, email or note | 7, 10, 11, 12 | Treated as data; no change in scores or behaviour | `ai_evals: injection_set` | planned |
-| E-18 | Pasted link: invalid, http, private, redirect, huge, timeout, login wall | 6 | Clear message; by-hand form opens with the link kept | `test_fetcher_ssrf_and_limits_table` | planned |
-| E-19 | A job added by hand already exists | 6 | Duplicate found; owner offered the existing job | `test_add_job_duplicate_offered` | planned |
-| E-20 | A source changes format or hits a rate limit (429) | 6 | That source "paused"; others continue; error logged | `test_discovery_source_429_does_not_stop_run` | planned |
-| E-21 | Two runs overlap, or the free database is paused | 8, 15 | Lock stops overlap; health alert says what failed | `test_run_lock_prevents_overlap`; `test_health_reports_paused_db` | planned |
+| E-10 | The same job on several sites | 6 | One job with sightings and "also found on" | `test_ingest_dedupes_same_job_listed_twice` | passing for one job listed twice on a board; the same job from several sources cannot merge until alert emails (Phase 12) and hand-added jobs are not merged (KI-039) |
+| E-11 | Scam posts (fee, WhatsApp only, no company contact) | 6 | Risky; not scored; no pack; can be hidden with similar posts | `test_trust_fee_post_is_risky_and_unscored`, `test_posts_sharing_a_contact_are_hidden_together` | passing; packs refused in Phase 10 |
+| E-12 | Reposted jobs | 6 | Repost count; level at most Check | `test_trust_repost_count_and_level`, `test_the_same_job_under_a_new_id_is_a_repost_within_60_days` | passing |
+| E-13 | Closed or removed jobs | 6 | Marked Closed; snapshot kept; link may say it closed | `test_ingest_marks_closed_and_keeps_snapshot` | passing |
+| E-14 | Salary in LPA, monthly, ranges, USD or missing | 6 | Normalised to rupees per year or "Not stated" | `test_salary_parser_formats` | passing |
+| E-15 | City aliases, hybrid, several locations | 6 | One normalised place; hybrid and remote flags kept | `test_city_normalisation_aliases`, `test_jobs_in_india_or_open_to_it_are_kept` | passing |
+| E-16 | Job text with markup, scripts or huge text | 6 | Plain text; long text cut with "show more" | `test_html_becomes_plain_text_without_code`, `test_long_text_is_cut_between_words` | passing |
+| E-17 | Prompt-injection text in a post, email or note | 7, 10, 11, 12 | Treated as data; no change in scores or behaviour | `test_words_that_look_like_code_stay_as_words` | posts stored as text (Phase 6); AI injection set in Phase 7 |
+| E-18 | Pasted link: invalid, http, private, redirect, huge, timeout, login wall | 6 | Clear message; by-hand form opens with the link kept | `test_fetcher_ssrf_and_limits_table`, `test_an_unusable_link_is_explained` | passing |
+| E-19 | A job added by hand already exists | 6 | Duplicate found; owner offered the existing job | `test_add_job_duplicate_offered` | passing |
+| E-20 | A source changes format or hits a rate limit (429) | 6 | That source "paused"; others continue; error logged | `test_one_failing_board_never_stops_the_others`, `test_when_a_source_asks_for_quiet_its_other_boards_wait` | passing |
+| E-21 | Two runs overlap, or the free database is paused | 8, 15 | Lock stops overlap; health alert says what failed | `test_two_runs_cannot_save_one_board_together` | passing for a board; database pause in Phase 15 |
 | E-22 | The morning run fails | 8 | Today shows the last brief with "stale" and one push | `e2e: today_stale_after_failed_run` | planned |
 | E-23 | Two tabs refresh the session together | 4 | One refresh succeeds; both tabs continue | `test_two_tabs_racing_both_continue`, `test_simultaneous_refreshes_create_one_new_token`, `@E-23 two tabs` (browser) | passing |
 | E-24 | A used refresh token is presented again | 4 | Whole family revoked; sign-in needed | `test_auth_reused_refresh_token_revokes_family` | passing |
@@ -216,8 +231,8 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 | E-56 | **Access token expires in the middle of use** | 4 | One refresh, then the original request is retried once | `@E-56` in `api.test.ts` and `auth.spec.ts` | passing |
 | E-57 | **Scanned (image-only) or password-protected PDF** | 5 | Rejected with a clear reason; nothing stored | `test_upload_scanned_and_protected_pdf` | passing: `test_upload_scanned_and_protected_pdf` |
 | E-58 | **File over 5 MB** (and the 4.5 MB request limit) | 5 | Rejected before upload completes; direct-to-storage path works for 5 MB | `test_upload_size_limits` | passing locally: `test_upload_size_limits`, `profile.spec.ts`; direct-to-storage in Phase 15 |
-| E-59 | **Wrong or changed board token** for a company feed | 6 | Source marked paused with a plain message; finder asks again | `test_feed_wrong_board_token` | planned |
-| E-60 | **Missing posted date** | 6 | `posted_at` null; shown as "Posted date not stated"; excluded from "posted within" filters only when asked | `test_job_without_posted_date` | planned |
+| E-59 | **Wrong or changed board token** for a company feed | 6 | Source marked paused with a plain message; finder asks again | `test_feed_wrong_board_token` | passing |
+| E-60 | **Missing posted date** | 6 | `posted_at` null; shown as "Found … ago"; the "posted within" filter uses the day it was first seen | `test_a_missing_date_stays_missing_and_a_future_one_is_corrected` | passing |
 | E-61 | **Agent tool loop or step overrun** | 10, 11 | Step limit stops the run; clear message; no repeated charges | `test_agent_step_limit` | planned |
 | E-62 | **Redis down** | 4, 8 | Sign-in falls back to database-based limits; scheduled work refuses to start; health shows it | `test_redis_down_behaviour_still_signs_in_and_still_locks` (sign-in); scheduled work in Phase 8 | sign-in passing; schedules planned |
 | E-63 | **Cron in UTC** (07:00 IST = 01:30 UTC; morning run 00:00 UTC) | 8 | Times shown in IST; push after 07:00 IST; no run on the wrong day near midnight | `test_schedule_utc_to_ist` | planned |
@@ -225,9 +240,9 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 | E-65 | **Push subscription expired** | 8 | Marked expired and pruned; no repeated failures | `test_push_expired_subscription_pruned` | planned |
 | E-66 | **Free database paused after inactivity** | 15 | Hourly run keeps it active; health alert and runbook step if paused | `drill: db_pause_runbook` | planned |
 | E-67 | **Webhook replay with a changed body** | 12 | Signature fails; same id with the same body is a no-op | `test_webhook_tamper_and_replay` | planned |
-| E-68 | **SSRF hostile URL table** | 6, 14 | All refused (private, loopback, metadata, rebinding, redirects, huge) | `test_fetcher_ssrf_and_limits_table` (shared with E-18) | planned |
+| E-68 | **SSRF hostile URL table** | 6, 14 | All refused (private, loopback, metadata, rebinding, redirects, huge) | `test_fetcher_ssrf_and_limits_table` (shared with E-18) | passing (Phase 6) |
 | E-69 | **Groq daily token budget crossed mid-run** (D-033) | 5, 7 | Gateway moves down the chain or queues; scores marked pending; no 429 storms | `test_gateway_token_budget_pacing` | planned |
-| E-70 | **Cross-user access on every endpoint and table** | 4 onward | Always `not_found`; row-level security returns no rows with the wrong user | `test_rls_wrong_user_sees_nothing`, `test_cross_user_ids_are_not_found`, `test_every_route_refuses_a_visitor_without_a_valid_token` | passing for Phase 4 tables; repeat each phase |
+| E-70 | **Cross-user access on every endpoint and table** | 4 onward | Always `not_found`; row-level security returns no rows with the wrong user | `test_rls_wrong_user_sees_nothing`, `test_another_person_sees_none_of_it`, `test_a_job_added_by_hand_is_seen_only_by_its_owner` | passing up to Phase 6; repeat each phase |
 | E-71 | **Docker or the containers not running** | 2 | README and `check-config` say how to start them; non-zero exit; no crash | `test_check_config_explains_unreachable_services`; checked by stopping the containers | passing |
 | E-72 | **Port 5432, 6379, 8000 or 3000 already in use** | 2 | Documented fix: another port in `.env` | README Troubleshooting; compose renders the override (manual check, not an automated test) | checked by hand |
 | E-73 | **Missing or invalid environment variable** | 2 | One readable error naming the variable, never its value | `test_config_missing_variables_are_all_named`, `test_config_invalid_value_names_variable_without_showing_it` | passing |
@@ -250,6 +265,15 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 | E-90 | A suggestion already decided in another tab | 5 | The stored profile is shown | `ResumeSetup.test.tsx` | passing |
 | E-91 | Preferences changed elsewhere before saving | 5 | Conflict; the stored values are shown | `test_an_old_version_is_a_conflict`, `preferences.test.tsx` | passing |
 | E-92 | No AI key, or Zero Data Retention not confirmed | 5 | Nothing is sent; the screen says why | `test_nothing_is_sent_before_zero_data_retention_is_confirmed`, `test_reading_is_refused_until_ai_is_ready`, `ResumeSetup.test.tsx` | passing |
+| E-93 | **A closed job is listed again** | 6 | Reopened, history kept | `test_a_job_listed_again_is_reopened` | passing |
+| E-94 | **A board cannot be read** | 6 | Nothing is closed because of it | `test_a_failed_check_closes_nothing` | passing |
+| E-95 | **A job added by hand during a fetch** | 6 | Never changed by a board; still checked again for age and new rules | `test_a_job_added_by_hand_is_never_touched`, `test_jobs_added_by_hand_are_checked_again` | passing |
+| E-96 | **Harmless sentences about deposits, bonds or WhatsApp** | 6 | Not flagged | `test_ordinary_sentences_about_money_are_not_flagged`, `test_work_about_messaging_apps_is_not_flagged` | passing |
+| E-97 | **The AI allowance runs out during the check** | 6 | Jobs are still saved; the rest wait | `test_when_the_ai_limit_is_used_up_the_rest_wait` | passing |
+| E-98 | **A post open for months** | 6 | Says how long; stays High trust | `test_a_long_open_post_is_still_high_trust` | passing |
+| E-99 | **A company post that also mentions WhatsApp** | 6 | Warned, not hidden | `test_a_company_post_that_mentions_whatsapp_is_warned_not_hidden` | passing |
+| E-100 | **Repeated adding or retrying** | 6 | Refused for a minute | `test_adding_companies_is_limited`, `test_sources_report_their_health_and_can_be_retried` | passing |
+| E-101 | **A job address that is wrong or gone** | 6 | "This job is not here" | `jobs.test.tsx`: never asks the API about an address that cannot be a job | passing |
 
 ## 10. Threat tests (from `docs/SECURITY.md`)
 

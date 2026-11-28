@@ -1,0 +1,270 @@
+"""Jobs as the screens see them, and what the owner does with them."""
+
+import uuid
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy import and_, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.companies import repository as companies
+from app.core.errors import AppError
+from app.history import service as history
+from app.history.models import Event
+from app.history.snapshot import not_found
+from app.jobs import listing, state
+from app.jobs.models import Job, JobContactKey, JobSighting
+from app.jobs.schemas import (
+    ChangeState,
+    CompanyInfo,
+    Counts,
+    HiddenCounts,
+    HiddenSimilar,
+    JobDetail,
+    JobItem,
+    JobList,
+    Sighting,
+    SignalOut,
+    Trust,
+    TrustReportIn,
+)
+from app.sources.models import Source
+from app.trust import rules
+from app.trust.models import TrustCheck, TrustReport
+from app.user_settings import safety
+
+CHANGE = "job_state"
+AI_RULE = "specific_description"
+NOTHING_FOUND = "No warning signs found"
+
+
+def signals_of(check: TrustCheck) -> list[SignalOut]:
+    found = [SignalOut.model_validate(signal) for signal in check.signals]
+    if check.ai_signal:
+        specific = bool(check.ai_signal["specific"])
+        found.append(
+            SignalOut(
+                rule=AI_RULE,
+                status="pass" if specific else "warn",
+                label="Specific description" if specific else "Vague description",
+                quote=None,
+                fact=check.ai_signal["reason"],
+                by="ai",
+            )
+        )
+    return found
+
+
+def trust_of(check: TrustCheck | None) -> Trust | None:
+    if check is None:
+        return None
+    found = signals_of(check)
+    reason = next(
+        (s.label for status in ("fail", "warn") for s in found if s.status == status),
+        NOTHING_FOUND,
+    )
+    return Trust.model_validate({"level": check.level, "reason": reason})
+
+
+def _item(row: listing.Row, sources: list[str], user_id: uuid.UUID) -> dict[str, Any]:
+    job = row.job
+    return {
+        "id": job.id,
+        "title": job.title,
+        "company": row.company,
+        "company_id": job.company_id,
+        "city": job.city,
+        "location": job.location_raw,
+        "remote_type": job.remote_type,
+        "salary_text": job.salary_text,
+        "salary_min_inr": job.salary_min_inr,
+        "salary_max_inr": job.salary_max_inr,
+        "experience_min": job.experience_min,
+        "experience_max": job.experience_max,
+        "posted_at": job.posted_at,
+        "first_seen_at": job.first_seen_at,
+        "closed_at": job.closed_at,
+        "sources": sources,
+        "repost_count": job.repost_count,
+        "added_by_you": job.added_by_user_id == user_id,
+        "url": job.url,
+        "trust": trust_of(row.check),
+        "saved": bool(row.state and row.state.saved),
+    }
+
+
+async def jobs(
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    filters: listing.Filters,
+    limit: int,
+    cursor: str | None,
+) -> JobList:
+    now = datetime.now(UTC)
+    hidden_rules = await safety.hidden_rules(db, user_id)
+    rows, next_cursor = await listing.page(db, user_id, filters, hidden_rules, now, limit, cursor)
+    everything, saved, hidden = await listing.counts(db, user_id, filters, hidden_rules, now)
+    sources = await listing.source_names(db, [row.job.id for row in rows])
+    watched = await companies.watched(db, user_id)
+    return JobList(
+        items=[JobItem(**_item(row, sources.get(row.job.id, []), user_id)) for row in rows],
+        next_cursor=next_cursor,
+        counts=Counts(all=everything, saved=saved, companies=len(watched)),
+        hidden=HiddenCounts(
+            older=hidden.older, set_aside=hidden.set_aside, by_safety=hidden.by_safety
+        ),
+    )
+
+
+async def _row(db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID) -> listing.Row:
+    row = await listing.one(db, user_id, job_id)
+    if row is None:
+        raise not_found()
+    return row
+
+
+async def _similar(db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID) -> list[uuid.UUID]:
+    """Other jobs the owner can see that share a personal contact with this one."""
+    keys = (
+        await db.execute(
+            select(JobContactKey.kind, JobContactKey.value_hash).where(
+                JobContactKey.job_id == job_id
+            )
+        )
+    ).all()
+    if not keys:
+        return []
+    shared = or_(
+        *[
+            and_(JobContactKey.value_hash == value, JobContactKey.kind == kind)
+            for kind, value in keys
+        ]
+    )
+    statement = (
+        listing.base(user_id)
+        .join(JobContactKey, JobContactKey.job_id == Job.id)
+        .where(shared, Job.id != job_id)
+    )
+    return list(dict.fromkeys(row[0].id for row in (await db.execute(statement)).all()))
+
+
+async def detail(db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID) -> JobDetail:
+    row = await _row(db, user_id, job_id)
+    job = row.job
+    seen = (
+        await db.execute(
+            select(Source.name, JobSighting.url, JobSighting.seen_at)
+            .join(Source, Source.id == JobSighting.source_id)
+            .where(JobSighting.job_id == job.id)
+            .order_by(JobSighting.seen_at.desc())
+        )
+    ).all()
+    company = await companies.company(db, job.company_id)
+    assert company is not None  # noqa: S101  (every job has a company)
+    watch = await companies.watch_of(db, user_id, company.id)
+    end = job.closed_at or datetime.now(UTC)
+    return JobDetail(
+        **_item(row, list(dict.fromkeys(name for name, _, _ in seen)), user_id),
+        description=job.description_text,
+        apply_url=job.apply_url,
+        notice_requirement=job.notice_requirement,
+        days_open=max(0, (end - min(job.posted_at or job.first_seen_at, job.first_seen_at)).days),
+        signals=signals_of(row.check) if row.check else [],
+        checked_at=row.check.checked_at if row.check else None,
+        sightings=[Sighting(source=name, url=url, seen_at=at) for name, url, at in seen],
+        state=await state.of(db, user_id, job.id),
+        company_info=CompanyInfo(
+            name=company.name,
+            watch_id=watch.id if watch else None,
+            feed_kind=company.feed_kind,
+            open_jobs=company.open_jobs,
+            careers_url=company.careers_url,
+        ),
+        similar=len(await _similar(db, user_id, job.id)),
+    )
+
+
+async def _apply(
+    db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID, values: dict[str, Any]
+) -> Event | None:
+    wanted = (await state.of(db, user_id, job_id)).model_dump() | values
+    return await history.apply_change(db, user_id, CHANGE, job_id, wanted, expected_version=None)
+
+
+async def change_state(
+    db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID, wanted: ChangeState
+) -> Event | None:
+    await _row(db, user_id, job_id)
+    values: dict[str, Any] = {}
+    if wanted.saved is not None:
+        values["saved"] = wanted.saved
+    if wanted.skipped is not None:
+        if wanted.skipped and wanted.skip_reason is None:
+            raise AppError("validation_error", "Choose why it is not for you.", 422)
+        values["skipped"] = wanted.skipped
+        values["skip_reason"] = wanted.skip_reason if wanted.skipped else None
+    if wanted.hidden is not None:
+        values["hidden"] = wanted.hidden
+        values["hidden_by"] = "you" if wanted.hidden else None
+    return await _apply(db, user_id, job_id, values)
+
+
+async def keep(db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID) -> Event | None:
+    """ "I know this company, keep it" (FR-058)."""
+    await _row(db, user_id, job_id)
+    return await _apply(
+        db,
+        user_id,
+        job_id,
+        {"kept_despite_risky": True, "hidden": False, "hidden_by": None},
+    )
+
+
+async def hide_similar(db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID) -> HiddenSimilar:
+    """Hides this job and those sharing a contact with it (FR-057)."""
+    await _row(db, user_id, job_id)
+    events = []
+    count = 0
+    for each in [job_id, *await _similar(db, user_id, job_id)]:
+        event = await _apply(
+            db,
+            user_id,
+            each,
+            {"hidden": True, "hidden_by": "trust", "kept_despite_risky": False},
+        )
+        if event is not None:
+            events.append(event.id)
+            count += 1
+    return HiddenSimilar(hidden_count=count, event_ids=events)
+
+
+async def report(
+    db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID, wanted: TrustReportIn
+) -> None:
+    row = await _row(db, user_id, job_id)
+    known = {signal.rule for signal in signals_of(row.check)} if row.check else set()
+    if wanted.rule not in known | {AI_RULE}:
+        raise AppError("validation_error", "That rule did not run on this job.", 422)
+    db.add(TrustReport(user_id=user_id, job_id=job_id, rule=wanted.rule, note=wanted.note))
+    await db.flush()
+
+
+# ------------------------------------------------------------------ Settings > Safety rules
+
+HIDDEN_SHOWN = 20
+
+
+async def hidden_by_safety(db: AsyncSession, user_id: uuid.UUID) -> list[listing.Row]:
+    """Open jobs a safety rule hides now, newest first."""
+    hidden_rules = await safety.hidden_rules(db, user_id)
+    statement = (
+        listing.base(user_id)
+        .where(
+            Job.closed_at.is_(None),
+            TrustCheck.rules_version == rules.RULES_VERSION,
+            listing.hidden_by_safety(hidden_rules),
+        )
+        .order_by(listing.APPEARED.desc(), Job.id)
+        .limit(HIDDEN_SHOWN)
+    )
+    return [listing.Row(*found) for found in (await db.execute(statement)).all()]

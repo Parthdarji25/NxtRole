@@ -65,6 +65,10 @@ Status values: **Accepted** (agreed by the founder) · **Superseded by D-xxx**.
 | D-052 | Phase 4 approved | Phase 4 |
 | D-053 | Phase 5: models, typed answers, privacy locks, formats, one approval engine, preferences and rules | Phase 5 |
 | D-054 | Phase 5 screens approved | Phase 5 |
+| D-055 | Phase 5 approved; three requirements move later | Phase 6 |
+| D-056 | Phase 6 approach: company boards and hand-added jobs only | Phase 6 |
+| D-057 | Phase 6 screens approved: age never lowers trust, any age listed, safety defaults | Phase 6 |
+| D-058 | Phase 6 approved; its open items stay in Known issues | Phase 6 |
 
 All 13 questions in ROADMAP section I and all conflicts M1 to M22 are covered. Q1 = D-003, Q2 = D-010, Q3 = D-020,
 Q4 = D-011, Q5 = D-012, Q6 = D-014, Q7 = D-015, Q8 = D-009, Q9 = D-008, Q10 = D-016, Q11 and Q12 = D-002, Q13 = D-004.
@@ -717,6 +721,56 @@ Verification sources for these records are listed in `docs/TECH_STACK.md`.
   5. **Sources and memory:** each rule has "Change" (to Search); Edit and Delete arrive in Phase 7.
 - **Why:** The mocks do not draw these states, and Phase 5 needs them (golden rules 2 and 4; FR-013 to FR-019, FR-199).
 - **Alternatives:** Draw new mocks first (slower); leave the states out (nothing could be checked or approved).
+
+---
+
+## D-055 · Phase 5 approved; three requirements move later
+- **Date:** 2026-11-28 · **Status:** Accepted · **From:** Phase 5 report and Phase 6 plan
+- **Decision:** Phase 5 is approved. Saved answers (FR-024) move to Phase 10, where application packs use them. Reopening setup where you stopped and the finished
+  screen (FR-020, FR-021) move to Phase 8, when setup steps 3 to 5 all exist.
+- **Not decided:** Groq's "not for consumer use" term stays open (KI-020).
+- **Why:** Each is needed only once a later feature exists.
+- **Alternatives:** Build them in Phase 5.
+
+---
+
+## D-056 · Phase 6 approach: company boards and hand-added jobs only (amends D-005)
+- **Date:** 2026-11-28 · **Status:** Accepted · **From:** Phase 6 plan ("skip Adzuna and go")
+- **Decision:**
+  1. **Sources in v1:** the public job boards of watched companies on **Greenhouse, Lever and Ashby**, and jobs added by hand (Gmail alerts in Phase 12).
+     **Adzuna is not used** (the founder's choice; no key is created). **Arbeitnow is left out** (its jobs are European). Both can be added later.
+  2. **Features of later phases** are not shown until they work: application pack, apply queue, company research, the People tab, the match filter and
+     "Best match" sort, and "Already applied". "Why it fits" says "Not scored yet".
+  3. **Add a job** has an optional "Job description" box.
+  4. **Add a company** is code only: the name or careers page is tried against the three board types, shown, and confirmed. The finder agent is Phase 10 (amends FR-028).
+  5. **Setup step 3** is "companies to watch"; the mock's list of sites is not used.
+  6. **The one AI trust check** ("specific description") runs only on full descriptions of jobs that are not Risky, newest first, at most 50 a run, with emails and
+     phone numbers removed.
+  7. **Mock gaps:** "Not for me" gets "Other"; "I know this company, keep it" and "Wrong call? Tell us" appear on desktop too.
+  8. **Libraries:** `httpx` with our own small retry, and Python's HTML reader; no `tenacity`, `nh3` or `rapidfuzz`.
+- **Why:** Free, within the sources' terms, and nothing is shown that does not work.
+- **Consequence:** there is no broad job search for now: jobs appear only from companies the owner watches or adds by hand.
+- **Alternatives:** Adzuna as a broad search for India (short descriptions, a required label, a key); Arbeitnow (few or no Indian jobs).
+
+## D-057 · Phase 6 screens approved; three choices (amends FR-053 and the Jobs mock)
+- **Date:** 2026-11-28 · **Status:** Accepted · **From:** Phase 6 screen pictures ("Approved": the three recommended answers)
+- **Decision:**
+  1. A post **open 30 days or more** says so on its page ("Open for 47 days") but this alone **never lowers the trust level**. Checked on 343 real jobs: the old rule marked 259 (75%) "Check first".
+  2. The Jobs filter **Posted** starts at **Any time** (the mock shows "Last 30 days", which would hide most real jobs).
+  3. A safety switch that is on means **hide**. Defaults: money requests and WhatsApp-only contact on; high pay and free email address off (shown with a warning).
+  4. The screens as pictured, with the differences from the mocks listed in `docs/mocks/MOCK_INVENTORY.md`.
+- **Added while connecting them (reported in the Phase 6 completion report):** the WhatsApp switch hides only posts whose *only* contact is WhatsApp or Telegram, as its words say; a hidden job's page
+  says so and offers "Show it again"; a job kept despite red flags says "You chose to keep it"; the landing page no longer names Adzuna or Arbeitnow.
+- **Alternatives:** warn after 90 days (still 36% of real jobs); keep 30 days; default to "Last 30 days"; all four switches on.
+
+---
+
+## D-058 · Phase 6 approved
+- **Date:** 2026-11-29 · **Status:** Accepted · **From:** Phase 6 completion report ("Approved")
+- **Decision:** Phase 6 is approved, including the changes made after the screen pictures (D-057). What is only partly built stays open in `docs/KNOWN_ISSUES.md`
+  (KI-030 to KI-044), each with the phase listed there.
+- **Not yet done:** the connected screens have not been reported as tried with real jobs; GitHub's checks have not run on this work.
+- **Alternatives:** Hold the approval until real jobs had been read.
 
 ---
 

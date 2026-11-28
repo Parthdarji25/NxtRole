@@ -29,7 +29,7 @@ export const EMPTY_STATES = {
   jobs: {
     route: "/jobs",
     title: "No jobs yet",
-    body: "Add the companies you want to watch. New jobs are checked every hour from 7 AM to 9 PM.",
+    body: "Add the companies you want to watch and their open jobs appear here. You can also add a single job yourself.",
     primary: { label: "Watch companies", href: "/settings/sources" },
   },
   job: {
@@ -109,12 +109,6 @@ export const EMPTY_STATES = {
     title: "No connections imported",
     body: "Importing your LinkedIn Connections.csv will show who could refer you. Email addresses are dropped, and contacts are never sent to AI.",
     secondary: { label: "Browse jobs", href: "/jobs" },
-  },
-  sources: {
-    route: "/settings/sources",
-    title: "No watched companies yet",
-    body: "Companies you add are checked for new jobs every hour from 7 AM to 9 PM, using their public job feeds only.",
-    secondary: { label: "Back to Settings", href: "/settings" },
   },
 } satisfies Record<string, EmptyContent>;
 

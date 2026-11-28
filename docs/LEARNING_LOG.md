@@ -381,3 +381,103 @@ how it was recorded so the trade-off stays visible.
 **Key concepts.** **Server state** (what the database holds, cached by TanStack Query) and **local state** (what you are in the middle of) are kept apart. After a change, the cache is **invalidated** so the screen reads the truth.
 
 **Interview question.** "Where does state belong in a web app?" **Answer.** Keep server data in a cache that can be refreshed, keep only unfinished input locally, and derive what you can instead of storing it twice.
+
+---
+
+## Entry 32 · Phase 6 · Shared data and private data in one database
+
+**What was built.** Ten tables for sources, companies, jobs, trust results and your choices. A job from a company board is stored once for everyone; a job you add by hand is visible only to you.
+
+**Key concepts.** A **global** table holds facts that are the same for everybody. **Row-level security** can say more than "your own rows": the rule on `jobs` is "shared, or yours". The tables that belong to a job (sightings, contact fingerprints, trust results) have the rule "visible if you can see the job", so privacy follows automatically. **Least privilege**: the app may not delete a job, because closed jobs are kept.
+
+**Interview question.** "How would you keep some rows of a shared table private?" **Answer.** Mark the owner on the row, let the database policy allow rows with no owner or the current user, make child tables depend on the parent's policy, and test it as the limited database user.
+
+---
+
+## Entry 33 · Phase 6 · Adapters, and being a polite visitor
+
+**What was built.** One small adapter each for Greenhouse, Lever and Ashby, and one client that calls them: at most one request a second, with a time limit and three tries.
+
+**Key concepts.** An **adapter** turns one outside format into ours, so the rest of the app never sees the difference. A **rate limit** answer (429) often says how long to wait. **Backoff** means waiting longer after each failed try.
+
+**Interview question.** "An API you depend on starts failing. What does your system do?" **Answer.** Time out, retry a few times with growing waits, respect the provider's wait header, report that source as paused, and carry on with the others.
+
+---
+
+## Entry 34 · Phase 6 · Opening a link someone else gave you
+
+**What was built.** A page reader that refuses private addresses, checks every redirect and connects to exactly the address it checked.
+
+**Key concepts.** **SSRF** (server-side request forgery): a link tricks your server into reading its own network, such as a cloud's secret address. Checking the name is not enough: a name can point anywhere, and can change between the check and the connection, so we look it up ourselves and connect to that result while still verifying the certificate for the name.
+
+**Interview question.** "How do you safely fetch a user's URL?" **Answer.** Allow https only, resolve the name, refuse non-public addresses, pin the connection to the checked address, re-check redirects, and limit size, time and content type.
+
+---
+
+## Entry 35 · Phase 6 · Cleaning messy text without guessing
+
+**What was built.** Plain text from HTML, salary in rupees a year, one name per city, experience and notice period.
+
+**Key concepts.** A rule that reads too much is worse than one that reads nothing: "loans from ₹50,000 to ₹5 Lakh" is not a salary, so pay must come with a word like CTC or a period like "per month". We tested the rules on real posts and on whole live boards.
+
+**Interview question.** "How do you parse messy real-world text?" **Answer.** Collect real examples, require context, return "unknown" when unsure, keep the original wording, and add a test for every mistake found.
+
+---
+
+## Entry 36 · Phase 6 · The same job twice
+
+**What was built.** A fingerprint of company, title and city; every id a job was listed under; reposts and closed jobs.
+
+**Key concepts.** **Idempotent** saving: running the fetch twice changes nothing. A **fingerprint** (a hash) answers "have I seen this?". A job is called closed only after two checks miss it, and a failed check closes nothing. A database **advisory lock** stops two runs saving one board together.
+
+**Interview question.** "How would you deduplicate records from several sources?" **Answer.** Normalise the fields that identify a thing, hash them, keep each source's id as a sighting of one record, and treat "missing" cautiously.
+
+---
+
+## Entry 37 · Phase 6 · Rules in code, one opinion from AI
+
+**What was built.** Nine trust rules with the sentence or fact behind each, and one AI check for vague descriptions.
+
+**Key concepts.** **False positive**: flagging something harmless. Real posts mention security deposits, bonds and WhatsApp as work, so a rule looks for a whole pattern such as being told to pay, and ignores warnings like "we never ask for a fee". Code rules are repeatable and explainable; AI is used only where judgement is needed, never to call a job a scam.
+
+**Interview question.** "Why not let the AI decide whether a job is a scam?" **Answer.** Rules are consistent, free, testable and show evidence; a model can be wrong or be steered by text in the post, so it only adds one limited signal.
+
+## Entry 38 · Phase 6 · Finding a company's job board
+
+**What was built.** "Find their job feed": from an address, a careers page or just a name, NxtRole looks for the company's public board, shows sample job titles and adds it only when you agree. Routes for watching, listing and checking jobs.
+
+**Key concepts.** An **endpoint** (or route) is one address of the API that does one thing. A **background task** runs after the answer is sent, so you are not kept waiting while 200 jobs are read. A **cursor** marks where a page of a list ended, so the next page starts there even if new jobs arrived.
+
+**Interview question.** "Why page with a cursor instead of page numbers?" **Answer.** New rows shift page numbers, so items repeat or go missing; a cursor points at the last item seen and stays correct.
+
+## Entry 39 · Phase 6 · Showing screens before connecting them
+
+**What was built.** The Jobs screens with made-up values in a temporary preview page, pictured on desktop and phone, then deleted after approval.
+
+**Key concepts.** A **view** only draws what it is given; a **container** fetches the data and hands it to the view. Keeping them apart lets a screen be judged before it is wired, and tested without a server. Pictures also catch bugs tests miss: the desktop job list had collapsed to zero width.
+
+**Interview question.** "Why separate components that fetch from components that display?" **Answer.** The display part can be reused and tested with any data, and loading and error handling live in one place.
+
+## Entry 40 · Phase 6 · A rule that was right and still wrong
+
+**What was built.** The "open 30 days or more" warning now only informs. The WhatsApp switch hides only posts with no other contact.
+
+**Key concepts.** **Signal and noise**: a warning on 75% of real jobs tells you nothing, even though each one is true. Measure a rule on real data before trusting it. A **rules version** number lets stored results be recomputed when a rule changes.
+
+**Interview question.** "How do you know a detection rule is good?" **Answer.** Run it on real data and count both misses and false alarms; a rule that fires on most items needs a higher threshold or a weaker effect.
+
+## Entry 41 · Phase 6 · Keeping the screen true to the server
+
+**What was built.** The screens now load from the API, with Undo after each change.
+
+**Key concepts.** **Query invalidation**: after a change, mark cached answers as old so they are read again. **Polling**: asking again every few seconds while the server is still working, with a time limit so it never goes on for ever. Tests found two real bugs: an empty "success" answer was read as "cannot be reached", and a hidden panel stayed "loading" on phones.
+
+**Interview question.** "What does HTTP 204 mean?" **Answer.** The request succeeded and there is no body to send back.
+
+## Entry 42 · Phase 6 · Checking before saying "done"
+
+**What was built.** The security review: request limits on the actions that read other websites, dependency audits, secret scans, and every test again.
+
+**Key concepts.** **SSRF** (server-side request forgery) tricks a server into opening a private address; NxtRole resolves the name itself and connects only to a public address it checked. A **rate limit** caps how often something may be asked, protecting your server and other people's.
+
+**Interview question.** "A user pastes a link your server will open. What can go wrong?" **Answer.** It may point at internal services directly, by a redirect or by a name that resolves to a private address; so check the scheme, resolve and pin the address, re-check redirects, and limit size and time.

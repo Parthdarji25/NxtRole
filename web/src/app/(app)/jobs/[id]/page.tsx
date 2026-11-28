@@ -1,15 +1,10 @@
 import type { Metadata } from "next";
 
-import { Screen } from "@/components/layout/screen";
-import { EmptyScreenState } from "@/components/states/EmptyScreenState";
-import { EMPTY_STATES } from "@/content/emptyStates";
+import { JobDetailContainer } from "@/features/jobs/JobDetailContainer";
 
 export const metadata: Metadata = { title: "Job" };
 
-export default function JobPage() {
-  return (
-    <Screen kicker="Job detail and trust check" title="Job" back={{ label: "Jobs", href: "/jobs" }}>
-      <EmptyScreenState content={EMPTY_STATES.job} />
-    </Screen>
-  );
+export default async function JobPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <JobDetailContainer id={id} />;
 }

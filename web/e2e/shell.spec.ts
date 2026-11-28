@@ -3,7 +3,8 @@ import { expect, test } from "@playwright/test";
 import { DESKTOP, open, PHONE, ROUTES, sideScroll, signIn, visit } from "./helpers";
 
 test("@E-51 narrow phones and 200% zoom have no sideways scrolling", async ({ page }) => {
-  test.slow();
+  // Visits every screen twice: about 80 seconds alone, longer beside other tests.
+  test.setTimeout(240_000);
   // 320px is the narrowest phone; 720px is a 1440px screen zoomed to 200%.
   for (const width of [320, 720]) {
     await page.setViewportSize({ width, height: 700 });
@@ -137,7 +138,8 @@ test("@E-34 a slow screen change shows placeholders, not a blank page", async ({
 });
 
 test("each screen shows at most one blue primary button", async ({ page }) => {
-  test.slow();
+  // Visits every screen twice: about 80 seconds alone, longer beside other tests.
+  test.setTimeout(240_000);
   for (const viewport of [DESKTOP, PHONE]) {
     await page.setViewportSize(viewport);
     for (const route of ROUTES) {
