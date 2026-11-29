@@ -12,8 +12,8 @@ from app.companies.detect import FetchPage
 from app.config import Settings
 from app.core.redis import create_redis
 from app.db.session import create_engine, create_session_factory
-from app.files.storage import LocalStorage
-from app.matching.embed import Embedder, LocalEmbedder
+from app.files.storage import storage_for
+from app.matching.embed import Embedder, embedder_for
 from app.notify.push import Pusher, pusher_for
 from app.sources import safe_fetch
 from app.sources.base import JsonGetter
@@ -42,7 +42,9 @@ async def run_scheduled(
         say(NEEDS_FLAG)
         return 1
     ai = settings.groq_api_key is not None or transport is not None
-    engine = create_engine(settings.database_url.get_secret_value())
+    engine = create_engine(
+        settings.database_url.get_secret_value(), pooled=settings.database_pooled
+    )
     redis = create_redis(settings.redis_url.get_secret_value())
     own_boards = SourceClient() if boards is None else None
     own_transport = create_transport(settings) if transport is None else None
@@ -54,13 +56,13 @@ async def run_scheduled(
             redis=redis,
             boards=boards or own_boards,  # type: ignore[arg-type]
             transport=transport or own_transport,  # type: ignore[arg-type]
-            embedder=embedder or LocalEmbedder(settings.embedding_cache_dir),
+            embedder=embedder or embedder_for(settings),
             pusher=pusher or pusher_for(settings),
             ai=ai,
             say=say,
             fetch_page=fetch_page,
             google=google,
-            storage=LocalStorage(settings.storage_dir),
+            storage=storage_for(settings),
         )
         return await pipeline.run(parts, kind, now)
     except RedisError as error:

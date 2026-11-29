@@ -23,6 +23,8 @@ OPEN = {
     ("get", "/health"),
     ("get", "/api/health"),
     ("get", "/api/health/ready"),
+    # For the uptime check: says only whether any scheduled run finished lately.
+    ("get", "/api/health/schedule"),
     ("post", "/api/auth/login"),
     ("post", "/api/auth/recover"),
     # These two need the refresh cookie and the CSRF header instead.

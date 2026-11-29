@@ -20,7 +20,7 @@ Phase 2 builds the test tooling; every phase adds its tests; Phase 13 runs the f
 | Security | pytest + Playwright (cross-user, SSRF table, injection set, CSP, headers, webhook replay) | Controls in `docs/SECURITY.md` | Yes | From Phase 4; full in Phase 14 |
 | Performance | Lighthouse (mobile profile), a small load test, query-plan checks | NFR-PERF targets | Yes | Phases 13 and 14 |
 | Migration | CI job: apply all migrations to an empty database, `alembic check`, run the row-level-security test | The schema and models agree | Yes | Every push |
-| Restore drill | Script: restore the latest backup into an empty database and compare row counts | FR-216 | Yes | Phase 15, then monthly |
+| Restore drill | `uv run python -m tests.restore_drill`: back up the test database, restore into an empty one, compare row counts | FR-216 | By hand | Phase 15 (done), then monthly |
 
 ## 1a. How to run the tests (Windows PowerShell)
 
@@ -224,6 +224,18 @@ Results, 30 Nov 2026, development laptop: with 5,000 jobs every main read under 
 none failed, 8 a second, 95th percentile 3.8 s (one API process); the morning run 62 s. The attack list is
 `docs/security/pentest-2026-11-30.md`.
 
+## 1n. Production preparation (Phase 15)
+
+| Check | What it covers |
+|---|---|
+| `unit/test_production.py` | The Supabase file store (against a stand-in), which store is chosen, each unsafe production setting, `check-config` in production mode, the pooled database, search without the model, the streamed download |
+| `integration/test_production_api.py` | Schedule health (never, late, ok), a file sent straight to the store and refused for its size, the host's public roles losing their rights |
+| `unit/test_restore_drill.py` | The practice restore can only reach the test database |
+| `uv run python -m tests.restore_drill` | Backup, encryption and restore with the real scripts: 30 Nov 2026, 56 tables and 114 rows the same in both; a second restore refused. Needs the containers |
+| actionlint | The workflow files |
+
+Not tested: anything on a real host (Vercel, Supabase, Upstash), the GitHub production workflows, rollback.
+
 ## 2. Folder layout
 
 ```
@@ -365,7 +377,7 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 | E-63 | **Cron in UTC** (07:00 IST = 01:30 UTC; morning run 00:00 UTC) | 8 | Times shown in IST; push after 07:00 IST; no run on the wrong day near midnight | `test_the_brief_day_is_the_day_in_india`, `test_the_next_run_follows_the_schedule`, `test_the_brief_push_waits_until_seven` | passing |
 | E-64 | **Hosting time limit hit mid-request** | 4, 10 | Request ends cleanly; slow work already a job; no half-written data | `test_agent_resumes_after_restart`, `test_a_pack_waits_for_the_ai_and_resumes_where_it_stopped` | passing |
 | E-65 | **Push subscription expired** | 8 | Marked expired and pruned; no repeated failures | `test_a_device_that_is_gone_is_forgotten` | passing |
-| E-66 | **Free database paused after inactivity** | 15 | Hourly run keeps it active; health alert and runbook step if paused | `drill: db_pause_runbook` | planned |
+| E-66 | **Free database paused after inactivity** | 15 | Hourly run keeps it active; health alert and runbook step if paused | `test_health_says_whether_the_runs_still_happen`; `docs/runbook/incidents.md` (drill on the real host still to do) | passing (code); host untried |
 | E-67 | **Webhook replay with a changed body** | 12 | Signature fails; same id with the same body is a no-op | `test_bad_requests_are_refused` (signature), `test_a_rejection_closes_the_card_once_and_can_be_undone` (repeat) | passing |
 | E-68 | **SSRF hostile URL table** | 6, 14 | All refused (private, loopback, metadata, rebinding, redirects, huge) | `test_fetcher_ssrf_and_limits_table` (shared with E-18) | passing (Phase 6) |
 | E-69 | **Groq daily token budget crossed mid-run** (D-033) | 5, 7 | Gateway moves down the chain or queues; scores marked pending; no 429 storms | `test_gateway_token_budget_pacing`, `test_the_daily_allowance_moves_work_to_the_next_model` | passing |

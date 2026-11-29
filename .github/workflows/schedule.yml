@@ -43,6 +43,11 @@ jobs:
       VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
       VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
       VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+      DATABASE_POOLED: ${{ vars.DATABASE_POOLED }}
+      STORAGE_BACKEND: ${{ vars.STORAGE_BACKEND }}
+      STORAGE_BUCKET: ${{ vars.STORAGE_BUCKET }}
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       # Optional: calendar sync and error reports. Empty values leave them off.
       PUBLIC_URL: ${{ vars.PUBLIC_URL }}
       APP_ENCRYPTION_KEY: ${{ secrets.APP_ENCRYPTION_KEY }}

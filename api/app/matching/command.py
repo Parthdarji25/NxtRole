@@ -13,7 +13,7 @@ from app.ai.usage import UsageLog
 from app.config import Settings
 from app.core.redis import create_redis
 from app.db.session import create_engine, create_session_factory
-from app.matching.embed import Embedder, LocalEmbedder
+from app.matching.embed import Embedder, embedder_for
 from app.matching.score import Scored, score_jobs
 
 
@@ -34,13 +34,15 @@ async def score_now(
     if settings.groq_api_key is None and transport is None:
         say("AI scoring needs a Groq key in api/.env.")
         return 1
-    engine = create_engine(settings.database_url.get_secret_value())
+    engine = create_engine(
+        settings.database_url.get_secret_value(), pooled=settings.database_pooled
+    )
     sessions = create_session_factory(engine)
     redis = create_redis(settings.redis_url.get_secret_value())
     own = None
     if transport is None:
         transport = own = create_transport(settings)
-    embedder = embedder or LocalEmbedder(settings.embedding_cache_dir)
+    embedder = embedder or embedder_for(settings)
     try:
         async with sessions() as db:
             people: list[uuid.UUID] = list(

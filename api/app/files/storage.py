@@ -10,6 +10,9 @@ import uuid
 from pathlib import Path
 from typing import Protocol
 
+from app.config import Settings
+from app.files.supabase import SupabaseStorage
+
 
 def storage_path(user_id: uuid.UUID, file_id: uuid.UUID) -> str:
     # Only ids: nothing a person typed becomes part of a path.
@@ -27,6 +30,11 @@ class Storage(Protocol):
 
     async def delete_folder(self, folder: str) -> None:
         """Removes everything under one owner's folder."""
+        ...
+
+    async def upload_address(self, path: str) -> str | None:
+        """A one-time address on the store itself for a new file, or None when files are
+        sent through the API."""
         ...
 
 
@@ -66,7 +74,21 @@ class LocalStorage:
     async def delete(self, path: str) -> None:
         await asyncio.to_thread(self._full(path).unlink, missing_ok=True)
 
+    async def upload_address(self, path: str) -> str | None:
+        return None
+
     async def delete_folder(self, folder: str) -> None:
         full = self._full(folder)
         if full.is_dir():
             await asyncio.to_thread(shutil.rmtree, full)
+
+
+def storage_for(settings: Settings) -> Storage:
+    if settings.storage_backend == "supabase":
+        assert settings.supabase_url and settings.supabase_secret_key  # noqa: S101  (checked)
+        return SupabaseStorage(
+            settings.supabase_url,
+            settings.supabase_secret_key.get_secret_value(),
+            settings.storage_bucket,
+        )
+    return LocalStorage(settings.storage_dir)

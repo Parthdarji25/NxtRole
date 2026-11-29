@@ -103,6 +103,9 @@ async def check(
     if record.status != "pending" or data is None:
         raise AppError("file_not_ready", "Upload the file first.", status_code=409)
     try:
+        # Checked here as well: a file sent straight to the store passed no size check.
+        if len(data) > text.MAX_BYTES:
+            raise text.refused("file_too_large", "That file is over 5 MB.", 413)
         extracted = await text.read_resume(data, record.content_type)
     except AppError as error:
         await storage.delete(record.storage_path)

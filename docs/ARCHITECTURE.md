@@ -517,6 +517,16 @@ flowchart LR
 | Secrets | Never committed; `check-config` lists what is missing | Same |
 | Domain | `localhost` | `*.vercel.app` over HTTPS |
 
+### 11a. Production as prepared in Phase 15 (D-069; not yet on a real host)
+
+- **Web and API:** two Vercel projects (`web/`, `api/`), region Mumbai. The API entry is `app.asgi:app`. The web forwards `/api/*` and `/mcp` to it.
+- **Database:** Supabase; the API and the scheduled runs use the transaction pooler (no prepared statements), migrations and backups the session pooler.
+- **Files:** private Supabase bucket; the browser uploads straight to it with a one-time address.
+- **Search by meaning:** off on the API host (the model does not fit); the scheduled runs use it.
+- **Background work:** done in the API process after the answer, as locally. If the host stops it, the scheduled runs finish it: waiting and cut-off
+  agent runs, job fetching, calendar sync. There is no `burst.yml` and no GitHub dispatch token (section 9 describes the earlier plan).
+- **Workflows:** `schedule.yml`, `deploy-migrations.yml` (by hand), `backup.yml` (nightly, encrypted), `healthcheck.yml` (site, schedule, last backup).
+
 ## 12. Cross-cutting design
 
 ### 12.1 Errors, validation and idempotency

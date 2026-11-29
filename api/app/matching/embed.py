@@ -13,6 +13,8 @@ from typing import Any, Protocol
 
 import structlog
 
+from app.config import Settings
+
 MODEL = "BAAI/bge-small-en-v1.5"
 DIMENSIONS = 384
 # The model's makers suggest these words before a search query, never before a passage.
@@ -108,3 +110,21 @@ class LocalEmbedder:
 
 def _vectors(model: TextModel, texts: list[str]) -> list[list[float]]:
     return [[float(x) for x in vector] for vector in model.embed(texts, batch_size=BATCH)]
+
+
+class OffEmbedder:
+    """For a host without the model: every caller then goes by words only."""
+
+    name = MODEL
+
+    async def passages(self, texts: Sequence[str]) -> list[list[float]]:
+        raise EmbeddingUnavailable("Search by meaning is switched off here.")
+
+    async def query(self, text: str) -> list[float]:
+        raise EmbeddingUnavailable("Search by meaning is switched off here.")
+
+
+def embedder_for(settings: Settings) -> Embedder:
+    if not settings.search_by_meaning:
+        return OffEmbedder()
+    return LocalEmbedder(settings.embedding_cache_dir)

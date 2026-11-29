@@ -31,7 +31,7 @@ from app.core.redis import create_redis
 from app.db.session import create_engine, create_session_factory
 from app.documents.router import router as documents_router
 from app.files.router import router as files_router
-from app.files.storage import LocalStorage
+from app.files.storage import storage_for
 from app.files.text import MAX_BYTES
 from app.followups.router import router as follow_ups_router
 from app.health.router import router as health_router
@@ -40,7 +40,7 @@ from app.integrations.calendar.router import router as calendar_router
 from app.integrations.gmail.router import UPLOADS as GMAIL_UPLOADS
 from app.integrations.gmail.router import router as gmail_router
 from app.jobs.router import router as jobs_router
-from app.matching.embed import Embedder, LocalEmbedder
+from app.matching.embed import Embedder, embedder_for
 from app.matching.router import router as matching_router
 from app.network.router import UPLOADS as CONTACT_UPLOADS
 from app.network.router import router as network_router
@@ -101,13 +101,15 @@ def create_app(
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # Nothing connects here, so the API still starts when the database is not ready yet;
         # /api/health/ready reports the problem instead of the program crashing.
-        engine = create_engine(settings.database_url.get_secret_value())
+        engine = create_engine(
+            settings.database_url.get_secret_value(), pooled=settings.database_pooled
+        )
         redis = create_redis(settings.redis_url.get_secret_value())
         app.state.settings = settings
         app.state.engine = engine
         app.state.sessions = create_session_factory(engine)
         app.state.redis = redis
-        app.state.storage = LocalStorage(settings.storage_dir)
+        app.state.storage = storage_for(settings)
         transport = ai_transport or create_transport(settings)
         app.state.ai_transport = transport
         boards = SourceClient() if source_client is None else None
@@ -116,7 +118,7 @@ def create_app(
         own_google = httpx.AsyncClient() if google is None else None
         app.state.google = google or own_google
         # Loads its model only when first needed.
-        app.state.embedder = embedder or LocalEmbedder(settings.embedding_cache_dir)
+        app.state.embedder = embedder or embedder_for(settings)
         # Built here, because an MCP server can only be started once.
         mcp = connections.build(app.state)
         mcp_route.endpoint = connections.Guard(app.state, connections.http_app(mcp))

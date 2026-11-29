@@ -61,7 +61,7 @@ One shape for every error (NFR-SEC-01):
 
 ## 4. Security rules that apply to every endpoint
 
-1. **No endpoint lacks an auth rule.** Each row in the catalogue names one: public, user, refresh, webhook or mcp. The only public endpoints are the health routes (`/health`, `/api/health`, `/api/health/ready`), `POST /api/auth/login` and `POST /api/auth/recover`.
+1. **No endpoint lacks an auth rule.** Each row in the catalogue names one: public, user, refresh, webhook or mcp. The only public endpoints are the health routes (`/health`, `/api/health`, `/api/health/ready`, `/api/health/schedule`), `POST /api/auth/login` and `POST /api/auth/recover`.
 2. **User scope.** `user_id` is taken from the token, never from the request. The repository filters by it, and PostgreSQL row-level security enforces it again (D-039). Asking for another user's record returns `not_found`.
 3. **Input.** Server-side validation of every field (length, range, allowed values). Strings are trimmed; HTML is never accepted or returned as HTML.
 4. **Outgoing fetches** (`/api/jobs/from-link`, the company finder, research) follow the SSRF rules in `docs/SECURITY.md` section 6.
@@ -145,7 +145,8 @@ Used by the scheduler, the hosting platform and the owner.
 |---|---|---|---|---|---|---|---|
 | HEALTH-1 | `GET /health` and `GET /api/health` | public | none | `{status: "ok"}`; touches no service | - | none | Phase 2 (built) |
 | HEALTH-3 | `GET /api/health/ready` | public | none | `{database: "ok", redis: "ok"}` | `not_ready` 503 with `checks` naming the failed part | none | Phase 2 (built) |
-| HEALTH-2 | `GET /api/health/details` | user | none | Database, cache, last run times by kind, last backup age, queue size, estimated Actions minutes | `unauthorized` | run_logs, background_jobs | Phase 8 |
+| HEALTH-2 | `GET /api/health/details` | user | none | Not built: the Agent log and Settings show runs and AI use | - | - | not built |
+| HEALTH-4 | `GET /api/health/schedule` | public | none | `{status: "ok" or "never", last_run}`: a status and a time only | `schedule_late` 503 when no scheduled run finished for 11 hours; `not_ready` 503 | agent_runs (through `last_scheduled_run()`) | Phase 15 (built) |
 
 ### Auth (Phase 4)
 
@@ -182,7 +183,9 @@ Everything under Settings > Accounts, Notifications and Privacy.
 
 ### Files (Phase 5, built)
 
-A file is uploaded in three steps (D-029): ask for an address, send the bytes to it, then have it checked. In local development the address is on the API itself and carries a **pass**: a signed token for that one file, valid 10 minutes, usable once. It is the one address besides sign-in that needs no access token. Production storage arrives in Phase 15.
+A file is uploaded in three steps (D-029): ask for an address, send the bytes to it, then have it checked. In local development the address is on the API itself and carries a **pass**: a signed token for that one file, valid 10 minutes, usable once. It is the one address besides sign-in that needs no access token.
+
+In production (`STORAGE_BACKEND=supabase`) `upload_url` is a one-time address in the private Supabase bucket: the browser sends the file there directly (FILES-5 is not used), and `complete` checks it, including the 5 MB limit. The account export is sent as a stream, because the host limits an answer sent in one piece to 4.5 MB.
 
 | ID | Method and path | Auth | Request | Response | Errors | Tables | Phase |
 |---|---|---|---|---|---|---|---|

@@ -746,3 +746,29 @@ when it fails.
 - **Key concept:** A **rate limit** caps how often something may happen. `429 Too Many Requests` with `Retry-After` tells a well-behaved
   caller when to come back.
 - **Interview question:** *Per user or per address?* Per user once signed in; per address before that, knowing many people can share one.
+
+## Entry 80 · Phase 15 · Environments and settings
+- **Built:** A production settings template and a check that names unsafe settings.
+- **Key concept:** An **environment** is one place the app runs (your laptop, production) with its own settings and data. The code is the same;
+  only the settings differ.
+- **Interview question:** *Why must preview deployments not use production variables?* A half-finished change could damage real data.
+
+## Entry 81 · Phase 15 · Serverless limits
+- **Built:** Direct uploads, a streamed export, search without the model on the host.
+- **Key concept:** **Serverless** hosting runs your code only while a request is being answered, with limits on size and time. Large things go
+  around it (straight to storage) or leave in pieces (streaming).
+- **Interview question:** *What is a connection pooler for?* Many short-lived processes share a few real database connections.
+
+## Entry 82 · Phase 15 · Backups and restores
+- **Built:** A nightly encrypted backup, a restore script and a practice drill that compares row counts.
+- **Key concept:** A **backup** counts only once a **restore** has worked. Public-key encryption lets a robot lock the file while only you can
+  open it. And a practice script must be unable to reach real data: this one once upgraded the development database, and a test now stops that.
+- **Interview question:** *What do RPO and RTO mean?* How much recent data you can afford to lose, and how long restoring may take. Here: up to
+  a day lost; about an hour to restore by hand (not yet timed on a host).
+
+## Entry 83 · Phase 15 · Rollback and monitoring
+- **Built:** A runbook and a health check that emails on failure.
+- **Key concept:** **Expand then contract**: database changes only add things first, so the previous code still works and **rollback** means
+  redeploying the old build.
+- **Interview question:** *Why check "did the scheduled job run" and not only "is the site up"?* A job that silently stops produces no error.
+

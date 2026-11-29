@@ -1,10 +1,12 @@
 """Export and delete (ACCT-7, ACCT-9)."""
 
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from typing import Literal
 
 import structlog
 from fastapi import APIRouter, Request, Response
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 
@@ -20,6 +22,7 @@ from app.privacy import export
 from app.users import service as accounts
 
 EXPORTS_AN_HOUR = 5
+CHUNK_BYTES = 256 * 1024
 
 router = APIRouter(prefix="/api/account", tags=["privacy"])
 log = structlog.get_logger("nxtrole.privacy")
@@ -33,16 +36,22 @@ class DeleteAccount(BaseModel):
     confirm: Literal["DELETE"]
 
 
-@router.post("/export", response_class=Response)
-async def export_data(request: Request, current: CurrentUser) -> Response:
+def in_chunks(data: bytes) -> Iterator[bytes]:
+    for start in range(0, len(data), CHUNK_BYTES):
+        yield data[start : start + CHUNK_BYTES]
+
+
+@router.post("/export", response_class=StreamingResponse)
+async def export_data(request: Request, current: CurrentUser) -> StreamingResponse:
     await enforce_rate_limit(
         request.app.state.redis, f"export:{current.user.id}", EXPORTS_AN_HOUR, 3600
     )
     data = await export.build(current.db, request.app.state.storage, current.user.id)
     name = f"nxtrole-export-{datetime.now(UTC):%Y-%m-%d}.zip"
     log.info("data_exported", bytes=len(data))
-    return Response(
-        data,
+    # Streamed: the production host limits an answer sent in one piece to 4.5 MB.
+    return StreamingResponse(
+        in_chunks(data),
         media_type="application/zip",
         headers={"Content-Disposition": f'attachment; filename="{name}"'},
     )

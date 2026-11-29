@@ -32,6 +32,10 @@ dependencies = [
     "uvicorn[standard]>=0.54.0",
 ]
 
+# The application Vercel's Python runtime serves (docs/DEPLOYMENT.md).
+[tool.vercel]
+entrypoint = "app.asgi:app"
+
 [tool.uv]
 # This is an application, not a library to be installed.
 package = false

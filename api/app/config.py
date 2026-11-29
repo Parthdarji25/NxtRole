@@ -4,20 +4,24 @@ Error messages name the variable that is wrong but never repeat its value, becau
 may be a password.
 """
 
+import os
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
 from cryptography.fernet import Fernet
-from pydantic import Field, SecretStr, ValidationError, field_validator
+from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
+API_DIR = Path(__file__).resolve().parent.parent
+# Another settings file can be named for one terminal, such as .env.production:
+# set NXTROLE_ENV_FILE. A relative name is looked for in the api folder.
+ENV_FILE = API_DIR / os.environ.get("NXTROLE_ENV_FILE", ".env")
 EXAMPLE_FILE = "api/.env.example"
 # Ignored by git (see .gitignore: var/).
-DEFAULT_STORAGE_DIR = ENV_FILE.parent / "var" / "uploads"
-DEFAULT_EMBEDDING_CACHE_DIR = ENV_FILE.parent / "var" / "models"
+DEFAULT_STORAGE_DIR = API_DIR / "var" / "uploads"
+DEFAULT_EMBEDDING_CACHE_DIR = API_DIR / "var" / "models"
 
 DATABASE_PREFIX = "postgresql+psycopg://"
 REDIS_PREFIXES = ("redis://", "rediss://")
@@ -74,8 +78,18 @@ class Settings(BaseSettings):
 
     # Where uploaded files are kept on this computer. Production uses private storage.
     storage_dir: Path = DEFAULT_STORAGE_DIR
+    # "supabase" keeps uploads in a private bucket (production).
+    storage_backend: Literal["local", "supabase"] = "local"
+    storage_bucket: str = "nxtrole-files"
+    supabase_url: str | None = None
+    supabase_secret_key: SecretStr | None = None
     # Where the local search model is kept after its one download.
     embedding_cache_dir: Path = DEFAULT_EMBEDDING_CACHE_DIR
+    # Off on a host too small for the model: search then goes by words only.
+    search_by_meaning: bool = True
+    # True when the database is reached through a pooler that gives each transaction any
+    # connection (port 6543 at Supabase): prepared statements must then be off.
+    database_pooled: bool = False
     # Changes one person may make in a minute, over all screens together.
     writes_per_minute: int = Field(default=120, ge=10, le=10_000)
     # The most jobs scored by AI in one run (D-033).
@@ -126,6 +140,21 @@ class Settings(BaseSettings):
         if value is not None and len(value.get_secret_value()) < MIN_SECRET_LENGTH:
             raise ValueError(f"must be at least {MIN_SECRET_LENGTH} characters long")
         return value
+
+    @field_validator("supabase_url")
+    @classmethod
+    def check_supabase_url(cls, value: str | None) -> str | None:
+        if value is not None and not value.startswith("https://"):
+            raise ValueError("must start with https://")
+        return value.rstrip("/") if value else None
+
+    @model_validator(mode="after")
+    def check_storage(self) -> "Settings":
+        if self.storage_backend == "supabase" and not (
+            self.supabase_url and self.supabase_secret_key
+        ):
+            raise ValueError("STORAGE_BACKEND=supabase needs SUPABASE_URL and SUPABASE_SECRET_KEY")
+        return self
 
     @field_validator("public_url", "langfuse_host")
     @classmethod

@@ -15,7 +15,7 @@ from app.core.redis import create_redis
 from app.db.session import create_engine, create_session_factory
 from app.jobs.fetch import BoardResult, Report, run_fetch
 from app.jobs.ingest import Counts
-from app.matching.embed import Embedder, LocalEmbedder
+from app.matching.embed import Embedder, embedder_for
 from app.sources.base import JsonGetter
 from app.sources.http import SourceClient
 from app.trust.judge import Judged, judge_descriptions
@@ -89,13 +89,15 @@ async def fetch_jobs(
     say: Callable[[str], None] = print,
 ) -> int:
     """Returns 1 when every board failed, so a scheduled run can notice."""
-    engine = create_engine(settings.database_url.get_secret_value())
+    engine = create_engine(
+        settings.database_url.get_secret_value(), pooled=settings.database_pooled
+    )
     own = None
     if client is None:
         client = own = SourceClient()
     sessions = create_session_factory(engine)
     try:
-        embedder = embedder or LocalEmbedder(settings.embedding_cache_dir)
+        embedder = embedder or embedder_for(settings)
         report = await run_fetch(sessions, client, kind=source, embedder=embedder)
         for line in describe(report):
             say(line)

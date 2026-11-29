@@ -134,7 +134,8 @@ async def saver(settings: Settings, user_id: uuid.UUID) -> AsyncIterator[AsyncPo
     connection: AsyncConnection[DictRow] = await AsyncConnection.connect(
         url.render_as_string(hide_password=False),
         autocommit=True,
-        prepare_threshold=0,
+        # None: no prepared statements behind a transaction pooler.
+        prepare_threshold=None if settings.database_pooled else 0,
         row_factory=dict_row,
         connect_timeout=5,
     )

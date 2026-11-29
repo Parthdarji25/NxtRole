@@ -2,7 +2,7 @@
 
 Built and checked on 30 Nov 2026: every test named here exists in the repository. A requirement may have more tests than are listed.
 
-**220 requirements:** 212 with tests, 6 planned for later by decision, 2 due in Phase 15.
+**220 requirements:** 214 with tests, 6 planned for later by decision, 0 without either.
 
 | FR | Requirement | Tests, or why there are none |
 |---|---|---|
@@ -219,9 +219,9 @@ Built and checked on 30 Nov 2026: every test named here exists in the repository
 | FR-211 | The top bar has search (Ctrl K), an "Ask NxtRole" shortcut and the agent log. Search… | `shell.test.tsx` opens search with Ctrl K, with the cursor in the box<br>`matching.test.tsx` says when nothing is found<br>`keyboard.spec.ts` sign in, read Today and move around with the keyboard only |
 | FR-212 | The landing page explains NxtRole in six steps with a tour (a 3D view where WebGL… | `Tour.test.tsx` plays on its own and can be paused<br>*The 3D view is not built (KI-084); the step cards are* |
 | FR-213 | Terms, Privacy notice and About pages are public, in the mock style, and linked from… | `accessibility.spec.ts` @E-51 ${route.name} passes accessibility checks<br>*The pages are tested for accessibility; their words need the founder's review (KI-085)* |
-| FR-214 | A 404 page and an offline page exist. Offline, the installed app shows the last loaded… | Phase 15: offline read-only screens (KI-056). The 404 and offline pages exist |
+| FR-214 | A 404 page and an offline page exist. Offline, the installed app shows the last loaded… | `resilience.spec.ts` going offline says so, and coming back recovers<br>`shell.spec.ts` @E-78 an unknown address shows the 404 page with a way back<br>*Last loaded screens are not shown offline, by decision (D-069, KI-056)* |
 | FR-215 | NxtRole can be installed as a web app on phone and desktop. | `today.spec.ts` Today, alerts, the agent log and the end of setup |
-| FR-216 | A backup of the database is made every day and can be restored. A restore into an… | Phase 15: daily backup and restore |
+| FR-216 | A backup of the database is made every day and can be restored. A restore into an… | `test_restore_drill.py` test_migrations_are_given_the_test_database_address<br>`test_production_api.py` test_health_says_whether_the_runs_still_happen<br>*The backup, the restore and the backup check are workflows and scripts: practised with `uv run python -m tests.restore_drill` (30 Nov 2026, passed); not yet run on a real host (KI-091)* |
 | FR-217 | Every list and screen has loading, empty, error and success states in the mock style,… | `states.test.tsx` covers each screen once |
 | FR-218 | Create actions can be retried safely: sending the same create request twice makes one… | `test_idempotency.py` test_idempotency_key_replays_response<br>`test_pipeline.py` test_a_double_click_moves_once |
 | FR-219 | All dates and times are shown in IST with the zone named when a time comes from… | `test_pipeline_words.py` test_a_new_york_time_is_shown_in_india_time_with_theirs_beside_it<br>`resilience.spec.ts` times stay in India time on a computer set elsewhere |

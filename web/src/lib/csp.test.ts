@@ -30,3 +30,18 @@ describe("content security policy", () => {
     expect(build(false, false)).not.toContain("upgrade-insecure-requests");
   });
 });
+
+describe("the file store", () => {
+  it("is allowed only when it is set up", () => {
+    const base = { nonce: "n", isDevelopment: false, isHttps: true };
+
+    expect(buildContentSecurityPolicy(base)).toContain("connect-src 'self';");
+    expect(
+      buildContentSecurityPolicy({
+        ...base,
+        reportOrigin: "https://errors.example",
+        uploadOrigin: "https://files.example",
+      }),
+    ).toContain("connect-src 'self' https://errors.example https://files.example;");
+  });
+});

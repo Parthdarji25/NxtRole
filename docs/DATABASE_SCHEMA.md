@@ -740,6 +740,14 @@ Each has row-level security on `user_id`. `background_jobs` rows with no user (s
 The fetch signs in as nobody. Three functions (the third added by migration `0006`) run with the owner's rights and return ids only: `watched_company_ids()` (which boards to read),
 `a_watching_user_id()` (who the AI call is counted for) and `job_adder_ids()` (whose hand-added jobs to check again, each then read signed in as that person).
 
+### Built in Phase 15 (migration `0016`)
+
+| Part | Detail |
+|---|---|
+| Public roles of the host | If the roles `anon` or `authenticated` exist (Supabase), all their rights on the schemas `public` and `langgraph` are removed, also for tables made later. The Data API is switched off as well |
+| `last_scheduled_run()` | Runs with the owner's rights; returns the time the latest scheduled run finished, nothing else. For `/api/health/schedule` |
+| Row-level security | On every table that holds data. The two version tables (`alembic_version`, `langgraph.checkpoint_migrations`) hold only version numbers |
+
 ## 7. Migrations (Alembic)
 
 | Rule | Detail |

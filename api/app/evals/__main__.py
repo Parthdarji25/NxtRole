@@ -20,7 +20,7 @@ from app.core.loop import new_event_loop
 from app.core.redis import create_redis
 from app.db.session import create_engine, create_session_factory
 from app.evals.scoring import describe, run_scoring_eval
-from app.matching.embed import Embedder, LocalEmbedder
+from app.matching.embed import Embedder, embedder_for
 
 
 async def scoring(
@@ -33,13 +33,15 @@ async def scoring(
     if settings.groq_api_key is None and transport is None:
         say("The scoring test needs a Groq key in api/.env.")
         return 1
-    engine = create_engine(settings.database_url.get_secret_value())
+    engine = create_engine(
+        settings.database_url.get_secret_value(), pooled=settings.database_pooled
+    )
     sessions = create_session_factory(engine)
     redis = create_redis(settings.redis_url.get_secret_value())
     own = None
     if transport is None:
         transport = own = create_transport(settings)
-    embedder = embedder or LocalEmbedder(settings.embedding_cache_dir)
+    embedder = embedder or embedder_for(settings)
     failed = False
     try:
         async with sessions() as db:

@@ -196,6 +196,9 @@ Every setting comes from an environment variable. The real files are never commi
 | `api/.env` | API, migrations, tests | `api/.env.example` |
 | `web/.env.local` | Web app | `web/.env.example` |
 
+**Putting it online** is described step by step in [docs/runbook/](docs/runbook/README.md). Production settings go in
+`api/.env.production` (copy `api/.env.production.example`); nothing there has been tried on a real host yet.
+
 ## 6. Troubleshooting
 
 | Problem | What to do |

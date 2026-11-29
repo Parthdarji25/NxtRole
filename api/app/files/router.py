@@ -81,9 +81,11 @@ async def start_upload(body: NewUpload, request: Request, current: CurrentUser) 
     )
     secret = request.app.state.settings.require_jwt_secret()
     token, expires = upload_token.create(current.user.id, record.id, secret)
+    # A cloud store takes the file itself; either way it is checked when the upload is done.
+    direct = await storage_of(request).upload_address(record.storage_path)
     return Upload(
         file_id=record.id,
-        upload_url=f"/api/files/{record.id}/content?token={token}",
+        upload_url=direct or f"/api/files/{record.id}/content?token={token}",
         expires_at=expires.isoformat(),
     )
 

@@ -16,9 +16,12 @@ from sqlalchemy.exc import OperationalError, ProgrammingError
 from app.ai.check import check_ai
 from app.auth import admin
 from app.config import ENV_FILE, SETUP_HINT, ConfigError, Settings, load_settings
+from app.core.errors import AppError
 from app.core.loop import new_event_loop
 from app.core.redis import create_redis
 from app.db.session import create_engine
+from app.files.storage import storage_for
+from app.files.supabase import SupabaseStorage
 from app.health.service import CHECK_TIMEOUT_SECONDS, ping_redis
 from app.jobs.command import fetch_jobs
 from app.jobs.fetch import ADAPTERS
@@ -41,7 +44,9 @@ def describe_url(url: str) -> str:
 
 
 async def check_database(settings: Settings) -> str:
-    engine = create_engine(settings.database_url.get_secret_value())
+    engine = create_engine(
+        settings.database_url.get_secret_value(), pooled=settings.database_pooled
+    )
     try:
         async with engine.connect() as connection:
             version = await connection.scalar(text("SHOW server_version"))
@@ -57,7 +62,9 @@ async def check_database(settings: Settings) -> str:
 
 async def check_database_user(settings: Settings) -> str:
     """The API's own user must not be able to skip row-level security (D-039)."""
-    engine = create_engine(settings.database_url.get_secret_value())
+    engine = create_engine(
+        settings.database_url.get_secret_value(), pooled=settings.database_pooled
+    )
     try:
         async with engine.connect() as connection:
             unlimited = await connection.scalar(
@@ -79,7 +86,61 @@ async def check_redis(settings: Settings) -> str:
     return "reachable"
 
 
+def production_problems(settings: Settings) -> list[str]:
+    """What must be true on a public host (docs/DEPLOYMENT.md). Values are never shown."""
+    database = make_url(settings.database_url.get_secret_value())
+    here = ("localhost", "127.0.0.1")
+    groq_unconfirmed = settings.groq_api_key is not None and not settings.groq_zdr_confirmed_on
+    rules = (
+        (database.host in here, "DATABASE_URL points to this computer."),
+        (
+            database.query.get("sslmode") not in ("require", "verify-ca", "verify-full"),
+            "DATABASE_URL must end with ?sslmode=require, so that the connection is encrypted.",
+        ),
+        (
+            database.port == 6543 and not settings.database_pooled,
+            "DATABASE_URL uses the transaction pooler: set DATABASE_POOLED=true.",
+        ),
+        (
+            not settings.redis_url.get_secret_value().startswith("rediss://"),
+            "REDIS_URL must start with rediss:// (encrypted).",
+        ),
+        (
+            not settings.public_url.startswith("https://"),
+            "PUBLIC_URL must be the https address of NxtRole.",
+        ),
+        (settings.jwt_secret is None, "JWT_SECRET is missing."),
+        (settings.app_encryption_key is None, "APP_ENCRYPTION_KEY is missing."),
+        (
+            settings.storage_backend != "supabase",
+            "STORAGE_BACKEND must be supabase: a host's own disk is not kept.",
+        ),
+        (
+            settings.trusted_proxy_count < 1,
+            "TRUSTED_PROXY_COUNT must count the host's forwarding servers (measure it).",
+        ),
+        (groq_unconfirmed, "GROQ_ZDR_CONFIRMED_ON is missing: AI would stay off."),
+        (
+            not (settings.vapid_public_key and settings.vapid_private_key),
+            "The VAPID_ keys are missing: phone alerts would be off.",
+        ),
+        (settings.log_level == "DEBUG", "LOG_LEVEL must not be DEBUG."),
+    )
+    return [message for wrong, message in rules if wrong]
+
+
 async def check_storage(settings: Settings) -> str:
+    if settings.storage_backend == "supabase":
+        store = storage_for(settings)
+        assert isinstance(store, SupabaseStorage)  # noqa: S101  (chosen above)
+        try:
+            await store.list("nxtrole-check")
+        except AppError as error:
+            raise RuntimeError(
+                f"the bucket {settings.storage_bucket} did not answer: check SUPABASE_URL, "
+                "SUPABASE_SECRET_KEY and that the bucket exists"
+            ) from error
+        return f"the private bucket {settings.storage_bucket} answers"
     folder = settings.storage_dir
 
     def write() -> None:
@@ -161,7 +222,7 @@ async def check_config(env_file: Path | None = ENV_FILE) -> int:
 
     database_url = settings.database_url.get_secret_value()
     redis_url = settings.redis_url.get_secret_value()
-    print("Settings")
+    print(f"Settings (from {env_file.name if env_file else 'the environment'})")
     print(f"  APP_ENV       = {settings.app_env}")
     print(f"  LOG_LEVEL     = {settings.log_level}")
     print(f"  DATABASE_URL  = set (hidden), points to {describe_url(database_url)}")
@@ -183,6 +244,14 @@ async def check_config(env_file: Path | None = ENV_FILE) -> int:
     for feature, state in features(settings):
         print(f"  {feature}: {state}")
 
+    problems = production_problems(settings) if settings.app_env == "production" else []
+    if settings.app_env == "production":
+        print("Production")
+        for problem in problems:
+            print(f"  [FAIL] {problem}")
+        if not problems:
+            print("  [ OK ] the settings suit a public host")
+
     print("Connections")
     results = [
         await run_check("database", check_database, settings),
@@ -196,7 +265,7 @@ async def check_config(env_file: Path | None = ENV_FILE) -> int:
     if settings.jwt_secret is None or settings.migration_database_url is None:
         print(f"  [FAIL] sign-in settings are missing. {SETUP_HINT}")
         results.append(False)
-    if all(results):
+    if all(results) and not problems:
         print("All checks passed.")
         return 0
     print("Some checks failed.")

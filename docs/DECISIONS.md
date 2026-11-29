@@ -997,6 +997,31 @@ Verification sources for these records are listed in `docs/TECH_STACK.md`.
 
 ---
 
+## D-069 · Phase 15 build choices: production on free tiers (uses D-029, D-030, D-041; amends D-026, D-038)
+- **Date:** 2026-11-30 · **Status:** Accepted under the founder's instruction to work without waiting for approval
+- **Decision:**
+  1. **Prepared, not deployed.** No account, deployment or release is made for the founder. Code, workflows, scripts and the runbook are ready;
+     what only a real host can show is listed in the known issues.
+  2. **Two Vercel projects** (`web/`, `api/`) in Mumbai, as the hosting documentation read on 30 Nov 2026 allows.
+  3. **Database** through Supabase's transaction pooler (`DATABASE_POOLED=true`: no prepared statements); migrations and backups through the
+     session pooler. The host's public roles get no rights (migration `0016`).
+  4. **Uploads** go straight to a private bucket with a one-time address (D-029). The data export is streamed (the host's 4.5 MB answer limit).
+  5. **Search by meaning is off on the API host** (`SEARCH_BY_MEANING=false`): screens search by words there; the scheduled runs, on GitHub,
+     still use the model for scoring and duplicates.
+  6. **No burst workflow and no GitHub dispatch token** (planned in D-038): work stays in the API process after the answer, and the scheduled
+     runs finish whatever the host cut off. To be confirmed on the real host (KI-066).
+  7. **Backups cover the database only**, encrypted with `age` to a public key and kept 30 days as a private GitHub artifact. Uploaded files are
+     not copied; the export includes them. The health check fails when no backup succeeded for 36 hours.
+  8. **Monitoring** is a GitHub health check (site, schedule, backup) that emails on failure, plus Sentry and Langfuse if set up. The app's own
+     push alert still reports a failed run.
+  9. **Offline stays as built in Phase 13:** no personal screens are kept on the device, so the "last loaded screens read-only" part of FR-214 is
+     not built (amends FR-214).
+- **Why:** The fewest moving parts and secrets for one person on free tiers, and less personal data stored in more places.
+- **Alternatives:** A separate server for the API (not free); a burst workflow (another token, slower starts); file backups (a second store of
+  personal files); caching screens for offline use.
+
+---
+
 # Where earlier wording is superseded by Phase 1 decisions
 
 Phase 1 may only change `DECISIONS.md` and `ROADMAP.md`, so the PRD and the phase prompts carried the old wording below. **Applied on 27 Nov 2026 after the founder approved Phase 1** (PRD amended in place; phase prompts 02, 05, 07, 08, 09, 10, 11, 12 and 15 edited). The tables are kept as a record of what changed.

@@ -12,6 +12,7 @@ export function proxy(request: NextRequest) {
     isHttps:
       request.nextUrl.protocol === "https:" || request.headers.get("x-forwarded-proto") === "https",
     reportOrigin: reportOrigin(),
+    uploadOrigin: reportOrigin(process.env.NEXT_PUBLIC_STORAGE_ORIGIN ?? ""),
   });
 
   // Next.js reads the nonce from the request headers and puts it on its own scripts.

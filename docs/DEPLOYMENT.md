@@ -1,6 +1,6 @@
 # Deployment
 
-Status: **skeleton, Phase 1, 27 Nov 2026.** Phase 2 fills in the local part, Phase 15 the production part, Phase 16 the launch and maintenance routine.
+Status: **production prepared in Phase 15 (30 Nov 2026), not yet deployed.** The step-by-step guides are in the [runbook](runbook/README.md). Phase 16 adds the launch and maintenance routine.
 Rules (CLAUDE.md section 3 and D-020): secrets only in `.env` files or hosting secret stores **that you fill in yourself**; never paste a key in chat; never commit `.env`; this document lists **names and purposes only, never values**.
 
 ## 1. Local and production at a glance
@@ -11,8 +11,9 @@ Rules (CLAUDE.md section 3 and D-020): secrets only in `.env` files or hosting s
 | Database | PostgreSQL + pgvector in Docker | Supabase free project (Data API **off**) |
 | Files | Local folder behind the same signed-URL interface | Supabase Storage, private bucket |
 | Redis | Docker | Upstash free database |
-| Worker and schedules | `uv run python -m app.worker` | GitHub Actions workflows (`docs/ARCHITECTURE.md` section 9) |
-| AI | Groq free key in `.env` | Same key in Vercel and GitHub secrets |
+| Worker and schedules | `uv run python -m app.cli run morning` (or `radar`) | GitHub Actions workflows |
+| AI | Groq free key in `.env` | A key in Vercel and GitHub secrets |
+| Search by meaning | On | Off on the API host, on in the scheduled runs (D-069) |
 | Domain and HTTPS | `http://localhost` | Automatic HTTPS on `vercel.app` |
 
 ### Local setup (built in Phase 2)
@@ -41,71 +42,61 @@ The step-by-step guide is in [README.md](../README.md) sections 1 to 3. Summary:
 | 3 | **Groq** | The only AI provider (D-024) | Free | 5 (**needed now**) | `api/.env`: `GROQ_API_KEY`, `GROQ_ZDR_CONFIRMED_ON`; later Vercel and GitHub secrets | console.groq.com: API Keys, create one; Settings, Data Controls, switch on **Zero Data Retention** and write that day's date (YYYY-MM-DD); read your numbers on the Limits page. Then `uv run python -m app.cli check-ai` |
 | 4 | ~~Adzuna~~ | Not used (D-056) | - | none | no variable | Greenhouse, Lever and Ashby job boards need no key or account |
 | 5 | **Cerebras** | Optional backup (off, D-024) | Trial credit needs a card | not planned | `api/.env`: `CEREBRAS_API_KEY` (leave empty) | Only if you decide to enable it later |
-| 6 | **VAPID keys** (web push) | Phone alerts | Free (generated on your laptop) | 8 | `api/.env`: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`; `web/.env.local`: `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | A command generates the pair; the private key never leaves secrets |
+| 6 | **VAPID keys** (web push) | Phone alerts | Free (generated on your laptop) | 8 | `api/.env`: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (the web asks the API for the public key) | A command generates the pair; the private key never leaves secrets |
 | 7 | **App secrets** (generated on your laptop) | JWT signing; data encryption later | Free | 4 (done by `setup-local`) | `api/.env`: `JWT_SECRET`; `APP_ENCRYPTION_KEY` from Phase 12 | Long random values; different for local and production |
 | 8 | **Google Cloud project** with an OAuth client (testing mode) | Calendar connection (D-023, D-031) | Free | 12 | `api/.env`: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | Add yourself as the test user; scope `calendar.events.owned` only. Steps in section "Phase 12" |
 | 9 | **Google Apps Script** (in your own account) | Gmail script (D-019) | Free | 12 | The script holds the key id and secret that NxtRole shows you once | Created from Settings > Connections |
 | 10 | **Sentry** | Error reports | Free, optional | 12 | `api/.env`: `SENTRY_DSN`; `web/.env.local`: `NEXT_PUBLIC_SENTRY_DSN` | Off until set; scrubbing rules first |
 | 11 | **Langfuse** | AI call tracing | Free, optional | 12 | `api/.env`: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST` | Off until set; redacted data only |
-| 12 | **Supabase** | Production PostgreSQL + Storage | Free | 15 | Vercel and GitHub secrets: `DATABASE_URL` (app, pooled), `MIGRATION_DATABASE_URL` (migrations, direct), `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | Region near India; Data API **off**; private bucket; free project pauses when unused |
+| 12 | **Supabase** | Production PostgreSQL + Storage | Free | 15 | `api/.env.production`, Vercel, GitHub: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`; not Vercel: `MIGRATION_DATABASE_URL` | Mumbai region; Data API **off**; private bucket; a free project pauses after about a week unused |
 | 13 | **Upstash** | Production Redis | Free | 15 | `REDIS_URL` | 500K commands a month |
-| 14 | **Vercel** | Hosting for web and API | Free (non-commercial) | 15 | Project environment variables (same names as `.env`) | Region choice; check function limits live |
-| 15 | **GitHub token for burst runs** | API starts a worker run (`repository_dispatch`) | Free | 15 | Vercel: `GITHUB_DISPATCH_TOKEN` (fine-grained, this repository, Actions write only) | Expires; set a reminder |
-| 16 | **GitHub secrets** | Scheduled workflows | Free | 15 | Repository secrets with the same names as production `.env` | Never visible to fork builds |
+| 14 | **Vercel** | Hosting for web and API | Free (non-commercial) | 15 | Environment variables of the two projects | Region `bom1` |
+| 15 | **age** key pair (made on your laptop) | Locks the nightly backups | Free | 15 | GitHub variable `BACKUP_AGE_RECIPIENT`; the private key in your password manager | [runbook](runbook/backup-restore.md) |
+| 16 | **GitHub secrets and variables** | Scheduled runs, migrations, backups, health check | Free | 15 | The list in [runbook step 9](runbook/deploy.md) | Never visible to fork builds |
 
 ## 3. Environment variables
 
-Every setting comes from environment variables through **one module** (`api/app/config.py`); a missing variable stops start-up with a message naming it (`check-config` lists them all). `.env.example` files (root, `api/`, `web/`) list **names only**.
+Every setting comes from environment variables through **one module** (`api/app/config.py`); a missing variable stops start-up with a message naming it. The `*.example` files list **names only**. For production see `api/.env.production.example`.
 
 | Group | Variables (names only) |
 |---|---|
-| Core | `APP_ENV` (`local`, `production`), `APP_BASE_URL`, `ALLOWED_ORIGINS`, `LOG_LEVEL` |
-| Database | `DATABASE_URL` (the limited user `nxtrole_app`), `MIGRATION_DATABASE_URL` (the owner: migrations and account commands), `DB_POOL_SIZE` |
+| Core | `APP_ENV` (`local`, `production`), `LOG_LEVEL`, `PUBLIC_URL` (the web address you open) |
+| Database | `DATABASE_URL` (the limited user `nxtrole_app`), `MIGRATION_DATABASE_URL` (the owner: migrations, account commands, backups), `DATABASE_POOLED` |
 | Redis | `REDIS_URL` |
-| Auth | `JWT_SECRET` (32 characters or more), `LOGIN_RATE_PER_MINUTE` (default 5), `TRUSTED_PROXY_COUNT` (default 0), `APP_ENCRYPTION_KEY` (Phase 12) |
-| Storage | `STORAGE_DIR` (optional, default `api/var/uploads`). Phase 15 adds `STORAGE_BACKEND`, `STORAGE_BUCKET`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` |
-| AI | `GROQ_API_KEY`, `GROQ_ZDR_CONFIRMED_ON`; optional `AI_MAIN_MODEL`, `AI_SMALL_MODEL`, `AI_JUDGE_MODEL`, `AI_REQUESTS_PER_MINUTE`, `AI_REQUESTS_PER_DAY`, `AI_TOKENS_PER_MINUTE`, `AI_TOKENS_PER_DAY` |
-| Sources | none: the three job boards need no key |
+| Auth and limits | `JWT_SECRET`, `APP_ENCRYPTION_KEY`, `LOGIN_RATE_PER_MINUTE`, `WRITES_PER_MINUTE`, `TRUSTED_PROXY_COUNT` |
+| Storage | `STORAGE_BACKEND` (`local` or `supabase`), `STORAGE_BUCKET`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `STORAGE_DIR` (local only) |
+| AI and search | `GROQ_API_KEY`, `GROQ_ZDR_CONFIRMED_ON`; optional `AI_MAIN_MODEL`, `AI_SMALL_MODEL`, `AI_JUDGE_MODEL`, `AI_REQUESTS_PER_MINUTE`, `AI_REQUESTS_PER_DAY`, `AI_TOKENS_PER_MINUTE`, `AI_TOKENS_PER_DAY`, `SCORE_LIMIT`, `SEARCH_BY_MEANING`, `EMBEDDING_CACHE_DIR` |
+| Sources | none: the job boards need no key |
 | Push | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` |
 | Google | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` |
-| Address | `PUBLIC_URL` (the web address you open; default `http://localhost:3000`; used by the Gmail script and Google's return) |
-| Scheduling | `GITHUB_DISPATCH_TOKEN`, `GITHUB_REPOSITORY`, `SCHEDULE_QUIET_START`, `SCHEDULE_QUIET_END` |
 | Observability | `SENTRY_DSN`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST` |
-| Web (public, safe in a browser) | `NEXT_PUBLIC_API_BASE`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `NEXT_PUBLIC_SENTRY_DSN` |
+| Tests only | `TEST_DATABASE_URL`, `TEST_REDIS_URL` |
+| Web app | `API_URL`, `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_STORAGE_ORIGIN` (production) |
+| Which file | `NXTROLE_ENV_FILE` (for example `.env.production`) points the API's commands at another settings file |
 
-## 4. Deployment pipeline (to build in Phase 15)
+## 4. Releases and rollback
 
-1. Pull request: lint, types, tests, migrations check, audits, secret scan (`docs/TESTING.md` section 5).
-2. Merge to `main`: Vercel builds web and API; a migration job runs `alembic upgrade head` with `MIGRATION_DATABASE_URL` **before** the new code takes traffic (expand then contract, `docs/DATABASE_SCHEMA.md` section 7).
-3. Smoke test against the production address: sign-in, Today, one job, health details.
-4. Scheduled workflows start using the new code on their next run.
+1. Every push to `main`: lint, types, tests, migration check, audits and secret scan (`docs/TESTING.md` section 5).
+2. If there is a new migration, run **Database migrations (production)** by hand, *before* the new code is live (expand then contract, `docs/DATABASE_SCHEMA.md` section 7).
+3. Vercel builds `web` and `api` from `main`. Smoke test what changed.
+4. Scheduled runs use the new code from their next start.
 
-**Rollback:** redeploy the previous Vercel build; because migrations are expand-then-contract, the old code still works with the new schema. If a migration must be undone, restore from the latest backup (steps tested in Phase 15).
+Full steps: [deploy.md](runbook/deploy.md). **Rollback:** Vercel's previous deployment; no down-migrations on production ([rollback.md](runbook/rollback.md)).
 
-## 5. Operations (to complete in Phases 15 and 16)
+## 5. Operations
 
-| Topic | Plan |
+| Topic | How |
 |---|---|
-| Backups | Daily `backup.yml` dump to the private bucket, encrypted; monthly restore drill |
-| Health | `GET /api/health` for uptime; `GET /api/health/details` shows last runs, backup age, queue size, Actions minutes used |
-| Free-tier limits | Supabase 500 MB and 7-day pause; Upstash 500K commands a month; GitHub 2,000 minutes; Groq daily tokens; each has a counter in Settings or health |
-| Key rotation | See section 6 |
-| Runbook | One page per failure: morning run failed, source paused, AI limits used, database paused, push not arriving, Gmail script stopped, Calendar needs reconnect |
-| Monitoring | Sentry and Langfuse if keys exist; otherwise `run_logs` and the in-app agent log |
-| Privacy tools | "Export my data" and "Delete my account and data" built and tested in Phase 14 (E-35, E-36) |
+| Backups | `backup.yml`, 02:00 IST, encrypted, 30 days; database only. Restore: [backup-restore.md](runbook/backup-restore.md) |
+| Health | `GET /api/health/ready` and `/api/health/schedule`; `healthcheck.yml` asks every two hours in the day, also checks last night's backup, and GitHub emails on failure |
+| Free-tier limits | Supabase: 500 MB database, 1 GB files, pause after a week unused. Upstash: 500K commands a month. GitHub: 2,000 minutes. Groq: daily tokens (Settings, AI models) |
+| Incidents | [incidents.md](runbook/incidents.md) |
+| Monitoring | Sentry and Langfuse if keys exist; the Agent log in the app |
+| Your data | Settings, Accounts: export and delete |
 
-## 6. Rotating a secret (the order matters)
+## 6. Rotating a secret
 
-| Secret | Steps |
-|---|---|
-| Groq key | Create a new key in the Groq console; update `.env`, Vercel and GitHub secrets; delete the old key |
-| JWT secret | Set a new value everywhere; everyone is signed out (acceptable for one user) |
-| `APP_ENCRYPTION_KEY` | Needs a re-encryption script (decrypt with old, encrypt with new); do not change it without the script |
-| Gmail script key | Settings > Connections > "New key"; paste the new script in Apps Script; the old key stops working |
-| MCP token | Revoke and create a new one in Settings > Connections |
-| Database password | Change in Supabase; update `DATABASE_URL` and `MIGRATION_DATABASE_URL` everywhere |
-| GitHub dispatch token | Create a new fine-grained token; replace in Vercel; delete the old one |
-| Google OAuth client secret | Create a new secret in Google Cloud; update; reconnect Calendar |
+See [rotate-secrets.md](runbook/rotate-secrets.md): where each secret lives and what changing it does.
 
 ## 7. Launch checklist (Phase 16; mirrors ROADMAP H)
 
@@ -149,15 +140,19 @@ Every setting comes from environment variables through **one module** (`api/app/
 
 - In `api/`: `uv sync` (adds LangGraph), then `uv run alembic upgrade head` (adds migration `0011`, including the schema `langgraph`), then restart.
 - Nothing new to configure: no new keys. Agents use the same Groq key.
-- Production (Phase 15): agent runs happen in the API process after the answer is sent, and the checkpointer connects with the app's database login.
-  Check both on the chosen host and database pooler (KI-066).
+- Production: agent runs happen in the API process after the answer is sent, and the checkpointer connects with the app's database login.
+  Check both on the host (KI-066).
 
 ## Phase 11: after updating
 
 - In `api/`: `uv sync` (adds the MCP library and rapidfuzz), `uv run alembic upgrade head` (migration `0012`), restart the API and the web app.
 - Nothing new to configure.
-- Production (Phase 15): the web app forwards `/mcp` to the API; check that the host streams server-sent events and allows answers of up to a
+- Production: the web app forwards `/mcp` to the API; check that the host streams server-sent events and allows answers of up to a
   few minutes (KI-071).
+
+## Phase 15: after updating
+
+- In `api/`: `uv run alembic upgrade head` (migration `0016`), restart. Nothing new to configure locally.
 
 ## Phase 14: after updating
 

@@ -14,12 +14,17 @@ from sqlalchemy.ext.asyncio import (
 CONNECT_TIMEOUT_SECONDS = 10
 
 
-def create_engine(url: str) -> AsyncEngine:
+def create_engine(url: str, *, pooled: bool = False) -> AsyncEngine:
+    """`pooled`: reached through a transaction pooler, where a prepared statement may be
+    run on another connection than the one that prepared it."""
+    options: dict[str, object] = {"connect_timeout": CONNECT_TIMEOUT_SECONDS}
+    if pooled:
+        options["prepare_threshold"] = None
     return create_async_engine(
         url,
         # Check a pooled connection is alive before using it (free databases drop idle ones).
         pool_pre_ping=True,
-        connect_args={"connect_timeout": CONNECT_TIMEOUT_SECONDS},
+        connect_args=options,
     )
 
 

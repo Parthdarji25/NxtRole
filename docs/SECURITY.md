@@ -298,6 +298,19 @@ If a key or token may have leaked: revoke or rotate it first (MCP token revoke, 
 - A refresh returns the signed-in user's name and email along with the new token, to the same caller that already could ask for them.
 - The service worker stores only the public offline page and its stylesheet. No API answer and no personal screen is cached.
 
+### Phase 15: production settings as prepared (not yet on a real host)
+
+| Part | Control |
+|---|---|
+| Database | The API signs in as `nxtrole_app` through the transaction pooler with `sslmode=require`; the owner's address goes only to migrations and backups; the Data API is off and the host's public roles have no rights (migration `0016`) |
+| Files | A private bucket; the secret key stays on the server; a browser gets a one-time address for one new file; size and type are checked again after the upload; only ids make up a path |
+| Browser policy | `connect-src` allows the storage address only when `NEXT_PUBLIC_STORAGE_ORIGIN` is set |
+| Health | `/api/health/schedule` is public and returns a status and a time only |
+| Settings check | `check-config` in production names unsafe settings (local database, no encryption, plain Redis, no https, missing keys, `DEBUG` logs) without printing values |
+| Backups | Encrypted with a public key as they are written; the private key never goes to GitHub. The restore script refuses a database that has tables. Uploaded files are not backed up (KI-089) |
+| Pipelines | Production migrations run only by hand, after typing `migrate`, in a protected environment; actions pinned to commit hashes; the health check holds only read access to workflow runs |
+| Previews | Production variables are set for Vercel's Production environment only |
+
 ## 9. Final review, Phase 14 (30 Nov 2026)
 
 Attacks and results: `docs/security/pentest-2026-11-30.md`. No critical or high finding is open. This is a review by the author, not an

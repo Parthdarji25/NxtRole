@@ -1,0 +1,50 @@
+# Asks the live site whether it is well, every two hours in the day. Two failures two
+# minutes apart fail this run, and GitHub emails you. While backups are on, it also fails
+# when none has succeeded for a day and a half. It needs the repository variable PUBLIC_URL.
+# Actions are not used, so nothing needs pinning.
+name: Health check
+
+on:
+  schedule:
+    - cron: "15 2,4,6,8,10,12,14,16 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+
+jobs:
+  health:
+    name: Is NxtRole well?
+    if: vars.PUBLIC_URL != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      PUBLIC_URL: ${{ vars.PUBLIC_URL }}
+    steps:
+      - name: Database, Redis and the scheduled runs
+        run: |
+          well() {
+            for path in /api/health/ready /api/health/schedule; do
+              curl --fail --silent --show-error --max-time 30 "$PUBLIC_URL$path" || return 1
+              echo
+            done
+          }
+          well && exit 0
+          echo "Not well. Trying once more in two minutes."
+          sleep 120
+          well
+      - name: Last night's backup
+        if: ${{ !cancelled() && vars.NXTROLE_BACKUPS == 'on' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/backup.yml/runs?status=success&per_page=1"             --jq '.workflow_runs[0].created_at // ""')
+          if [ -z "$last" ]; then
+            echo "No backup has succeeded yet."
+            exit 1
+          fi
+          echo "Last successful backup: $last"
+          if [ $(($(date -u +%s) - $(date -u -d "$last" +%s))) -gt $((36 * 3600)) ]; then
+            echo "That is too long ago."
+            exit 1
+          fi
