@@ -772,3 +772,31 @@ when it fails.
   redeploying the old build.
 - **Interview question:** *Why check "did the scheduled job run" and not only "is the site up"?* A job that silently stops produces no error.
 
+## Entry 84 · Phase 16 · Launching and keeping it running
+- **Built:** The launch checklist, a daily log, the maintenance routine, the changelog and draft release notes.
+- **Key concept:** A **release** is a named, recorded version you can go back to. Launching is a decision with a checklist (**go / no-go**),
+  and software that is not looked after slowly breaks: dependencies, models and other people's APIs change.
+- **Interview question:** *What do you watch in the first week?* Whether scheduled jobs ran, errors, usage limits, failing sources, whether
+  alerts arrived, and speed.
+
+## Skills from this project you can talk about
+
+Say only what you understand and can explain; the entries above are your notes.
+
+| Skill | Where you met it |
+|---|---|
+| Next.js, React and TypeScript with accessible, responsive screens | Entries for Phases 3 onwards |
+| FastAPI, Pydantic and async SQLAlchemy | Phases 2 and 4 |
+| PostgreSQL: migrations, row-level security, pgvector | Phases 4 and 7 |
+| Authentication: hashed passwords, rotating tokens, rate limits | Phases 4 and 14 |
+| Using language models safely: typed output, redaction, evaluations, prompt injection | Phases 5, 7, 10 and 13 |
+| Agents that pause for human approval (LangGraph) | Phase 10 |
+| Tool use and the Model Context Protocol | Phase 11 |
+| Webhooks, OAuth and third-party APIs | Phase 12 |
+| Testing at several levels, including browser and accessibility tests | Phase 13 |
+| Security review and privacy features | Phase 14 |
+| Deployment, CI workflows, backups and runbooks | Phases 15 and 16 |
+
+A good short story for an interview: "AI never changes my data directly. It proposes, I approve, the change happens in one transaction
+with a history row, and I can undo it." Then show the code and a test.
+

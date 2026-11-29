@@ -3,13 +3,24 @@
 A personal AI job-search agent for India. It finds real jobs from official sources, checks them for scams, scores the fit against your real
 profile with quoted proof, and helps you apply and follow up, without ever acting behind your back.
 
-**Current state:** sign-in and the approve-and-undo engine (Phase 4). You can create your account, sign in on several devices and set your name. The screens have no job data yet.
-The plan is in [docs/ROADMAP.md](docs/ROADMAP.md) and the requirements in [docs/PRD.md](docs/PRD.md).
+**Current state (30 Nov 2026):** every planned feature is built and tested on a laptop. It is **not yet online**: the production accounts,
+real data and a real phone are still to be tried ([launch checklist](docs/launch/checklist.md)). No version is tagged yet.
+
+![The NxtRole home page](web/e2e/visual/pictures/landing-desktop-light-win32.png)
+
+| To | Read |
+|---|---|
+| Run it on your computer | Sections 1 to 3 below |
+| Put it online | [Runbook](docs/runbook/README.md) |
+| Launch it | [Launch checklist](docs/launch/checklist.md) |
+| Keep it healthy | [Maintenance](docs/MAINTENANCE.md) |
+| Know what is not finished | [Known issues](docs/KNOWN_ISSUES.md) |
+| See what changed | [Changelog](CHANGELOG.md) |
 
 | Folder | What is in it |
 |---|---|
 | `web/` | The screens: Next.js, TypeScript, Tailwind CSS |
-| `api/` | The API and (later) the background worker: Python, FastAPI |
+| `api/` | The API and the scheduled runs: Python, FastAPI |
 | `docker/`, `docker-compose.yml` | Local PostgreSQL (with pgvector) and Redis |
 | `scripts/` | One-time setup helpers |
 | `docs/` | Requirements, decisions, architecture, security, testing |
@@ -142,7 +153,7 @@ uv run python -m app.cli fetch-jobs --source greenhouse  # one kind of board
 ```
 
 It prints what is new, updated, reposted and closed for each company, and any board that failed. With a Groq key it also checks up to 50 new descriptions for vagueness.
-Nothing runs on a schedule yet (Phase 8).
+On your computer nothing runs by itself: see **Daily runs and alerts** below. Online, GitHub runs them on a schedule ([runbook](docs/runbook/deploy.md)).
 
 ### AI (Groq), needed to read a resume
 

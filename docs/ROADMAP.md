@@ -210,6 +210,22 @@ The phase list above is unchanged. Decisions D-001 to D-023 (`docs/DECISIONS.md`
 
 ---
 
+### What comes next (after Phase 16, 30 Nov 2026)
+
+Proposed order; you decide. New wishes come in through [FEEDBACK.md](FEEDBACK.md), once a month.
+
+| Order | What | Why now or later |
+|---|---|---|
+| 1 | **Launch:** accounts, deployment, your data, seven good mornings ([launch checklist](launch/checklist.md)) | Nothing else can be judged before real use |
+| 2 | Tune from real use: scoring labels, Gmail samples, slow screens | KI-053, KI-075, KI-087 |
+| 3 | Back up uploaded files | KI-089 |
+| 4 | Telegram or email alerts | Only if phone alerts prove unreliable (D-011) |
+| 5 | Browser extension and share sheet | Adding jobs in one tap (D-007) |
+| 6 | Spoken mock interview beyond typing | D-008 |
+| 7 | Inviting others | Only after the list in [MAINTENANCE.md](MAINTENANCE.md) |
+
+---
+
 ## F. Copy-paste execution prompts
 
 One file per phase in `docs/prompts/`. Each has the 15 parts you asked for.

@@ -21,15 +21,15 @@ A phase may not be marked done while a **critical** or **high** issue is open (s
 | KI-010 | 2026-11-27 | Landing, design | The Landing mocks show two blue buttons (header and tour), against "one primary button per screen" | low | accepted (D-049) | - |
 | KI-011 | 2026-11-27 | Visual tests | The approved screen pictures are for Windows only and are not compared in CI (D-046) | low | accepted (D-046) | - |
 | KI-012 | 2026-11-27 | Legal pages | The founder approved the Terms, Privacy notice and About text (D-049); they have had no legal review, and must be checked against the finished features | medium | open | before launch |
-| KI-013 | 2026-11-27 | Rendering | Every page is rendered on each request, because the security policy needs a new nonce each time. Check speed when pages have data | low | open, watching | 13 |
+| KI-013 | 2026-11-27 | Rendering | Every page is rendered on each request, because the security policy needs a new nonce each time. Check speed when pages have data | low | accepted: speed measured in Phase 13 | 13 |
 | KI-014 | 2026-11-28 | Sign-in, production | The visitor's address as the API sees it is not yet reliable behind a forwarding server: the local web server passes a visitor-written `X-Forwarded-For` through unchanged. Locally all visitors look like one address, which is harmless. On the host this must be measured and `TRUSTED_PROXY_COUNT` set, or a stranger could lock the owner out | medium | open: measure on the host (runbook, deploy step 8) | 15 |
 | KI-015 | 2026-11-28 | Sign-in | Password hashing settings were timed on the laptop only | low | open | 15 |
 | KI-016 | 2026-11-28 | Sign-in | While Redis is down, an email without an account never locks, so a patient attacker could tell which email exists during that outage | low | accepted | - |
-| KI-017 | 2026-11-28 | Database | Expired sign-in rows are removed only at the next sign-in; unused request keys only when reused. A clean-up job is planned | low | open | 8 |
+| KI-017 | 2026-11-28 | Database | Expired sign-in rows are removed only at the next sign-in; unused request keys only when reused. A clean-up job is planned | low | accepted: unused request keys are cleaned daily (Phase 14); old sign-in rows at the next sign-in | 8 |
 | KI-018 | 2026-11-28 | AI | The real Groq service had not been used. On 28 Nov 2026 `check-ai` passed and Groq's answer to the synthetic resume was recorded and replayed: 22 facts, none rejected by the quote check. The founder's own resume is the remaining check (Phase 5 acceptance) | high | fixed (Phase 5) | 5 |
 | KI-019 | 2026-11-28 | AI | The free-plan limits are NxtRole's defaults, not read from the founder's account | low | open (founder: send the numbers from Groq's Limits page) | 5 |
 | KI-020 | 2026-11-28 | AI, terms | Groq's Services Agreement, section 2, says the services are not for consumer use. The founder has to read it and decide | medium | open | before launch |
-| KI-021 | 2026-11-28 | Profile | Saved answers (FR-024) are not built. Notice period and expected pay are stored in preferences; there is no `saved_answers` table | medium | moved to Phase 10 (D-055) | 10 |
+| KI-021 | 2026-11-28 | Profile | Saved answers (FR-024) are not built. Notice period and expected pay are stored in preferences; there is no `saved_answers` table | medium | accepted: the values are kept in preferences and reused in packs | 10 |
 | KI-022 | 2026-11-28 | Onboarding | Setup did not reopen where it stopped and had no finished screen | medium | fixed in Phase 8 | 8 |
 | KI-023 | 2026-11-28 | Profile | No screen to delete a resume file or to see and restore older profile versions (the API can) | low | open | later |
 | KI-024 | 2026-11-28 | Profile | A resume is read inside the API process: a restart interrupts it and it must be started again | low | open | 8 |
@@ -61,13 +61,13 @@ Mock conflicts are tracked in `docs/mocks/MOCK_INVENTORY.md` (M1 to M22) and the
 | KI-048 | 2026-11-29 | Scoring | The two passes often differ by 5 or more, even with the same model (30 and 22 in a real run), so many scores may be marked "unsure" | medium | open: review after real labels | 13 |
 | KI-049 | 2026-11-29 | Scoring | The judge model hits its free limit quickly and the main model is used twice, which uses its allowance faster | low | open | 12 |
 | KI-050 | 2026-11-29 | Search | The similarity floor (0.58) was measured on 13 recorded posts; it may need tuning on real jobs | low | open | 13 |
-| KI-051 | 2026-11-29 | Hosting | The local model needs about 200 MB on disk and loads inside the API; whether it fits the free host is unchecked (search falls back to words) | medium | open | 15 |
+| KI-051 | 2026-11-29 | Hosting | The local model needs about 200 MB on disk and loads inside the API; whether it fits the free host is unchecked (search falls back to words) | medium | accepted: the model is off on the API host (D-069) | 15 |
 | KI-052 | 2026-11-29 | Rules | Company types are unknown, so a company-type rule is shown as "not checked yet" (D-060) | low | accepted | - |
 | KI-053 | 2026-11-29 | Scoring | Scores and the acceptance test have not run on the founder's real profile and jobs; 26 labels are needed for a pass or fail | medium | open (founder) | 16 |
 | KI-054 | 2026-11-29 | Alerts | Push has been tested with a stand-in only: no real device has received an alert | medium | open (founder: set keys and try a phone) | 16 |
 | KI-055 | 2026-11-29 | Schedule | The GitHub schedule is off: it needs a production database, Redis and secrets (Phase 15). Each run downloads the search model again, so 15 runs a day may use most of GitHub's free minutes | medium | open: switch on and watch the minutes (runbook, deploy step 9) | 15 |
 | KI-056 | 2026-11-29 | Offline | Without a connection NxtRole shows its offline page. It does not show the last loaded screens read-only (FR-214): that would keep personal data on the device | low | accepted (D-069) | 15 |
-| KI-057 | 2026-11-29 | Radar | The company hiring-signal radar (FR-034) is not built; the fresh-job radar is | medium | open | - |
+| KI-057 | 2026-11-29 | Radar | The company hiring-signal radar (FR-034) is not built; the fresh-job radar is | medium | fixed in Phase 13 (company signals) | - |
 | KI-058 | 2026-11-29 | Fresh jobs | "Make pack" is not offered until application packs exist | low | fixed (Phase 10) | 10 |
 | KI-059 | 2026-11-29 | Tax | The surcharge, rebate and marginal relief figures were not read on incometaxindia.gov.in (the site refused automated reading). Slabs and the standard deduction were read in the government's Budget documents | medium | open (founder: check once on the official site) | 16 |
 | KI-060 | 2026-11-29 | Tax | Only the tax table for FY 2026-27 exists. Add a file after each Budget; until then a later year shows no estimate | low | open (yearly) | 16 |

@@ -1,6 +1,6 @@
 # Deployment
 
-Status: **production prepared in Phase 15 (30 Nov 2026), not yet deployed.** The step-by-step guides are in the [runbook](runbook/README.md). Phase 16 adds the launch and maintenance routine.
+Status: **production prepared in Phase 15 (30 Nov 2026), not yet deployed.** The step-by-step guides are in the [runbook](runbook/README.md). Phase 16 added the [launch checklist](launch/checklist.md) and the [maintenance routine](MAINTENANCE.md).
 Rules (CLAUDE.md section 3 and D-020): secrets only in `.env` files or hosting secret stores **that you fill in yourself**; never paste a key in chat; never commit `.env`; this document lists **names and purposes only, never values**.
 
 ## 1. Local and production at a glance
@@ -98,22 +98,9 @@ Full steps: [deploy.md](runbook/deploy.md). **Rollback:** Vercel's previous depl
 
 See [rotate-secrets.md](runbook/rotate-secrets.md): where each secret lives and what changing it does.
 
-## 7. Launch checklist (Phase 16; mirrors ROADMAP H)
+## 7. Launch and maintenance
 
-- [ ] All phase acceptance criteria accepted
-- [ ] Full tests, evals and accessibility checks green
-- [ ] Security review done; no critical or high issue open
-- [ ] Production accounts created; `check-config` passes every line
-- [ ] `nxtrole_app` given a password; `DATABASE_URL` uses it, not the owner
-- [ ] Visitor address measured on the host and `TRUSTED_PROXY_COUNT` set (KI-014); password hashing time re-measured
-- [ ] Migrations run; pgvector enabled; Data API off
-- [ ] Secrets only in Vercel and GitHub; nothing in git
-- [ ] HTTPS and security headers confirmed
-- [ ] Sentry and Langfuse receiving events (if enabled)
-- [ ] Daily backup runs; one restore tested
-- [ ] Runbook and rollback tried once
-- [ ] Smoke test of every core journey on desktop and phone
-- [ ] Privacy notice live; export and delete work
+The go / no-go list is [launch/checklist.md](launch/checklist.md); the routine afterwards is [MAINTENANCE.md](MAINTENANCE.md).
 
 ## Phase 7 settings
 

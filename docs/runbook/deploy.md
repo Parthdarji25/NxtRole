@@ -103,6 +103,7 @@ Import the repository twice at vercel.com. Both use the region in their `vercel.
 3. **Smoke test** (a quick check that the main things work), on laptop and phone: sign in, Today, Jobs, a job's page, add to pipeline and Undo, make and approve a pack, Ask one question, turn on alerts (one should arrive with the next run), export your data (Settings, Accounts).
 4. A pack that stays "waiting" means the host stopped the work after answering. The next scheduled run finishes it (KI-066).
 5. In the browser's developer tools, a page's response headers include `Content-Security-Policy` and `Strict-Transport-Security`.
+6. Signing in should take about a second. The password check was tuned on the laptop only (KI-015): if it is slow, ask for it to be measured on the host.
 
 ## 9. Schedules, health check and backups (GitHub)
 
