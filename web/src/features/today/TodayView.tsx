@@ -13,10 +13,16 @@ import { ageWords } from "@/features/jobs/format";
 import { mediumDate, shortDateTime } from "@/lib/dates";
 
 import { MatchRow } from "./MatchRow";
-import type { AiNow, Today, TodayActions } from "./types";
+import type { AiNow, Need, NextInterview, Today, TodayActions } from "./types";
+import { isoDay, Week } from "./Week";
 
 const TOP = 5;
 const DAY = 86_400_000;
+const NEED_NAMES: Record<Need["kind"], string> = {
+  offer: "Offer",
+  follow_up: "Follow-up",
+  suggestion: "Suggestion",
+};
 
 const matchesWords = (count: number) => `${count} strong ${count === 1 ? "match" : "matches"}`;
 
@@ -75,35 +81,6 @@ function AiBanner({ ai }: { ai: AiNow }) {
   );
 }
 
-/** The week ahead. Interviews and deadlines are added from the Pipeline (a later update). */
-function Week({ now }: { now: Date }) {
-  const days = Array.from({ length: 7 }, (_, index) => new Date(now.getTime() + index * DAY));
-  const part = (date: Date, options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "Asia/Kolkata" }).format(date);
-  return (
-    <section aria-labelledby="week-title" className="flex flex-col gap-3">
-      <h2 id="week-title" className="heading text-[26px] md:text-[30px]">
-        This week
-      </h2>
-      <ol className="grid grid-cols-7 gap-1 md:gap-2">
-        {days.map((date, index) => (
-          <li
-            key={date.toISOString()}
-            className="flex flex-col items-center gap-0.5 rounded-lg border border-rule py-2"
-          >
-            <span className="text-[11px] text-ink-3">{part(date, { weekday: "short" })}</span>
-            <span className="font-mono text-sm">{part(date, { day: "numeric" })}</span>
-            {index === 0 && <span className="kicker text-[10px] text-blue">Today</span>}
-          </li>
-        ))}
-      </ol>
-      <p className="text-[13px] text-ink-2">
-        Interviews, deadlines and to-dos will show here once you track applications.
-      </p>
-    </section>
-  );
-}
-
 function Fresh({ today, now }: { today: Today; now: Date }) {
   if (today.fresh.length === 0) return null;
   return (
@@ -154,30 +131,66 @@ function Matches({ today, actions }: { today: Today; actions: TodayActions }) {
   );
 }
 
-function NeedsYou({ count }: { count: number }) {
+function NeedsYou({ needs }: { needs: Need[] }) {
   return (
     <section aria-labelledby="needs-title" className="flex flex-col">
       <div className="flex items-baseline justify-between border-b border-rule pb-2.5">
         <h2 id="needs-title" className="heading text-[26px]">
           Needs you
         </h2>
-        <span className="font-mono text-xs text-ink-3">{count}</span>
+        <span className="font-mono text-xs text-ink-3">{needs.length}</span>
       </div>
-      {count === 0 ? (
+      {needs.length === 0 ? (
         <p className="py-3.5 text-sm text-ink-3">Nothing needs you right now.</p>
       ) : (
-        <div className="flex flex-col gap-1.5 border-b border-rule py-3.5">
-          <Kicker>Suggestion</Kicker>
-          <span className="text-[15px]">
-            {count === 1
-              ? "A suggested change to your profile waits for your OK."
-              : `${count} suggested changes wait for your OK.`}
-          </span>
-          <Link href="/onboarding?step=1" className="text-sm font-semibold">
-            Review →
-          </Link>
-        </div>
+        <ul>
+          {needs.map((need) => (
+            <li
+              key={`${need.kind}:${need.text}`}
+              className="flex flex-col gap-1.5 border-b border-rule py-3.5"
+            >
+              <Kicker>{NEED_NAMES[need.kind]}</Kicker>
+              <span className="text-[15px]">{need.text}</span>
+              <Link
+                href={need.href}
+                className="inline-flex min-h-8 items-center self-start text-sm font-semibold"
+              >
+                {need.action} →
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
+    </section>
+  );
+}
+
+function dayWords(starts: Date, now: Date): string {
+  if (isoDay(starts) === isoDay(now)) return "Today";
+  return isoDay(starts) === isoDay(new Date(now.getTime() + DAY)) ? "Tomorrow" : "Coming up";
+}
+
+function NextUp({ interview, now }: { interview: NextInterview; now: Date }) {
+  return (
+    <section
+      aria-labelledby="next-title"
+      className="flex flex-col gap-3 rounded-[var(--radius-panel)] border border-rule bg-card p-5 shadow-overlay"
+    >
+      <span className="kicker text-red">
+        {dayWords(new Date(interview.starts_at), now)} · {interview.when}
+      </span>
+      <h2 id="next-title" className="heading text-[28px] leading-tight">
+        {interview.company}
+        <span className="block text-ink-2">
+          Round {interview.number} · {interview.round}
+        </span>
+      </h2>
+      <Link
+        href={`/pipeline?card=${interview.application_id}`}
+        className="inline-flex min-h-11 items-center font-semibold"
+      >
+        Open the card →
+      </Link>
     </section>
   );
 }
@@ -199,16 +212,34 @@ export function TodayView({
   now: Date;
 }) {
   const nothingSetUp = !today.day && (!today.has_profile || today.watches === 0);
+  // Interviews, offers, follow-ups and to-dos show even before there is a brief.
+  const planned =
+    today.needs.length > 0 ||
+    today.next_interview !== null ||
+    today.week.some((day) => day.items.length > 0);
+  const week = <Week days={today.week} nextWeek={today.next_week} now={now} tick={actions.tick} />;
+  const aside = (
+    <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-9">
+      {today.next_interview && <NextUp interview={today.next_interview} now={now} />}
+      <NeedsYou needs={today.needs} />
+    </aside>
+  );
   return (
     <Screen kicker={kicker} title={title} lead={leadWords(today)}>
       {ai && <AiBanner ai={ai} />}
-      {nothingSetUp ? (
-        <EmptyScreenState content={EMPTY_STATES.today} />
-      ) : !today.day ? (
-        <EmptyState title="Your first brief is on its way">
-          It is made by the next morning run. You can read your companies’ jobs on the Jobs screen
-          now.
-        </EmptyState>
+      {!today.day ? (
+        <>
+          {planned && week}
+          {planned && <div className="flex flex-wrap items-start">{aside}</div>}
+          {nothingSetUp ? (
+            <EmptyScreenState content={EMPTY_STATES.today} />
+          ) : (
+            <EmptyState title="Your first brief is on its way">
+              It is made by the next morning run. You can read your companies’ jobs on the Jobs
+              screen now.
+            </EmptyState>
+          )}
+        </>
       ) : (
         <>
           {today.made_at && (
@@ -219,12 +250,10 @@ export function TodayView({
             </p>
           )}
           <Fresh today={today} now={now} />
-          <Week now={now} />
+          {week}
           <div className="flex flex-wrap items-start gap-12">
             <Matches today={today} actions={actions} />
-            <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-9">
-              <NeedsYou count={today.needs_you} />
-            </aside>
+            {aside}
           </div>
         </>
       )}

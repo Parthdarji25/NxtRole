@@ -1,4 +1,4 @@
-"""Reads the words out of a resume, and says plainly why it cannot.
+"""Reads the words out of a resume or a letter, and says plainly why it cannot.
 
 The file is untrusted: its real kind is checked from its contents, and size, page and time
 limits stop a hostile file from using up the server (T-FILE-1, T-FILE-3).
@@ -140,7 +140,16 @@ def looks_english(text: str) -> bool:
     return not letters or latin / len(letters) >= 0.6
 
 
-def _read(data: bytes, content_type: str) -> Extracted:
+NO_RESUME_TEXT = (
+    "No text was found. A scanned or photographed resume cannot be read: upload the "
+    "file your editor saved."
+)
+NO_LETTER_TEXT = (
+    "No text was found. A scanned or photographed letter cannot be read: paste its words instead."
+)
+
+
+def _read(data: bytes, content_type: str, no_text: str) -> Extracted:
     check_kind(data, content_type)
     try:
         raw = _pdf_text(data) if content_type == PDF else _docx_text(data)
@@ -151,11 +160,7 @@ def _read(data: bytes, content_type: str) -> Extracted:
         raise unreadable() from None
     text = clean(raw)
     if len(text) < MIN_CHARACTERS:
-        raise refused(
-            "no_text",
-            "No text was found. A scanned or photographed resume cannot be read: upload the "
-            "file your editor saved.",
-        )
+        raise refused("no_text", no_text)
     warnings = []
     truncated = len(text) > MAX_CHARACTERS
     if truncated:
@@ -166,10 +171,18 @@ def _read(data: bytes, content_type: str) -> Extracted:
     return Extracted(text, truncated, warnings)
 
 
-async def read_resume(data: bytes, content_type: str) -> Extracted:
+async def _timed(data: bytes, content_type: str, no_text: str) -> Extracted:
     try:
         return await asyncio.wait_for(
-            asyncio.to_thread(_read, data, content_type), timeout=READ_TIMEOUT_SECONDS
+            asyncio.to_thread(_read, data, content_type, no_text), timeout=READ_TIMEOUT_SECONDS
         )
     except TimeoutError:
         raise unreadable() from None
+
+
+async def read_resume(data: bytes, content_type: str) -> Extracted:
+    return await _timed(data, content_type, NO_RESUME_TEXT)
+
+
+async def read_letter(data: bytes, content_type: str) -> Extracted:
+    return await _timed(data, content_type, NO_LETTER_TEXT)

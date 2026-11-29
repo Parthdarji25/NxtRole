@@ -137,3 +137,9 @@ Every setting comes from environment variables through **one module** (`api/app/
 3. **Schedule (after production exists, Phase 15):** in the GitHub repository add the secrets `DATABASE_URL`, `REDIS_URL`, `GROQ_API_KEY`,
    `GROQ_ZDR_CONFIRMED_ON`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, then the repository variable `NXTROLE_SCHEDULE` = `on`.
    GitHub may start runs late; every run is safe to repeat. Watch the minutes used (KI-055).
+
+## Phase 9: after updating
+
+- Run `uv run alembic upgrade head` in `api/` (adds migration `0010`), then restart the API.
+- Nothing new to configure: no new keys.
+- **Every April, after the Budget:** add the new year's file in `api/app/offers/tax_tables/` (see D-063) and check one example by hand.

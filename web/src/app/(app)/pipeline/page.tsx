@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
 
-import { Screen } from "@/components/layout/screen";
-import { EmptyScreenState } from "@/components/states/EmptyScreenState";
-import { EMPTY_STATES } from "@/content/emptyStates";
+import { PipelineScreen } from "@/features/pipeline/PipelineScreen";
 
 export const metadata: Metadata = { title: "Pipeline" };
 
-export default function PipelinePage() {
-  return (
-    <Screen title="Pipeline">
-      <EmptyScreenState content={EMPTY_STATES.pipeline} />
-    </Screen>
-  );
+export default async function PipelinePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ card?: string }>;
+}) {
+  const { card } = await searchParams;
+  return <PipelineScreen initialCard={card && /^[0-9a-f-]{36}$/.test(card) ? card : null} />;
 }

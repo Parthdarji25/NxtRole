@@ -185,6 +185,17 @@ Tests: `test_fetcher_ssrf_and_limits_table`, `test_safe_fetch.py`, `test_source_
 - Scheduled runs sign in as nobody, get user ids from a database function and do each person's work under that person's row-level security. Run records hold counts
   and plain messages only. The command refuses production without `--production`; the workflow is off until the owner switches it on.
 
+### Phase 9: offer letters, notes and drafts as built
+
+- An uploaded offer letter is read in memory (same type, size, page and time limits as resumes) and **not stored**. Before saving or sending, the
+  owner's confirmed identity, address lines, emails, phone numbers and PAN or Aadhaar numbers are replaced by markers; the gateway checks again and
+  blocks the call if anything is left. The owner can remove the stored words.
+- Letter, interview and follow-up calls are personal AI calls: they need Zero Data Retention. Outside text is fenced as data. AI output never changes
+  records: answers are proposals, drafts are only shown, clauses need a quote that is really in the letter.
+- Notes are plain text, shown as text, searchable only by their owner. New tables have row-level security; the pipeline routes answer "does not
+  exist" for another person's card.
+- Pay is computed by code; no salary figure is sent to the AI except inside the redacted letter text.
+
 ## 5. Provider checklist (to complete in Phase 5; D-012, D-024)
 
 | Item | Status |

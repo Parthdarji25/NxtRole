@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from app.ai.factory import create_transport
 from app.ai.router import router as ai_router
 from app.ai.transport import GroqTransport, Transport
+from app.applications.router import router as applications_router
 from app.auth.router import router as auth_router
 from app.brief.router import router as brief_router
 from app.companies.detect import FetchPage
@@ -23,14 +24,18 @@ from app.db.session import create_engine, create_session_factory
 from app.files.router import router as files_router
 from app.files.storage import LocalStorage
 from app.files.text import MAX_BYTES
+from app.followups.router import router as follow_ups_router
 from app.health.router import router as health_router
 from app.history.router import router as history_router
 from app.jobs.router import router as jobs_router
 from app.matching.embed import Embedder, LocalEmbedder
 from app.matching.router import router as matching_router
 from app.notify.router import router as notify_router
+from app.offers.router import UPLOADS as LETTER_UPLOADS
+from app.offers.router import router as offers_router
 from app.preferences.router import router as preferences_router
 from app.profile.router import router as profile_router
+from app.progress.router import router as progress_router
 from app.rules.router import router as rules_router
 from app.sources import safe_fetch
 from app.sources.base import JsonGetter
@@ -104,7 +109,7 @@ def create_app(
         redoc_url=None,
     )
     # The last one added runs first, so the size check sits inside the request log.
-    app.add_middleware(BodyLimitMiddleware, larger=(UPLOADS,))
+    app.add_middleware(BodyLimitMiddleware, larger=(UPLOADS, LETTER_UPLOADS))
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)
     app.include_router(health_router)
@@ -123,5 +128,9 @@ def create_app(
     app.include_router(runs_router)
     app.include_router(companies_router)
     app.include_router(sources_router)
+    app.include_router(applications_router)
+    app.include_router(follow_ups_router)
+    app.include_router(offers_router)
+    app.include_router(progress_router)
     app.include_router(safety_router)
     return app

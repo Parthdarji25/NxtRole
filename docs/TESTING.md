@@ -118,6 +118,19 @@ Tests and browser tests answer from these files and never call a job board.
 | `unit/test_push.py` | Keys, allowed push services, failure kinds, message contents, quiet hours |
 | `web/src/features/today/today.test.tsx`, `web/e2e/today.spec.ts` | Today states, Apply and Not today, Fresh, alerts, agent log, setup steps, install files |
 
+## 1h. Pipeline, follow-ups, offers and coach (Phase 9)
+
+| File | What it checks |
+|---|---|
+| `integration/test_pipeline.py` | Cards from "I applied" and Saved, allowed moves, versions, double clicks, undo and what blocks it, rounds, offers, reapply, delete, another person's card, Today's week, note search |
+| `integration/test_follow_ups_and_offers.py` | Due days, drafts once and without identity, mark sent, snooze, reply, ghosted, offer figures, missing tax year, compare, letter redaction and quote checks |
+| `integration/test_progress.py` | Coach "too few", overview, tasks, made-up numbers refused, interview suggestions kept or dismissed, what to learn, morning reminders once |
+| `unit/test_follow_up_rules.py`, `test_tax.py`, `test_pipeline_words.py`, `test_coach_and_letters.py` | Day maths, tax examples worked by hand, time zones and wording, group counting, letter checks |
+| `web/src/features/pipeline/pipeline.test.tsx`, `progress/progress.test.tsx`, `web/e2e/pipeline.spec.ts` | Screens and forms; rollback and reload on conflict; the whole journey on desktop and phone with accessibility checks |
+
+The browser journey cannot move the server's clock, so the test server gives its `pipeline-` accounts one application sent eight days earlier. Exact day
+boundaries are tested in `test_follow_up_rules.py`.
+
 ## 2. Folder layout
 
 ```
@@ -220,21 +233,21 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 | E-24 | A used refresh token is presented again | 4 | Whole family revoked; sign-in needed | `test_auth_reused_refresh_token_revokes_family` | passing |
 | E-25 | Forgotten password | 4 | Recovery code works; no email needed; new code issued | `test_recover_with_code_rotates_code`, `@E-25` (browser) | passing |
 | E-26 | Too many failed sign-ins (lockout) | 4 | Rate-limit message; same wording for every failure | `test_auth_lockout_after_five_failures`, `wrong details … five tries lock` (browser) | passing |
-| E-27 | Two tabs edit the same card | 9 | Second save rejected with 409 and "this card changed, reload" | `test_a_change_based_on_an_old_version_is_a_conflict` (profile, Phase 4); `test_pipeline_stale_version_returns_409` (Phase 9) | profile passing; cards planned |
-| E-28 | Undo after later changes | 4, 9 | Safe revert, or explains what blocks it | `test_undo_blocked_explains_dependency` (profile); pipeline cases in Phase 9 | engine passing; pipeline planned |
-| E-29 | A move out of order, or Interview without a round | 9 | Refused with a plain message | `test_pipeline_invalid_moves_refused` | planned |
-| E-30 | Interview times in other time zones or unclear | 9, 12 | Zone shown; unclear times become proposals | `test_round_timezone_and_unclear_time_proposal` | planned |
+| E-27 | Two tabs edit the same card | 9 | Second save rejected with 409 and "this card changed, reload" | `test_a_change_based_on_an_old_version_is_a_conflict` (profile, Phase 4); `test_pipeline_stale_version_returns_409` (Phase 9) | passing: profile and cards |
+| E-28 | Undo after later changes | 4, 9 | Safe revert, or explains what blocks it | `test_undo_blocked_explains_dependency`, `test_undo_after_a_second_round_says_what_blocks_it`, `test_notes_written_later_do_not_block_undoing_a_move` | passing |
+| E-29 | A move out of order, or Interview without a round | 9 | Refused with a plain message | `test_pipeline_invalid_moves_refused` | passing |
+| E-30 | Interview times in other time zones or unclear | 9, 12 | Zone shown; unclear times become proposals | `test_an_unclear_round_time_is_refused`, `test_a_new_york_time_is_shown_in_india_time_with_theirs_beside_it` | passing for typed rounds; email proposals in Phase 12 |
 | E-31 | Gmail: same email twice, unclear email, unknown company, burst, script stopped | 12 | Idempotent; proposals; status shows last run | `test_webhook_replay_is_noop`; `test_email_unclear_makes_proposal` | planned |
 | E-32 | Calendar: token expired or revoked, event deleted outside, round cancelled | 12 | "Reconnect" state; no crash; event removed on cancel | `test_calendar_needs_reconnect_state` | planned |
 | E-33 | Offline phone | 8 | Read-only last screens with an offline notice; nothing queued silently | `e2e: offline_readonly_shell` | planned (KI-056) |
-| E-34 | Slow network and repeated taps | 3, 4 | Loading states; retry; a repeated create makes one record | `@E-34` slow screen and double click (browser), `test_idempotency_key_replays_response` | passing; used by create actions from Phase 9 |
+| E-34 | Slow network and repeated taps | 3, 4 | Loading states; retry; a repeated create makes one record | `@E-34` slow screen and double click (browser), `test_idempotency_key_replays_response`, `test_a_double_click_moves_once` | passing |
 | E-35 | Data export | 14 | Contains every module's records and nobody else's | `test_export_contains_all_user_tables_only` | planned |
 | E-36 | Delete my account and data | 14 | Rows, files, tokens, subscriptions removed; confirmation; resumable; verified | `test_delete_account_leaves_no_rows_or_files` | planned |
 | E-37 | Delete all contacts; replace the resume | 5, 11 | Confirmation; old data removed or versioned as specified | `test_contacts_delete_all`; `test_resume_replace_makes_new_version` | planned |
-| E-38 | Fewer than 5 applications in a coach group | 9 | "too few"; no percentage | `test_coach_too_few_group` | planned |
+| E-38 | Fewer than 5 applications in a coach group | 9 | "too few"; no percentage | `test_coach_too_few_group`, `test_a_group_under_five_is_too_few_and_has_no_percentage` | passing |
 | E-39 | A dismissed rule suggestion | 7 | Not suggested again for 30 days | `test_rule_dismissal_30_days` | passing |
-| E-40 | Offer without variable pay; new financial year; no tax table | 9 | Estimate works or says "Tax table not available for this year" | `test_offer_estimate_cases` | planned |
-| E-41 | Offer letter text with personal data | 9 | Identity removed before AI | `test_offer_letter_redaction` | planned |
+| E-40 | Offer without variable pay; new financial year; no tax table | 9 | Estimate works or says "Tax table not available for this year" | `test_offer_estimate_cases` | passing |
+| E-41 | Offer letter text with personal data | 9 | Identity removed before AI | `test_offer_letter_redaction`, `test_identity_is_removed_from_a_letter_before_it_is_kept_or_sent` | passing |
 | E-42 | LinkedIn CSV: other columns, odd encoding, duplicates, huge | 11 | Clear errors; bad rows skipped and counted; limits | `test_contacts_csv_variants` | planned |
 | E-43 | Pack with thin job text, missing answer, claim failing twice | 10 | Blanks flagged; failed claims removed or flagged; pack not approved | `test_pack_blank_and_failed_claims` | planned |
 | E-44 | An agent run is interrupted (tab closed, restart) | 10 | Run survives and resumes on approval | `test_agent_resumes_after_restart` | planned |

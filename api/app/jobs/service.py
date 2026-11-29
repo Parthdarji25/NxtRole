@@ -8,6 +8,7 @@ from typing import Any
 from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.applications import service as pipeline
 from app.applications import target as applications
 from app.companies import repository as companies
 from app.core.errors import AppError
@@ -247,7 +248,7 @@ async def detail(db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID) -> Job
     assert company is not None  # noqa: S101  (every job has a company)
     watch = await companies.watch_of(db, user_id, company.id)
     end = job.closed_at or datetime.now(UTC)
-    done = await applications.of(db, user_id, job.id)
+    done = await applications.of_job(db, user_id, job.id)
     return JobDetail(
         **item_of(row, list(dict.fromkeys(name for name, _, _ in seen)), user_id),
         description=job.description_text,
@@ -305,17 +306,7 @@ async def change_state(
 async def applied(db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID) -> Event | None:
     """The owner says they applied, on the company's own page. NxtRole never applies."""
     await _row(db, user_id, job_id)
-    done = await applications.of(db, user_id, job_id)
-    if done is not None and done.stage != "saved":
-        return None
-    return await history.apply_change(
-        db,
-        user_id,
-        "application",
-        job_id,
-        {"exists": True, "stage": "applied", "applied_at": datetime.now(UTC).isoformat()},
-        expected_version=None,
-    )
+    return await pipeline.applied(db, user_id, job_id)
 
 
 async def label(

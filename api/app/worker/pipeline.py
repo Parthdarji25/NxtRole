@@ -1,6 +1,7 @@
 """The scheduled work (J1 and J2, D-030, D-040).
 
-morning: read the watched boards, check trust, score, make today's brief, queue alerts.
+morning: read the watched boards, check trust, score, make today's brief, queue alerts,
+         draft follow-ups that are due and remind about interviews and offers.
 radar:   read the boards, score only what is new, queue alerts for strong fresh jobs.
 
 Only one run at a time (a lock in Redis). Every step can be run again without making
@@ -46,7 +47,7 @@ from app.sources.base import JsonGetter
 from app.trust.judge import judge_descriptions
 from app.trust.models import TrustCheck
 from app.user_settings import safety
-from app.worker import runs
+from app.worker import reminders, runs
 from app.worker.locks import run_lock
 from app.worker.models import BackgroundJob
 
@@ -285,6 +286,11 @@ async def _for_user(
                 ),
                 now,
             )
+    if kind == "morning":
+        gateway = _gateway(parts, user_id) if parts.ai else None
+        pipeline = await reminders.run(parts.sessions, gateway, user_id, now)
+        counts["drafts"] = pipeline.drafts
+        queued += pipeline.queued
     counts["alerts_queued"] = queued
     return counts, scored.stopped
 

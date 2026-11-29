@@ -138,6 +138,10 @@ Component names are the code names in `web/src/components/ui/` (generic) and `we
 Landing tour (3D scene with step-card fallback, built last in Phase 3, D-018), onboarding stepper (5 steps + finished screen), keyword and ATS panels and the A4 preview (Resume), the CTC table and PF switch (Offer check),
 the referral message editor (Network), the token box with "shown once" (Settings > Connections), the rules list with suggestion card (Sources and memory), the company finder flow (Sources and memory).
 
+**Phase 9 parts:** pipeline board (columns, phone stage tabs, card with a red edge when due), card panel (moves, offer box, round list with status
+pills, history), compare table, follow-up row with its 21-day bar, offer in-hand table, funnel figures, reply-rate bars, week strip with coloured dots
+(always with words for screen readers).
+
 ## 4. State coverage rule (D-015)
 
 Every list and screen needs **loading, empty, error and success**; offline and "pending" where relevant. The mocks draw only a few. Phase 3 produces a **sample sheet** of the new states (skeleton, empty, error, offline, pending, stale brief) in this style and the founder approves it before the states are used on every screen. Empty states say what to do next and never show example data (golden rule 1).

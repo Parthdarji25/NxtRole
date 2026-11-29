@@ -19,13 +19,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.ai import prompts
+from app.ai.about import identity_of
 from app.ai.gateway import Gateway
 from app.ai.models import JOB_SCORE_A, JOB_SCORE_B, Purpose
 from app.ai.privacy import Identity, Redaction
 from app.companies.models import Company
 from app.core.errors import AppError
 from app.db.session import set_current_user
-from app.files.models import File
 from app.jobs.models import Job
 from app.matching import quotes, rank
 from app.matching.embed import Embedder, EmbeddingUnavailable
@@ -36,7 +36,6 @@ from app.profile import repository as profiles
 from app.profile.models import ProfileVersion
 from app.rules import repository as rules_repository
 from app.trust.judge import STOP_CODES, without_contacts
-from app.users import repository as users
 
 PROMPT = ("job_score", 1)
 UNSURE_GAP = 5
@@ -142,27 +141,6 @@ async def wanted_lines(db: AsyncSession, user_id: uuid.UUID) -> tuple[str, list[
     if wanted.notice_days is not None:
         lines.append(f"Notice period: {wanted.notice_days} days")
     return "\n".join(lines), wanted.titles
-
-
-async def identity_of(db: AsyncSession, user_id: uuid.UUID, profile: ProfileVersion) -> Identity:
-    """What the owner confirmed should be hidden, from the resume of this profile, or else
-    the newest one; with only the account's name and email when there is none."""
-    files = (
-        await db.scalars(
-            select(File)
-            .where(File.user_id == user_id, File.hidden_identity.is_not(None))
-            .order_by(File.id != profile.source_file_id, File.created_at.desc())
-            .limit(1)
-        )
-    ).first()
-    if files is not None and files.hidden_identity is not None:
-        return Identity.model_validate(files.hidden_identity)
-    user = await users.get(db, user_id)
-    assert user is not None  # noqa: S101  (signed in as this user)
-    name = (user.display_name or "").strip()
-    if len(name) < 2:
-        name = user.email.split("@")[0] if len(user.email.split("@")[0]) >= 2 else user.email
-    return Identity(name=name[:80], emails=[user.email])
 
 
 async def example_labels(db: AsyncSession, user_id: uuid.UUID) -> list[EvalLabel]:

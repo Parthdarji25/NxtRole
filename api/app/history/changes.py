@@ -13,7 +13,8 @@ from typing import Any, Protocol
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.applications.target import ApplicationTarget, ApplicationValues
+from app.applications.target import ApplicationTarget
+from app.applications.values import ApplicationValues
 from app.brief.target import DismissalTarget, DismissalValues
 from app.companies.schemas import WatchValues
 from app.companies.target import WatchTarget
@@ -25,7 +26,15 @@ from app.preferences.schemas import PreferenceValues
 from app.preferences.target import PreferencesTarget
 from app.profile.schemas import ProfileFacts
 from app.profile.target import CareerProfileTarget
+from app.progress.targets import (
+    AnswerKept,
+    InterviewLogTarget,
+    InterviewQuestionTarget,
+    LogValues,
+    QuestionValues,
+)
 from app.rules.target import RuleTarget, RuleValues
+from app.tasks.target import TaskTarget, TaskValues
 from app.user_settings.safety import SafetyTarget, SafetyValues
 from app.users import repository as users
 from app.users.schemas import DisplayName
@@ -88,6 +97,12 @@ class Change:
     action: str
     # Every proposal and request of this kind is checked against this shape.
     payload: type[BaseModel]
+    # True when a change names only the fields it sets. History then keeps only the fields
+    # that really changed, so a later change to another field does not block undo.
+    partial: bool = False
+    # False when approving a suggestion cannot overwrite anything the owner changed since,
+    # so a change to another field does not make the suggestion stale.
+    checks_version: bool = True
 
 
 TARGETS: dict[str, Target] = {
@@ -102,6 +117,9 @@ TARGETS: dict[str, Target] = {
     "brief_dismissal": DismissalTarget(),
     "application": ApplicationTarget(),
     "alerts": AlertsTarget(),
+    "interview_log": InterviewLogTarget(),
+    "interview_question": InterviewQuestionTarget(),
+    "task": TaskTarget(),
 }
 
 CHANGES: dict[str, Change] = {
@@ -114,6 +132,14 @@ CHANGES: dict[str, Change] = {
     "rule": Change("rule", "rules.changed", RuleValues),
     "job_label": Change("job_label", "jobs.label_changed", LabelValues),
     "brief_dismissal": Change("brief_dismissal", "brief.not_today", DismissalValues),
-    "application": Change("application", "applications.changed", ApplicationValues),
+    "application": Change("application", "applications.changed", ApplicationValues, partial=True),
+    "interview_log": Change("interview_log", "interviews.changed", LogValues, partial=True),
+    "interview_question": Change(
+        "interview_question", "interviews.question_changed", QuestionValues, partial=True
+    ),
+    "interview_answer": Change(
+        "interview_question", "interviews.answer_kept", AnswerKept, checks_version=False
+    ),
+    "task": Change("task", "tasks.changed", TaskValues, partial=True),
     "alerts": Change("alerts", "settings.alerts_changed", AlertValues),
 }

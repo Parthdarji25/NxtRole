@@ -563,3 +563,55 @@ Messages are encrypted for the one device. Allowing only known push services blo
 **Key concepts.** **Precomputing** makes the screen fast. A **stale** label tells the truth when the latest run did not happen.
 
 **Interview question.** "Why store the brief instead of computing it on each visit?" **Answer.** Speed, history of earlier days, and the same list for the alert and the screen.
+
+## Entry 53 · Phase 9 · Optimistic screens and version conflicts
+
+**What was built.** Moving a card shows at once; if the server refuses, the card goes back.
+
+**Key concepts.** An **optimistic update** shows the expected result before the server confirms. Each card has a **version number**; a change must say
+which version it saw, or it is refused with "409 conflict".
+
+**Interview question.** "How do you stop two tabs overwriting each other?" **Answer.** Send the version you read; the server accepts only if it is still
+current.
+
+## Entry 54 · Phase 9 · Undo for a whole action
+
+**What was built.** One history row holds just the fields an action changed, so undo is precise.
+
+**Key concepts.** Storing **before and after** of changed fields lets undo check whether anything newer touched them.
+
+**Interview question.** "When must undo be refused?" **Answer.** When a later change altered the same field, because undoing would silently destroy it.
+
+## Entry 55 · Phase 9 · Money maths in code
+
+**What was built.** Monthly pay in hand from tax slabs kept in a file per year.
+
+**Key concepts.** A **slab** taxes only the income inside its range. **Marginal relief** stops one extra rupee from costing thousands. Language models can
+get arithmetic wrong, so code does it and a hand-worked example tests it.
+
+**Interview question.** "Why keep tax rates in a data file?" **Answer.** They change yearly; a new file is a small, reviewable change with its sources.
+
+## Entry 56 · Phase 9 · Checking what the AI says
+
+**What was built.** Clauses need a real quote; coach wording may use only counted numbers; drafts may hold no links.
+
+**Key concepts.** A **guard** is a plain rule in code that rejects an AI answer it cannot verify. A **hallucination** is a confident invented detail.
+
+**Interview question.** "How do you use an LLM where accuracy matters?" **Answer.** Give it only the facts, then verify its output with code and fall back
+when it fails.
+
+## Entry 57 · Phase 9 · Small samples
+
+**What was built.** Reply rates appear only for groups of five or more.
+
+**Key concepts.** With few examples, a percentage swings wildly; saying "too few" is more honest than a number.
+
+**Interview question.** "One of two applications got a reply. Is the reply rate 50%?" **Answer.** Arithmetically yes, but it is no basis for a decision.
+
+## Entry 58 · Phase 9 · Days and time zones
+
+**What was built.** Follow-up days are counted on India's calendar; interview times are stored as written, with the zone's proper name.
+
+**Key concepts.** A zone name such as `America/New_York` knows when clocks change; a fixed offset does not.
+
+**Interview question.** "Why not store 'UTC-5' for New York?" **Answer.** In summer it is UTC-4; the name applies the right rule for each date.

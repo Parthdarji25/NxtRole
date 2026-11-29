@@ -30,16 +30,16 @@ Phase numbers refer to `docs/ROADMAP.md`. "UI" = the shell and states are built 
 | 6 | Jobs list + add a job | `/jobs` | Jobs | MJobs | 06-Jobs, 06-MJobs | 3 | 6, 7 | Built in Phase 6 (matching in 7) |
 | 7 | Job detail: fit, trust, duplicates | `/jobs/[id]` | JobCheck | MJobCheck | none | 3 | 6, 7 | Built in Phase 6 (fit in 7) |
 | 8 | Ask NxtRole | `/ask` | Ask | MAsk | 05-Ask, 05-MAsk | 3 | 11 | Shell, header and empty state |
-| 9 | Pipeline: rounds, offers, history | `/pipeline` | Pipeline | MPipeline | 07-Pipeline, 07-MPipeline | 3 | 9 | Shell, header and empty state |
-| 10 | Follow-ups | `/follow-ups` | Nudges | MNudges | none | 3 | 9 | Shell, header and empty state |
-| 11 | Offer check | `/pipeline/offers/[id]` | OfferCheck | MOfferCheck | none | 3 | 9 | Shell, header and empty state |
+| 9 | Pipeline: rounds, offers, history | `/pipeline` | Pipeline | MPipeline | 07-Pipeline, 07-MPipeline | 3 | 9 | Built in Phase 9 |
+| 10 | Follow-ups | `/follow-ups` | Nudges | MNudges | none | 3 | 9 | Built in Phase 9 |
+| 11 | Offer check | `/pipeline/offers/[id]` | OfferCheck | MOfferCheck | none | 3 | 9 | Built in Phase 9 |
 | 12 | Prepare (interview prep, text mock interview) | `/prepare/[applicationId]` | Prepare | MPrepare | 08-Prepare, 08-MPrepare | 3 | 10 | Shell, header and empty state |
 | 13 | Company brief | `/companies/[id]` | CompanyBrief | MCompany | none | 3 | 10 | Shell, header and empty state |
 | 14 | Studio (drafts to review) | `/studio` | Studio | MStudio | 09-Studio, 09-MStudio | 3 | 10 | Shell, header and empty state |
 | 15 | Application pack | `/studio/packs/[id]` | ApplyPack | MApplyPack | none | 3 | 10 | Shell, header and empty state |
 | 16 | Resume builder: LaTeX, ATS, keywords | `/resume` | ResumeBuilder | MResume | 10-ResumeBuilder, 10-MResume | 3 | 10 | Shell, header and empty state |
-| 17 | Progress: overview, interview log, learn | `/progress` | Progress | MProgress | 11-Progress, 11-MProgress | 3 | 9, 10 | Shell, header and empty state |
-| 18 | Weekly coach | `/progress/coach` | Coach | MCoach | none | 3 | 9 | Shell, header and empty state |
+| 17 | Progress: overview, interview log, learn | `/progress` | Progress | MProgress | 11-Progress, 11-MProgress | 3 | 9, 10 | Built in Phase 9 (mock interviews in 10) |
+| 18 | Weekly coach | `/progress/coach` | Coach | MCoach | none | 3 | 9 | Built in Phase 9 |
 | 19 | Network (referral finder) | `/network` | Network | MNetwork | none | 3 | 11 | Shell, header and empty state |
 | 20 | Settings: nine sections (search, agents, AI models, sources and memory, privacy, safety rules, notifications, accounts, connections, D-017) | `/settings` | Settings | MSettings | 12-Settings, 13-MSettings | 3 | 4-8, 11, 12, 14 | Search, privacy, accounts, safety rules built |
 | 21 | Settings: sources, alerts and memory | `/settings/sources` | Memory | MMemory | none | 3 | 6, 7, 8 | Rules and watched companies built |
@@ -63,7 +63,7 @@ and error states shared by the whole app. Its real content arrives in the "Data"
 | Sign in | Email and password; terms are links and underlined | D-010; accessibility |
 | Onboarding | Steps 4 and 5 say they are not ready | Built with Phases 8 and 12 |
 | Side menu | Rows have a 44 px touch area | Accessibility |
-| Job detail, Offer check, Company brief, Application pack (desktop) | No back link above the title; the empty state has the way back | The mocks name the job or company in that link; added with the data |
+| Job detail, Company brief, Application pack (desktop) | No back link above the title; the empty state has the way back | The mocks name the job or company in that link; added with the data |
 
 **Phase 4 (D-051):** Sign in is connected. Settings > Accounts shows name, email, password, signed-in devices and sign out (the Accounts mock shows connections and export,
 which arrive in Phases 12 and 14). "Sign out" on More follows its mock. Today greets by name once one is saved. No avatar yet.
@@ -191,3 +191,9 @@ Phase 0 decided every one of these with the founder. `D-xxx` is the record in `d
 | M20 | Nav, TopBar, Settings, Onboarding | Old name "morrow": `morrow-theme`, `morrow-q`, `MORROW_TOKEN`, token prefix `mrw_live_`, `morrow-gmail.gs`, `jp2-theme`. | D-019: rename to NxtRole names. | Rename (token prefix `nxr_live_`). |
 | M21 | Landing, MLanding | Footer "Mock data"; 3D tour; no mocks for Terms, Privacy, About, export, delete, 404 and offline. | D-018: keep the landing page; add the simple pages (N2 to N4). | Replace the footer; add the new pages. |
 | M22 | Settings (Connections), TopBar | "Google Calendar: adds interview events, Connected" is not in the roadmap. | D-023: Google Calendar connection (OAuth) in v1. | None; built in Phase 12. |
+
+**Phase 9 (D-063):** Pipeline, Follow-ups, Offer check, Progress (all tabs) and Weekly coach are built. Differences from the mocks: round and offer dates
+use date boxes; work mode, location, other bonus and notice fields are added to the offer form; "Delete this card" sits at the foot of the card;
+"Moved by Gmail" arrives with Phase 12; Offer check adds editable basic pay and professional tax, and the letter upload; Follow-ups shows "To: the
+recruiter" because no contact is known yet; the coach compares profile versions in place of resume versions and shows no referral group; Today's next
+interview card has no preparation count yet.

@@ -79,6 +79,38 @@ JOB_SCORE_B = Purpose(
 )
 
 
+# Short messages and answers written from the owner's own records.
+FOLLOW_UP = Purpose(
+    name="follow_up",
+    role=Role.SMALL,
+    personal=True,
+    max_output_tokens=700,
+    temperature=0.4,
+    reasoning_effort="low",
+)
+OFFER_CLAUSES = Purpose(
+    name="offer_clauses",
+    role=Role.MAIN,
+    personal=True,
+    max_output_tokens=2_500,
+    reasoning_effort="low",
+)
+INTERVIEW_ANSWERS = Purpose(
+    name="interview_answers",
+    role=Role.MAIN,
+    personal=True,
+    max_output_tokens=3_000,
+    reasoning_effort="low",
+)
+COACH_WORDS = Purpose(
+    name="coach_words",
+    role=Role.SMALL,
+    personal=True,
+    max_output_tokens=500,
+    reasoning_effort="low",
+)
+
+
 def chain(settings: Settings, role: Role) -> list[str]:
     """The models to try, in order."""
     names = {

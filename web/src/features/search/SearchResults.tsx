@@ -19,7 +19,14 @@ export type SearchJob = {
   score: number | null;
 };
 
-type Answer = { jobs: SearchJob[]; by_meaning: boolean };
+export type SearchNote = {
+  application_id: string;
+  company: string;
+  role: string;
+  snippet: string;
+};
+
+type Answer = { jobs: SearchJob[]; notes: SearchNote[]; by_meaning: boolean };
 
 type State =
   | { for: string; status: "ready"; answer: Answer }
@@ -34,7 +41,7 @@ function where(job: SearchJob): string {
   return `${job.company} · ${place}${score}`;
 }
 
-/** The results under the search box (FR-211). Notes and questions join in later updates. */
+/** The results under the search box (FR-211): jobs and the notes on pipeline cards. */
 export function SearchResults({ query, onChosen }: { query: string; onChosen: () => void }) {
   const words = query.trim().replace(/\s+/g, " ");
   const [state, setState] = useState<State | null>(null);
@@ -66,12 +73,13 @@ export function SearchResults({ query, onChosen }: { query: string; onChosen: ()
   if (!state || state.for !== words) return note(QUIET_EMPTY.searching);
   if (state.status === "error") return note(state.message);
 
-  const { jobs, by_meaning: byMeaning } = state.answer;
-  const count = `${jobs.length} ${jobs.length === 1 ? "result" : "results"} for “${words}”`;
+  const { jobs, notes, by_meaning: byMeaning } = state.answer;
+  const total = jobs.length + notes.length;
+  const count = `${total} ${total === 1 ? "result" : "results"} for “${words}”`;
   return (
     <div className="flex max-h-[60vh] flex-col overflow-y-auto px-2 pt-2 pb-3.5">
       <p role="status" className="kicker px-2.5 py-2">
-        {jobs.length === 0 ? QUIET_EMPTY.search : count}
+        {total === 0 ? QUIET_EMPTY.search : count}
       </p>
       <ul>
         {jobs.map((job) => (
@@ -91,6 +99,23 @@ export function SearchResults({ query, onChosen }: { query: string; onChosen: ()
                   <TrustBadge level={job.trust.level} />
                 </span>
               )}
+            </Link>
+          </li>
+        ))}
+        {notes.map((note) => (
+          <li key={note.application_id}>
+            <Link
+              href={`/pipeline?card=${note.application_id}`}
+              onClick={onChosen}
+              className="flex min-h-11 items-start gap-3 rounded-[10px] p-2.5 text-ink no-underline hover:bg-card hover:text-ink"
+            >
+              <span className="kicker w-[70px] shrink-0 pt-1">Note</span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="font-semibold break-words">
+                  {note.company} · {note.role}
+                </span>
+                <span className="text-[13px] break-words text-ink-2">{note.snippet}</span>
+              </span>
             </Link>
           </li>
         ))}

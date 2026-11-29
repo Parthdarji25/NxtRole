@@ -40,6 +40,11 @@ export function useTodayActions(): TodayActions {
       done(api(`/api/jobs/${jobId}/applied`, { method: "POST" }), "Marked as applied"),
     notForMe: (jobId, reason) =>
       done(changeJobState(jobId, { skipped: true, skip_reason: reason }), "Moved out of your list"),
+    tick: (taskId, isDone, version) =>
+      done(
+        api(`/api/tasks/${taskId}`, { method: "PUT", body: { done: isDone, version } }),
+        isDone ? "Ticked off" : "Back on your list",
+      ),
   };
 }
 

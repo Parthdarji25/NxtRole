@@ -69,6 +69,18 @@ const today = (part: Partial<Today> = {}): Today => ({
     scores_waiting: 0,
   },
   needs_you: 0,
+  needs: [],
+  week: [
+    "2026-11-30",
+    "2026-12-01",
+    "2026-12-02",
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06",
+  ].map((on) => ({ on, items: [] })),
+  next_week: "",
+  next_interview: null,
   has_profile: true,
   watches: 2,
   fresh: [],
@@ -174,6 +186,33 @@ describe("Today", () => {
 
     expect(await screen.findByText("No brief yet")).toBeVisible();
     expect(screen.getByRole("link", { name: /Set up your search/ })).toBeVisible();
+  });
+
+  it("shows what is planned before there is any brief", async () => {
+    await open({
+      [TODAY]: [
+        ok(
+          today({
+            day: null,
+            matches: [],
+            has_profile: false,
+            watches: 0,
+            needs: [
+              {
+                kind: "offer",
+                text: "Test company needs your answer by Tue 1 Dec.",
+                action: "Open the offer",
+                href: "/pipeline/offers/a1",
+              },
+            ],
+          }),
+        ),
+      ],
+    });
+
+    expect(await screen.findByText(/needs your answer/)).toBeVisible();
+    expect(screen.getByRole("link", { name: /Open the offer/ })).toBeVisible();
+    expect(screen.getByText("No brief yet")).toBeVisible();
   });
 
   it("marks an old brief and shows the AI banner", async () => {

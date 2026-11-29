@@ -1,9 +1,10 @@
 """Starts the API for the browser tests:  uv run python -m tests.e2e_server
 
 It builds a new, empty database of its own (never the development one), creates the test
-accounts named in the E2E_* variables, and serves the API on port 8100. AI is a stand-in with
-one scripted answer, and job boards answer with recorded responses, so no request leaves this
-computer. Uploads go to a temporary folder. Test code only.
+accounts named in the E2E_* variables, and serves the API on port 8100. Accounts whose name
+starts with "pipeline-" get one application sent eight days ago, so that a follow-up is due.
+AI is a stand-in with scripted answers, and job boards answer with recorded responses, so no
+request leaves this computer. Uploads go to a temporary folder. Test code only.
 """
 
 import asyncio
@@ -12,7 +13,8 @@ import os
 import secrets
 import sys
 import tempfile
-from datetime import date
+import uuid
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -21,13 +23,16 @@ from alembic import command
 from alembic.config import Config
 from psycopg import sql
 from pydantic import SecretStr
+from sqlalchemy import select
 from sqlalchemy.engine import make_url
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.transport import ChatReply, ChatRequest
 from app.auth import passwords
 from app.config import ConfigError, Settings, load_settings
 from app.core.loop import new_event_loop
 from app.core.redis import create_redis
-from app.db.models import User
+from app.db.models import Application, Company, Job, Source, User
 from app.db.roles import APP_ROLE
 from app.db.session import create_engine, create_session_factory
 from app.main import create_app
@@ -59,6 +64,71 @@ async def no_page(url: str) -> Page:
     """Web pages: the address is checked as usual, then nothing is fetched."""
     safe_fetch.check_url(url)
     raise safe_fetch.fetch_failed()
+
+
+# What the stand-in AI answers, by the prompt it is asked with.
+ANSWERS: dict[str, dict[str, Any]] = {
+    "follow_up": {
+        "subject": "Following up on my application",
+        "body": "Hi [Recipient],\n\nI applied for the role and wanted to ask if there is news."
+        "\n\nThanks,\n[Your name]",
+    },
+    "offer_clauses": {
+        "clauses": [
+            {
+                "name": "Notice period",
+                "quote": "Notice period: 90 days.",
+                "plain": "Leaving takes three months. Ask whether it can be shorter.",
+                "ask_hr": True,
+            }
+        ],
+        "questions": ["Can the notice period be 60 days?"],
+    },
+    "interview_answers": {
+        "answers": [
+            {
+                "number": 1,
+                "topic": "Event loop",
+                "better": "It runs one task, then every microtask, before the next task.",
+                "improve": "Name tasks and microtasks.",
+            }
+        ]
+    },
+}
+
+
+class ScriptedAI(FakeTransport):
+    """Answers by prompt; anything else gets the answer about the synthetic resume."""
+
+    async def complete(self, request: ChatRequest) -> ChatReply:
+        answer = ANSWERS.get(request.prompt.split("@")[0])
+        if answer is None:
+            return await super().complete(request)
+        return ChatReply(content=json.dumps(answer), tokens_in=100, tokens_out=50)
+
+
+async def quiet_application(session: AsyncSession, user_id: uuid.UUID, name: str) -> None:
+    """One application sent eight days ago, to a made-up company of the test database."""
+    source = (await session.scalars(select(Source.id).where(Source.kind == "manual"))).one()
+    company = Company(name=f"Quiet {name}", normalized_name=f"quiet {name}")
+    session.add(company)
+    await session.flush()
+    job = Job(
+        company_id=company.id,
+        source_id=source,
+        external_id=name,
+        added_by_user_id=user_id,
+        title="Frontend Developer",
+        normalized_title="frontend developer",
+        content_hash=name,
+        fingerprint=name,
+    )
+    session.add(job)
+    await session.flush()
+    sent = datetime.now(UTC) - timedelta(days=8)
+    session.add(
+        Application(user_id=user_id, job_id=job.id, stage="applied", applied_at=sent, stage_at=sent)
+    )
 
 
 def prepare(storage: Path) -> Settings:
@@ -121,13 +191,15 @@ async def seed(settings: Settings) -> None:
     engine = create_engine(settings.require_migration_database_url())
     async with create_session_factory(engine).begin() as session:
         for email in json.loads(os.environ["E2E_EMAILS"]):
-            session.add(
-                User(
-                    email=email,
-                    password_hash=await passwords.hash_password(password),
-                    recovery_code_hash=await passwords.hash_recovery_code(code),
-                )
+            user = User(
+                email=email,
+                password_hash=await passwords.hash_password(password),
+                recovery_code_hash=await passwords.hash_recovery_code(code),
             )
+            session.add(user)
+            if email.startswith("pipeline-"):
+                await session.flush()
+                await quiet_application(session, user.id, email.split("@")[0])
     await engine.dispose()
 
 
@@ -142,7 +214,7 @@ def main() -> int:
         uvicorn.run(
             create_app(
                 settings,
-                ai_transport=FakeTransport(SYNTHETIC_ANSWER),
+                ai_transport=ScriptedAI(SYNTHETIC_ANSWER),
                 source_client=RecordedBoards(),
                 fetch_page=no_page,
                 embedder=WordEmbedder(),

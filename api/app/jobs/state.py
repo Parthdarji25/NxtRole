@@ -7,6 +7,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.applications import target as applications
 from app.history.snapshot import Snapshot, not_found
 from app.jobs.models import Job, UserJobState
 from app.users import repository as users
@@ -52,8 +53,12 @@ class JobStateTarget:
         if stored is None:
             stored = UserJobState(user_id=user_id, job_id=target_id, version=0)
             db.add(stored)
+        was_saved = bool(stored.saved)
         for name in FIELDS:
             if name in values:
                 setattr(stored, name, values[name])
         stored.version = (stored.version or 0) + 1
         await db.flush()
+        if bool(stored.saved) != was_saved:
+            # The pipeline's Saved column follows the choice, including when it is undone.
+            await applications.sync_saved(db, user_id, target_id, stored.saved)

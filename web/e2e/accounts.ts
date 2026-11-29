@@ -19,6 +19,9 @@ export const EMAILS = {
   /** Today, alerts and the end of setup. */
   "today-desktop": "today-desktop@example.com",
   "today-phone": "today-phone@example.com",
+  /** Each has one application sent eight days ago, then takes a card to an offer. */
+  "pipeline-desktop": "pipeline-desktop@example.com",
+  "pipeline-phone": "pipeline-phone@example.com",
   /** One each for the account screen's pictures, so that each shows one device. */
   "desktop-light": "desktop-light@example.com",
   "desktop-dark": "desktop-dark@example.com",

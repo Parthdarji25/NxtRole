@@ -836,6 +836,37 @@ Verification sources for these records are listed in `docs/TECH_STACK.md`.
 
 ---
 
+## D-063 · Phase 9 build choices (uses D-004, D-013, D-056)
+- **Date:** 2026-11-29 · **Status:** Accepted under the founder's instruction to work without waiting for approval
+- **Decision:**
+  1. A pipeline card is one application with its own id. A job has **one open card**; a rejected one can be reapplied to, linked to the first.
+     Rounds, the offer, notes and follow-up state sit **on the card under one version number**, so two tabs cannot overwrite each other and one Undo
+     takes back a whole action (for example "added the first round and moved to Interview"). History now names the card; migration `0010` rewrote the
+     Phase 8 rows. "Delete" hides the card and can be undone.
+  2. History keeps **only the fields a change set**, for these new records, so writing a note later does not block undoing an earlier move.
+  3. Notes are **one text per card**, as the mock draws, searched by words. A notes table with search by meaning waits for Ask (Phase 11).
+  4. Drag and drop uses the browser's own (no new library); the card's buttons are the keyboard and phone way.
+  5. Round dates use a date box (the mock shows free text), times are typed ("3:00 PM" or "15:00"), and zones are stored as proper zone names
+     so summer time is right.
+  6. Follow-ups: first nudge on day 7; second on day 14 and at least 7 days after the first was sent; a first nudge never sent stays the first;
+     **likely ghosted on day 21**, or 7 days after the last nudge sent; snooze is 3 days; "Mark closed" closes as ghosted.
+  7. Tax: the new regime for FY 2026-27, in `api/app/offers/tax_tables/2026-27.json`, with sources. **Professional tax is an editable yearly figure,
+     Rs 2,500 by default** (the most any state may charge), because secondary sources disagree on state slabs (the prompt asked for a state table).
+     Basic pay 50% of fixed by default; provident fund on full basic or on the Rs 15,000 cap; tax on fixed pay.
+  8. Offer letters are read in memory and the **file is not stored**. Only the words with identity removed are kept. A clause is shown only when its
+     quote is in the letter.
+  9. Interview answers are **suggestions to keep or dismiss**. Reading links come from a fixed list of official pages, never from the AI.
+  10. The coach compares speed, source and profile version (resume versions arrive in Phase 10, referrals with Network). Fewer than 5 is "too few".
+      The AI's wording is shown only when every number in it was counted by code.
+  11. "Going cold" sits on "What to learn", as the mock draws it. The interview log, "What to learn" and the market figure are built now, not in Phase 10.
+  12. Today shows "This week" and "Needs you" even before the first brief.
+- **Why:** Follows the Phase 9 prompt and mocks, keeps every change reversible, keeps money and counting out of the AI, and stores less personal data.
+- **Alternatives:** Separate tables for rounds and offers; a drag-and-drop library; a state-by-state professional tax table; keeping uploaded letters.
+- **How to update tax each year:** add `tax_tables/<year>.json` from the Budget documents with its sources, check one example by hand in
+  `tests/unit/test_tax.py`, and note it here.
+
+---
+
 # Where earlier wording is superseded by Phase 1 decisions
 
 Phase 1 may only change `DECISIONS.md` and `ROADMAP.md`, so the PRD and the phase prompts carried the old wording below. **Applied on 27 Nov 2026 after the founder approved Phase 1** (PRD amended in place; phase prompts 02, 05, 07, 08, 09, 10, 11, 12 and 15 edited). The tables are kept as a record of what changed.

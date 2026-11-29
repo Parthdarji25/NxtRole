@@ -49,13 +49,13 @@ Mock conflicts are tracked in `docs/mocks/MOCK_INVENTORY.md` (M1 to M22) and the
 | KI-036 | 2026-11-28 | Trust | A personal phone number without WhatsApp, or a post with no company contact at all, has no rule of its own (part of FR-053) | medium | open: not built in Phase 8 | 13 |
 | KI-037 | 2026-11-28 | Trust | The AI description check does not run for jobs added by hand | low | open | 13 |
 | KI-038 | 2026-11-28 | Trust | Jobs showed no badge after a rules change until fetched; scheduled runs fetch hourly once switched on | low | fixed in Phase 8 (with the schedule) | 8 |
-| KI-039 | 2026-11-28 | Jobs | A job added by hand is not merged with the same job later read from a board, and cannot be deleted (only set aside) | low | open | 9 |
+| KI-039 | 2026-11-28 | Jobs | A job added by hand is not merged with the same job later read from a board, and cannot be deleted (only set aside) | low | open | 13 |
 | KI-040 | 2026-11-28 | Companies | A board guessed from a company's name can belong to another company with that name. Sample job titles are shown to check before adding | low | accepted; finder agent in Phase 10 | 10 |
 | KI-041 | 2026-11-28 | Companies | Boards are read inside the API process after adding or retrying: a restart in that moment drops the reading until the next one | low | open | 13 |
 | KI-042 | 2026-11-28 | Database | The words of closed jobs are never trimmed, so the free database slowly fills | low | open | 14 |
 | KI-043 | 2026-11-28 | Add a job | A careers page that builds its text with JavaScript cannot be read from its link; the details are typed by hand | low | accepted | - |
 | KI-044 | 2026-11-28 | Tests | Three long browser tests have a longer time limit: two that visit every screen (about 80 seconds each alone) and the resume journey (about 36 seconds on 29 Nov 2026) | low | accepted | - |
-| KI-045 | 2026-11-29 | Companies | A company already listed keeps its name: removing it and adding it again with the same name in different capitals, or the same job board with another name, does not rename it (D-059) | low | open | 9 |
+| KI-045 | 2026-11-29 | Companies | A company already listed keeps its name: removing it and adding it again with the same name in different capitals, or the same job board with another name, does not rename it (D-059) | low | open | 13 |
 | KI-046 | 2026-11-29 | Sources and memory | The screen said rules filter jobs before they did | medium | fixed in Phase 7 | 7 |
 | KI-047 | 2026-11-29 | Tests | On the founder's computer (7.9 GB memory, little free) the Jobs browser tests fail when two or three run at once: requests are not answered in time. One at a time, all 276 browser tests passed (274 in one run; a keyboard test on rerun; the resume test after its longer limit). Phase 8 run (29 Nov 2026): 278 tests one at a time, 265 passed in one go while the computer slept for part of it; the other 13 passed on rerun after two screen links and the pictures were corrected, and the resume wait raised to 20 seconds. The cause of the slowness is not proven | medium | open; compare with GitHub's checks | 8 |
 | KI-048 | 2026-11-29 | Scoring | The two passes often differ by 5 or more, even with the same model (30 and 22 in a real run), so many scores may be marked "unsure" | medium | open: review after real labels | 13 |
@@ -69,3 +69,9 @@ Mock conflicts are tracked in `docs/mocks/MOCK_INVENTORY.md` (M1 to M22) and the
 | KI-056 | 2026-11-29 | Offline | The app does not keep screens for offline reading (E-33) | low | open | 13 |
 | KI-057 | 2026-11-29 | Radar | The company hiring-signal radar (FR-034) is not built; the fresh-job radar is | medium | open | - |
 | KI-058 | 2026-11-29 | Fresh jobs | "Make pack" is not offered until application packs exist | low | open | 10 |
+| KI-059 | 2026-11-29 | Tax | The surcharge, rebate and marginal relief figures were not read on incometaxindia.gov.in (the site refused automated reading). Slabs and the standard deduction were read in the government's Budget documents | medium | open (founder: check once on the official site) | 16 |
+| KI-060 | 2026-11-29 | Tax | Only the tax table for FY 2026-27 exists. Add a file after each Budget; until then a later year shows no estimate | low | open (yearly) | 16 |
+| KI-061 | 2026-11-29 | Offers | The in-hand estimate takes fixed pay as paid out: employer PF or gratuity inside it, tax on variable pay and state-specific professional tax are not worked out (stated on screen) | low | accepted | - |
+| KI-062 | 2026-11-29 | AI | Follow-up drafts, offer clauses, interview answers and coach wording have been tested with a stand-in only, not with the real models | medium | open (founder: try each once with the Groq key) | 16 |
+| KI-063 | 2026-11-29 | Coach | Resume versions and referrals are not compared yet: they are not recorded before Phases 10 and 11 | low | open | 11 |
+| KI-064 | 2026-11-29 | Pipeline | Cards are read all at once (no paging); fine for one person's hundreds of applications | low | accepted | - |

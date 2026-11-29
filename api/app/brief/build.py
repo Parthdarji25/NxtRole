@@ -8,7 +8,7 @@ the list and keeps what was set aside with "Not today".
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.applications.models import Application
@@ -41,19 +41,27 @@ async def latest(db: AsyncSession, user_id: uuid.UUID) -> Brief | None:
     return (await db.scalars(statement)).first()
 
 
+def sent_to(user_id: uuid.UUID) -> Select[uuid.UUID]:
+    """The jobs the owner has applied to. A job only saved is still worth showing."""
+    return select(Application.job_id).where(
+        Application.user_id == user_id,
+        Application.removed.is_(False),
+        Application.stage != "saved",
+    )
+
+
 async def matches(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> list[listing.Row]:
     hidden = await safety.hidden_rules(db, user_id)
     active = await rules.active(db, user_id)
     rule_hidden = rule_filter.hidden(user_id, active) if active else None
     statement = listing.scope(listing.base(user_id), listing.Filters(), hidden, rule_hidden)
     score = statement.selected_columns.score
-    applied = select(Application.job_id).where(Application.user_id == user_id)
     statement = (
         statement.where(
             score >= STRONG,
             Job.first_seen_at >= now - RECENT,
             TrustCheck.level.in_(("high", "check")),
-            Job.id.not_in(applied),
+            Job.id.not_in(sent_to(user_id)),
         )
         .order_by(score.desc(), listing.APPEARED.desc(), Job.id)
         .limit(MOST_ITEMS)

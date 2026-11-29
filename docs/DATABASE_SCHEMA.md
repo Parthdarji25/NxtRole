@@ -755,6 +755,16 @@ The fetch signs in as nobody. Three functions (the third added by migration `000
 
 Total: 9 + 4 + 9 + 3 + 3 + 8 + 6 + 5 + 3 = **50 tables** (8 global, 42 per-user or system), plus the LangGraph checkpoint tables the library creates in its own schema.
 
+### Built in Phase 9 (migration `0010`)
+
+- `applications` gains `closed_reason`, `replied_at`, `stage_at`, `notes`, `rounds` (JSON list), `offer` (JSON), `followup` (JSON), `profile_version`,
+  `reapply_of_id`, `removed`; one open card per job (partial unique index). The planned `rounds`, `notes` and `offers` tables are not used (D-063).
+- `follow_up_drafts` (one per application and nudge), `offer_letters` (redacted words, clauses, questions), `interview_logs`, `interview_questions`,
+  `tasks` (coach and learning to-dos), `coach_advice` (the week's wording and the hash of its numbers).
+- `notifications` also allows `follow_up`, `interview`, `offer`; `active_user_ids()` includes anyone with an open application. Tax tables are files,
+  not a table.
+- All new tables have row-level security.
+
 ### Built in Phase 8 (migration `0009`)
 
 - `agent_runs` (one per scheduled run and user: `kind`, `status`, `counts`, `problem`, `finished_at`). The planned `run_logs` table was not needed.

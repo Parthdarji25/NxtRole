@@ -413,6 +413,24 @@ flowchart LR
 - **Suggestions** are made right after the third similar skip and wait for the owner (`app/rules/learn.py`).
 - The model (about 200 MB on disk) loads on first use, runs two threads, and failure never breaks fetching or search.
 
+## 10c. Pipeline, follow-ups, offers and coach (D-063; built in Phase 9)
+
+```mermaid
+flowchart LR
+  A["Screen: a change with the card's version"] --> H["History engine: check version, change fields, write one event"]
+  H --> C["applications (stage, rounds, offer, notes, follow-up)"]
+  C --> N["Next step and Today (code)"]
+  C --> F["Follow-up plan: day 7, 14, 21 (code)"]
+  F --> D["Draft by the small model, without identity"]
+  O["Offer terms"] --> T["Tax table of the year + code = pay in hand"]
+  L["Offer letter text"] --> R["Identity removed"] --> M["Model lists clauses"] --> Q["Code keeps only quoted ones"]
+  C --> K["Counts per group (code)"] --> W["Model words them; numbers checked"]
+```
+
+- **One version per card**: a stale tab gets `409`, and an Undo takes back everything one action set. History keeps only changed fields.
+- **Money and counting are code.** The AI writes text only, and each text is checked (quotes in the letter, numbers in the counts, no links in drafts).
+- The morning run drafts due follow-ups (at most 10), queues reminders for interviews, offers and follow-ups once each, and words the coach.
+
 ## 11. Local and production
 
 ```mermaid

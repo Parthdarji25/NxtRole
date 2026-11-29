@@ -223,6 +223,14 @@ Every setting comes from an environment variable. The real files are never commi
 3. Approve your profile, then `uv run python -m app.cli score` (start with `--limit 5`).
 4. Mark jobs "Good fit" or "Not a fit"; after about 26 answers, `uv run python -m app.evals scoring` says how well the scores agree with you.
 
+## Pipeline, follow-ups, offers and coach (Phase 9)
+
+- **Pipeline** tracks each application from Saved to Closed, with interview rounds, notes, history and Undo.
+- **Follow-ups** appear on day 7 and day 14 with a draft you copy and send yourself; NxtRole never sends.
+- **Offer check** estimates monthly pay in hand from this year's tax table (an estimate, not tax advice) and points out clauses in the letter.
+- **Progress** shows your funnel, a weekly coach, an interview log and what to learn.
+- After updating, run `uv run alembic upgrade head` in `api/`.
+
 ## Daily runs and alerts (Phase 8)
 
 - `uv run python -m app.cli run morning` reads your companies, scores jobs and makes today's brief; `run radar` checks for new jobs.

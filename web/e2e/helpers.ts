@@ -42,6 +42,18 @@ export async function visit(page: Page, route: Route, account: Account = "owner"
   await open(page, route.path);
 }
 
+/** Waits for fades and colour changes to finish, so that colours are read as people see them. */
+export async function settled(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
+}
+
 /** How far the page is wider than the screen, in pixels. 0 means no sideways scrolling. */
 export function sideScroll(page: Page): Promise<number> {
   return page.evaluate(

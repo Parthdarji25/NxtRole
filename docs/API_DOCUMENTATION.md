@@ -285,7 +285,7 @@ The brief is a stored row made by the morning run before the owner opens the app
 | TODAY-2 | `fresh` in TODAY-1 | user | none | Strong matches first seen in the last hour (the Fresh screen) | - | as above | Phase 8 (built) |
 | TODAY-3 | `GET /api/brief/{date}` | user | none | The brief of that day | `not_found` 404 | briefs | Phase 8 (built) |
 | TODAY-4 | `POST /api/brief/today/dismiss` | user | `{job_id, reason?}` | `{event_id}` ("Not today", can be undone) | `not_found` 404 | briefs, events | Phase 8 (built) |
-| TODAY-5 | "This week" | - | - | The week's dates; interviews and deadlines arrive with the Pipeline | - | - | Phase 9 |
+| TODAY-5 | `week`, `next_week`, `needs`, `next_interview` in TODAY-1 | user | - | Interviews, reply-by dates and tasks of the week; offers, follow-ups and suggestions that need the owner | - | applications, tasks, proposals | Phase 9 (built) |
 | TODAY-6 | `GET /api/push/key` | user | none | `{public_key}` (null when alerts are not set up) | - | - | Phase 8 (built) |
 | TODAY-7 | `POST /api/push/subscribe` | user (10 a minute) | `{endpoint, keys: {p256dh, auth}}`; only browser push services | 204 | `validation_error` 422, `too_many_devices` 409, `conflict` 409, `rate_limited` 429 | push_subscriptions | Phase 8 (built) |
 | TODAY-8 | `DELETE /api/push/subscribe` | user | `{endpoint}` | 204 | - | push_subscriptions | Phase 8 (built) |
@@ -294,68 +294,70 @@ The brief is a stored row made by the morning run before the owner opens the app
 | RUNS-2 | `GET /api/settings/ai-status` | user | none | `{status, waiting}` | - | job_scores | Phase 8 (built) |
 | APPLY-1 | `POST /api/jobs/{id}/applied` | user | none | `{event_id}`; records an application the owner sent themselves (can be undone) | `not_found` 404 | applications, events | Phase 8 (built) |
 
-### Pipeline, rounds, notes and history (Phase 9)
+### Pipeline, rounds, notes and history (Phase 9, built)
 
-Updates send `version`; a mismatch returns `conflict` 409 (E-27).
-
-| ID | Method and path | Auth | Request | Response | Errors | Tables | Phase |
-|---|---|---|---|---|---|---|---|
-| PIPE-1 | `GET /api/applications` | user | `stage`, `cursor` | Cards with next step, moved-by tag, round counts | - | applications, rounds | Phase 9 |
-| PIPE-2 | `POST /api/applications` | user (Idempotency-Key) | `{job_id? or company, role, stage}` | Created card ("I applied" uses this); history row | `validation_error` 422 | applications, jobs, companies, events | Phase 9 |
-| PIPE-3 | `GET /api/applications/{id}` | user | none | Card with rounds, notes, offers, history | `not_found` 404 | applications, rounds, notes, offers, events | Phase 9 |
-| PIPE-4 | `PATCH /api/applications/{id}` | user | Editable fields + version | Updated card | `conflict` 409, `validation_error` 422 | applications, events | Phase 9 |
-| PIPE-5 | `POST /api/applications/{id}/move` | user | `{to_stage, close_reason?}` + version | Moved card; history row; undo token | `invalid_move` 422 (not in order, no round, no offer), `conflict` 409 | applications, rounds, offers, events | Phase 9 |
-| PIPE-6 | `POST /api/applications/{id}/reapply` | user | none | New linked application | `not_closed` 409 | applications, events | Phase 9 |
-| PIPE-7 | `POST /api/applications/{id}/rounds` | user (Idempotency-Key) | `{kind, date, time, tz}` | Created round; calendar sync job if connected | `validation_error` 422 | rounds, events, background_jobs | Phase 9 |
-| PIPE-8 | `PATCH /api/rounds/{id}` | user | `{date?, time?, tz?, status?}` + version | Updated round (reschedule, done, cancel); calendar sync job | `conflict` 409 | rounds, events, background_jobs | Phase 9 |
-| PIPE-9 | `GET /api/applications/{id}/notes` | user | none | Notes list | - | notes | Phase 11 |
-| PIPE-10 | `POST /api/applications/{id}/notes` | user | `{body}` (max 10,000 characters) | Created note; embedding job queued | `validation_error` 422 | notes, events, background_jobs | Phase 11 |
-| PIPE-11 | `PATCH /api/notes/{id}` | user | `{body}` + version | Updated note | `conflict` 409 | notes, events | Phase 11 |
-| PIPE-12 | `DELETE /api/notes/{id}` | user | none | 204; history row | `not_found` 404 | notes, events | Phase 11 |
-| PIPE-13 | `GET /api/history` | user | `target_type?`, `target_id?`, `limit?`, `cursor?` | `{items, next_cursor}`, newest first, with actor, before, after and undo links | `validation_error` 422 | events | Phase 4 (built); cards use it in Phase 9 |
-| PIPE-14 | `POST /api/events/{id}/undo` | user | none | `{event_id}` of the reversing entry | `undo_blocked` 409 (with `blocked_by`), `already_undone` 409, `not_found` 404 | events, users | Phase 4 (built); pipeline records join in Phase 9 |
-| PIPE-15 | `GET /api/proposals` | user | `status?` (default pending), `limit?`, `cursor?` | `{items, next_cursor}` | `validation_error` 422 | proposals | Phase 4 (built) |
-| PIPE-16 | `POST /api/proposals/{id}/approve` | user | `{edited_payload?}` | `{proposal, event_id}`; applied in one transaction with a history row | `stale_proposal` 409, `conflict` 409 (already decided), `validation_error` 422, `not_found` 404 | proposals, events, users | Phase 4 (built); new kinds join with their features |
-| PIPE-17 | `POST /api/proposals/{id}/reject` | user | none | The proposal, rejected; nothing changed | `conflict` 409, `not_found` 404 | proposals | Phase 4 (built) |
-
-### Follow-ups (Phase 9)
-
-NxtRole never sends; "mark sent" records that the owner did.
+Changes send the card's `version`; a mismatch returns `conflict` 409 (E-27). Repeatable actions accept `Idempotency-Key`. Changes answer
+`{event_id, application_id}` and can be undone.
 
 | ID | Method and path | Auth | Request | Response | Errors | Tables | Phase |
 |---|---|---|---|---|---|---|---|
-| FU-1 | `GET /api/follow-ups` | user | none | Counts and list with day, reply-time history and draft | - | follow_ups, applications, documents | Phase 9 |
-| FU-2 | `POST /api/follow-ups/{id}/mark-sent` | user | none | Marked sent; next check in 7 days | `not_found` 404 | follow_ups, events | Phase 9 |
-| FU-3 | `POST /api/follow-ups/{id}/replied` | user | none | Marked replied; history row | `not_found` 404 | follow_ups, applications, events | Phase 9 |
-| FU-4 | `POST /api/follow-ups/{id}/snooze` | user | `{days: 3}` | Snoozed | `not_found` 404 | follow_ups | Phase 9 |
-| FU-5 | `POST /api/follow-ups/{id}/close` | user | none | Application closed with reason | `not_found` 404 | follow_ups, applications, events | Phase 9 |
+| PIPE-1 | `GET /api/applications` | user | none | `{cards, counts, summary, offers}`; each card with its next step, rounds, offer, notes | - | applications, jobs, companies | Phase 9 (built) |
+| PIPE-2 | `POST /api/jobs/{id}/applied`, `PUT /api/jobs/{id}/state {saved}` | user | none | A card is made by "I applied" or by saving a job (Saved column) | `not_found` 404 | applications, events | Phase 9 (built) |
+| PIPE-3 | `GET /api/applications/{id}` | user | none | `{card, linked, reply_times, history}` | `not_found` 404 | applications, events | Phase 9 (built) |
+| PIPE-4 | `PUT /api/applications/{id}/notes` | user | `{notes, version}` (10,000 characters) | `{event_id, application_id}` | `conflict` 409, `validation_error` 422 | applications, events | Phase 9 (built) |
+| PIPE-5 | `POST /api/applications/{id}/move` | user | `{to_stage, close_reason?, version}` | Saved to Applied, or closed with a reason | `invalid_move` 422, `conflict` 409 | applications, events | Phase 9 (built) |
+| PIPE-6 | `POST /api/applications/{id}/reapply` | user | none | 201, new linked card | `not_closed` 409, `second_application` 409 | applications, events | Phase 9 (built) |
+| PIPE-7 | `POST /api/applications/{id}/rounds` | user | `{kind, date, time, tz, version}` | 201; the first round moves the card to Interview | `invalid_move` 422, `validation_error` 422 | applications, events | Phase 9 (built) |
+| PIPE-8 | `PATCH /api/applications/{id}/rounds/{round_id}` | user | `{date?, time?, tz?, status?, outcome?, version}` | Reschedule, done, cancel, outcome | `invalid_move` 422, `conflict` 409 | applications, events | Phase 9 (built) |
+| PIPE-9 | `PUT /api/applications/{id}/offer` | user | `{offer, version}` | Records or corrects the offer; moves to Offer | `invalid_move` 422, `validation_error` 422 | applications, events | Phase 9 (built) |
+| PIPE-10 | `DELETE /api/applications/{id}?version=` | user | none | Hides the card (undo brings it back) | `conflict` 409 | applications, events | Phase 9 (built) |
+| PIPE-13 | `GET /api/history` | user | `target_type?`, `target_id?`, `limit?`, `cursor?` | `{items, next_cursor}`, newest first | `validation_error` 422 | events | Phase 4 (built) |
+| PIPE-14 | `POST /api/events/{id}/undo` | user | none | `{event_id}` of the reversing entry | `undo_blocked` 409 (with `blocked_by`), `already_undone` 409, `second_application` 409, `not_found` 404 | events | Phase 4 (built) |
+| PIPE-15 | `GET /api/proposals` | user | `status?`, `limit?`, `cursor?` | `{items, next_cursor}` | `validation_error` 422 | proposals | Phase 4 (built) |
+| PIPE-16 | `POST /api/proposals/{id}/approve` | user | `{edited_payload?}` | `{proposal, event_id}` | `stale_proposal` 409, `conflict` 409, `not_found` 404 | proposals, events | Phase 4 (built) |
+| PIPE-17 | `POST /api/proposals/{id}/reject` | user | none | The proposal, rejected | `conflict` 409, `not_found` 404 | proposals | Phase 4 (built) |
 
-### Offers (Phase 9)
+`GET /api/search` also returns `notes: [{application_id, company, role, snippet}]`.
 
-Pay maths runs in code from `tax_tables`, never in the AI.
+### Follow-ups (Phase 9, built)
+
+NxtRole never sends; "sent" records that the owner copied and sent it. The day count is in India.
 
 | ID | Method and path | Auth | Request | Response | Errors | Tables | Phase |
 |---|---|---|---|---|---|---|---|
-| OFFER-1 | `POST /api/applications/{id}/offers` | user (Idempotency-Key) | `{fixed, variable?, bonus?, joining_bonus?, reply_by, …}` | Created offer; application moves to Offer | `validation_error` 422 | offers, applications, events | Phase 9 |
-| OFFER-2 | `GET /api/offers/{id}` | user | `pf_full_basic?` | Offer, CTC parts, monthly in-hand estimate with assumptions and table year, clauses, HR questions | `not_found` 404, `tax_table_missing` 409 | offers, tax_tables | Phase 9 |
-| OFFER-3 | `PATCH /api/offers/{id}` | user | Fields + version | Updated offer | `conflict` 409 | offers, events | Phase 9 |
-| OFFER-4 | `POST /api/offers/{id}/letter` | user | `{file_id}` or `{text}` | 202; identity removed, clauses and HR questions drafted | `file_not_ready` 409 | offers, files, background_jobs | Phase 9 |
-| OFFER-5 | `GET /api/offers/compare` | user | `ids` (2 or more) | Side-by-side comparison | `validation_error` 422 | offers, tax_tables | Phase 9 |
+| FU-1 | `GET /api/follow-ups` | user | none | `{counts, rows: [{application_id, version, day, step, due, next_on, usual, draft}], can_draft}` | - | applications, follow_up_drafts | Phase 9 (built) |
+| FU-2 | `POST /api/follow-ups/{application_id}/draft` | user (10 a minute) | none | `{subject, body}`; written once for the due nudge | `invalid_move` 422, `ai_*` | follow_up_drafts, ai_usage | Phase 9 (built) |
+| FU-3 | `POST /api/follow-ups/{application_id}/sent` | user | `{version}` | `{event_id, application_id}` | `invalid_move` 422, `conflict` 409 | applications, events | Phase 9 (built) |
+| FU-4 | `POST /api/follow-ups/{application_id}/snooze` | user | `{version}` | 3 days | as above | applications, events | Phase 9 (built) |
+| FU-5 | `POST /api/follow-ups/{application_id}/replied`, `/close` | user | `{version}` | Reply recorded, or closed as ghosted | `conflict` 409 | applications, events | Phase 9 (built) |
 
-### Progress, coach and learning (Phases 9 and 10)
+### Offers (Phase 9, built)
 
-Counting is code; AI only words the advice.
+Pay maths runs in code from `app/offers/tax_tables`, never in the AI. `{id}` is the application's id.
 
 | ID | Method and path | Auth | Request | Response | Errors | Tables | Phase |
 |---|---|---|---|---|---|---|---|
-| COACH-1 | `GET /api/progress/overview` | user | `days` (30 or 90) | Funnel, what is working, going cold | - | applications, events, follow_ups | Phases 9 and 10 |
-| COACH-2 | `GET /api/progress/coach` | user | `week_start?` | Weekly report: groups, reply rates, "too few", one change, suggested rule | - | coach_reports, rules | Phases 9 and 10 |
-| COACH-3 | `GET /api/interview-logs` | user | `improve_only?`, `company?` | Logs with questions and drafted answers | - | interview_logs | Phase 10 |
-| COACH-4 | `POST /api/interview-logs` | user (Idempotency-Key) | `{company, role, date, round, outcome, questions[], said?}` | 201; draft-answers job queued | `validation_error` 422 | interview_logs, background_jobs | Phase 10 |
-| COACH-5 | `PATCH /api/interview-logs/{id}` | user | Fields | Updated log | `not_found` 404 | interview_logs | Phase 10 |
-| COACH-6 | `GET /api/progress/learn` | user | none | Skills missing most often, share of matches, resources, plan | - | job_scores, learning_items | Phase 10 |
-| COACH-7 | `PUT /api/learning-items/{skill}` | user | `{status}` | Plan item | `validation_error` 422 | learning_items | Phase 10 |
-| COACH-8 | `GET /api/progress/market` | user | none | Postings, typical pay, median for the owner's target; above or below the median | - | jobs, search_preferences | Phase 10 |
+| OFFER-1 | `PUT /api/applications/{id}/offer` | user | see PIPE-9 | - | - | applications | Phase 9 (built) |
+| OFFER-2 | `GET /api/offers/{id}` | user | `basic_percent?` (10 to 100), `pf_capped?`, `professional_tax?` (0 to 2500) | Parts, totals, monthly estimate (or why there is none), letter, other offers | `not_found` 404, `validation_error` 422 | applications, offer_letters | Phase 9 (built) |
+| OFFER-4 | `PUT /api/offers/{id}/letter` (file bytes, 5 MB), `POST .../letter/text {text}`, `POST .../letter/read` | user (5 a minute) | | `{status: done\|waiting, clauses, questions, problem}` | `unsupported_type` 415, `no_text` 422, `file_too_large` 413, `ai_*` | offer_letters, ai_usage | Phase 9 (built) |
+| OFFER-6 | `DELETE /api/offers/{id}/letter` | user | none | 204 | - | offer_letters | Phase 9 (built) |
+| OFFER-5 | `GET /api/offers/compare` | user | none | The open offers side by side with a note made by code | `validation_error` 422 (fewer than two) | applications, offer_letters | Phase 9 (built) |
+
+### Progress, coach and learning (Phase 9, built)
+
+Counting is code; AI only words the advice and drafts answers.
+
+| ID | Method and path | Auth | Request | Response | Errors | Tables | Phase |
+|---|---|---|---|---|---|---|---|
+| COACH-1 | `GET /api/progress/overview` | user | `days` (30 or 90) | `{funnel, findings, cold, applications}` | `validation_error` 422 | applications, jobs | Phase 9 (built) |
+| COACH-2 | `GET /api/progress/coach` | user | none | Headline, advice, groups ("too few" under 5), week numbers, suggested rule | - | applications, rules, coach_advice | Phase 9 (built) |
+| COACH-2b | `POST /api/progress/coach/words`, `PUT /api/progress/coach/plan?planned=` | user | none | AI wording (kept only if its numbers were counted); "Add to next week" | `ai_*`, `validation_error` 422 | coach_advice, tasks, events | Phase 9 (built) |
+| COACH-3 | `GET /api/interview-logs` | user | none | Logs, questions, suggestions, patterns | - | interview_logs, interview_questions, proposals | Phase 9 (built) |
+| COACH-4 | `POST /api/interview-logs` | user (Idempotency-Key) | `{company, role?, held_on, round?, outcome, questions[1..20], feedback?}` | 201 `{log_id, event_id}` | `validation_error` 422 | interview_logs, events | Phase 9 (built) |
+| COACH-4b | `POST /api/interview-logs/{id}/drafts` | user (5 a minute) | none | `{drafts, problem}`; each draft is a proposal | `not_found` 404 | proposals, ai_usage | Phase 9 (built) |
+| COACH-5 | `PATCH /api/interview-logs/{id}`, `DELETE ...?version=`, `PATCH /api/interview-questions/{id}` | user | with `version` | `{event_id}` | `conflict` 409 | interview_logs, interview_questions, events | Phase 9 (built) |
+| COACH-6 | `GET /api/progress/learn` | user | none | Missing skills of fitting jobs, interview topics, market pay | - | job_scores, jobs | Phase 9 (built) |
+| COACH-7 | `PUT /api/progress/learn {skill, planned}`, `PUT /api/tasks/{id} {done, version}` | user | | `{event_id, task_id}` | `conflict` 409 | tasks, events | Phase 9 (built) |
 
 ### Studio, packs and agents (Phase 10)
 

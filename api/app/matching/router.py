@@ -8,6 +8,7 @@ from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
+from app.applications import notes
 from app.core.deps import CurrentUser
 from app.core.errors import AppError
 from app.core.rate_limit import enforce_rate_limit
@@ -35,8 +36,16 @@ class SearchJob(BaseModel):
     score: int | None
 
 
+class SearchNote(BaseModel):
+    application_id: uuid.UUID
+    company: str
+    role: str
+    snippet: str
+
+
 class SearchResults(BaseModel):
     jobs: list[SearchJob]
+    notes: list[SearchNote]
     # False while the local model cannot be used: only the words were searched.
     by_meaning: bool
 
@@ -92,6 +101,10 @@ async def search(
             )
             for job_id in found.ids
             if (row := rows.get(job_id)) is not None
+        ],
+        notes=[
+            SearchNote(**note.__dict__)
+            for note in await notes.search(current.db, current.user.id, words)
         ],
         by_meaning=found.by_meaning,
     )

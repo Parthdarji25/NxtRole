@@ -8,6 +8,36 @@ export type Match = JobItem & {
   applied: boolean;
 };
 
+export type ItemKind = "interview" | "deadline" | "todo" | "done";
+
+export type WeekItem = {
+  kind: ItemKind;
+  text: string;
+  href: string;
+  /** Set for a task, so that it can be ticked off. */
+  task_id: string | null;
+  version: number | null;
+};
+
+export type Day = { on: string; items: WeekItem[] };
+
+export type Need = {
+  kind: "follow_up" | "offer" | "suggestion";
+  text: string;
+  action: string;
+  href: string;
+};
+
+export type NextInterview = {
+  application_id: string;
+  company: string;
+  role: string;
+  round: string;
+  number: number;
+  starts_at: string;
+  when: string;
+};
+
 export type Today = {
   day: string | null;
   made_at: string | null;
@@ -22,6 +52,11 @@ export type Today = {
     scores_waiting: number;
   };
   needs_you: number;
+  needs: Need[];
+  /** Monday to Sunday. */
+  week: Day[];
+  next_week: string;
+  next_interview: NextInterview | null;
   has_profile: boolean;
   watches: number;
   fresh: Match[];
@@ -36,4 +71,5 @@ export type TodayActions = {
   dismiss: (jobId: string, reason: SkipReason | null) => Promise<void>;
   applied: (jobId: string) => Promise<void>;
   notForMe: (jobId: string, reason: SkipReason) => Promise<void>;
+  tick: (taskId: string, done: boolean, version: number) => Promise<void>;
 };

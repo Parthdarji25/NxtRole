@@ -10,11 +10,11 @@ from sqlalchemy import func, select
 
 from app.applications.models import Application
 from app.brief import build
+from app.brief import week as weeks
 from app.brief.models import Brief
 from app.companies.models import CompanyWatch
 from app.core.deps import CurrentUser, SignedInUser
 from app.history import service as history
-from app.history.models import Proposal
 from app.history.snapshot import not_found
 from app.jobs import listing, service
 from app.jobs.models import Job
@@ -55,8 +55,13 @@ class Today(BaseModel):
     matches: list[Match]
     dismissed: int
     stats: Stats
-    # Suggestions waiting for the owner's approval.
+    # What waits for the owner: offers, follow-ups and suggestions.
     needs_you: int
+    needs: list[weeks.Need]
+    # Monday to Sunday, with the interviews, deadlines and tasks on each day.
+    week: list[weeks.Day]
+    next_week: str
+    next_interview: weeks.NextInterview | None
     has_profile: bool
     watches: int
     # New strong jobs of the last hour.
@@ -80,13 +85,7 @@ async def _matches(current: SignedInUser, rows: list[listing.Row]) -> list[Match
     db, user_id = current.db, current.user.id
     ids = [row.job.id for row in rows]
     applied = set(
-        (
-            await db.scalars(
-                select(Application.job_id).where(
-                    Application.user_id == user_id, Application.job_id.in_(ids)
-                )
-            )
-        ).all()
+        (await db.scalars(build.sent_to(user_id).where(Application.job_id.in_(ids)))).all()
     )
     sources = await listing.source_names(db, ids)
     found = []
@@ -111,9 +110,8 @@ async def _rows(current: SignedInUser, ids: list[uuid.UUID]) -> list[listing.Row
         return []
     db, user_id = current.db, current.user.id
     hidden = await safety.hidden_rules(db, user_id)
-    applied = select(Application.job_id).where(Application.user_id == user_id)
     statement = listing.scope(listing.base(user_id), listing.Filters(), hidden).where(
-        Job.id.in_(ids), Job.id.not_in(applied)
+        Job.id.in_(ids), Job.id.not_in(build.sent_to(user_id))
     )
     found = {
         row.job.id: row
@@ -125,9 +123,7 @@ async def _rows(current: SignedInUser, ids: list[uuid.UUID]) -> list[listing.Row
 async def _shown(current: SignedInUser, made: Brief | None) -> Today:
     db, user_id = current.db, current.user.id
     now = datetime.now(UTC)
-    needs = await db.scalar(
-        select(func.count()).where(Proposal.user_id == user_id, Proposal.status == "pending")
-    )
+    plan = await weeks.week(db, user_id, now)
     watches = await db.scalar(select(func.count()).where(CompanyWatch.user_id == user_id))
     matches: list[Match] = []
     dismissed = 0
@@ -150,7 +146,11 @@ async def _shown(current: SignedInUser, made: Brief | None) -> Today:
         matches=matches,
         dismissed=dismissed,
         stats=Stats.model_validate(made.stats) if made else Stats(),
-        needs_you=int(needs or 0),
+        needs_you=len(plan.needs),
+        needs=plan.needs,
+        week=plan.days,
+        next_week=plan.next_week,
+        next_interview=plan.next_interview,
         has_profile=await profiles.approved(db, user_id) is not None,
         watches=int(watches or 0),
         fresh=await _matches(current, fresh_rows),

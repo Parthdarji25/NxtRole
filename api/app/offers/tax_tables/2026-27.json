@@ -1,0 +1,41 @@
+{
+  "financial_year": "2026-27",
+  "regime": "new",
+  "starts": "2026-04-01",
+  "ends": "2027-03-31",
+  "checked_on": "2026-11-29",
+  "sources": [
+    {
+      "what": "Slab rates, the standard deduction of 75000 rupees, and no tax up to 1200000 rupees of taxable income",
+      "url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/feb/doc202521492801.pdf",
+      "read": "directly"
+    },
+    {
+      "what": "The Budget 2026-27 speech, which names no change to these personal rates",
+      "url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/feb/doc202621775901.pdf",
+      "read": "directly"
+    },
+    {
+      "what": "Rebate of 60000 rupees with marginal relief, surcharge rates and thresholds, and 4 percent cess",
+      "url": "https://www.incometaxindia.gov.in/w/tax-rates%E2%80%8B",
+      "read": "from search result summaries only: the site refused automated reading"
+    }
+  ],
+  "standard_deduction": 75000,
+  "slabs": [
+    { "up_to": 400000, "percent": 0 },
+    { "up_to": 800000, "percent": 5 },
+    { "up_to": 1200000, "percent": 10 },
+    { "up_to": 1600000, "percent": 15 },
+    { "up_to": 2000000, "percent": 20 },
+    { "up_to": 2400000, "percent": 25 },
+    { "up_to": null, "percent": 30 }
+  ],
+  "rebate": { "taxable_up_to": 1200000, "at_most": 60000 },
+  "surcharge": [
+    { "above": 5000000, "percent": 10 },
+    { "above": 10000000, "percent": 15 },
+    { "above": 20000000, "percent": 25 }
+  ],
+  "cess_percent": 4
+}

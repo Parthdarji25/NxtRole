@@ -7,14 +7,18 @@ from app.brief.models import Brief
 from app.companies.models import Company, CompanyWatch
 from app.core.idempotency import IdempotencyKey
 from app.files.models import File
+from app.followups.models import FollowUpDraft
 from app.history.models import Event, Proposal
 from app.jobs.models import Job, JobContactKey, JobSighting, UserJobState
 from app.matching.models import EvalLabel, EvalRun, JobScore, ProfileEmbedding
 from app.notify.models import Notification, PushSubscription
+from app.offers.models import OfferLetter
 from app.preferences.models import SearchPreferences
 from app.profile.models import ProfileVersion
+from app.progress.models import CoachAdvice, InterviewLog, InterviewQuestion
 from app.rules.models import Rule
 from app.sources.models import Source
+from app.tasks.models import Task
 from app.trust.models import TrustCheck, TrustReport
 from app.user_settings.models import UserSettings
 from app.users.models import User
@@ -27,18 +31,23 @@ __all__ = [
     "Application",
     "BackgroundJob",
     "Brief",
+    "CoachAdvice",
     "Company",
     "CompanyWatch",
     "EvalLabel",
     "EvalRun",
     "Event",
     "File",
+    "FollowUpDraft",
     "IdempotencyKey",
+    "InterviewLog",
+    "InterviewQuestion",
     "Job",
     "JobContactKey",
     "JobScore",
     "JobSighting",
     "Notification",
+    "OfferLetter",
     "ProfileEmbedding",
     "ProfileVersion",
     "Proposal",
@@ -47,6 +56,7 @@ __all__ = [
     "Rule",
     "SearchPreferences",
     "Source",
+    "Task",
     "TrustCheck",
     "TrustReport",
     "User",

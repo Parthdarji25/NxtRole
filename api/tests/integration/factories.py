@@ -17,18 +17,23 @@ from app.db.models import (
     Application,
     BackgroundJob,
     Brief,
+    CoachAdvice,
     Company,
     CompanyWatch,
     EvalLabel,
     EvalRun,
     Event,
     File,
+    FollowUpDraft,
     IdempotencyKey,
+    InterviewLog,
+    InterviewQuestion,
     Job,
     JobContactKey,
     JobScore,
     JobSighting,
     Notification,
+    OfferLetter,
     ProfileEmbedding,
     ProfileVersion,
     Proposal,
@@ -37,6 +42,7 @@ from app.db.models import (
     Rule,
     SearchPreferences,
     Source,
+    Task,
     TrustCheck,
     TrustReport,
     User,
@@ -156,7 +162,16 @@ async def one_row_in_every_table(settings: Settings, email: str) -> uuid.UUID:
                 UserSettings(user_id=user.id),
                 AgentRun(user_id=user.id, kind="morning"),
                 Brief(user_id=user.id, day=date(2026, 11, 29)),
-                Application(user_id=user.id, job_id=job.id),
+                Application(id=(application := uuid.uuid4()), user_id=user.id, job_id=job.id),
+                InterviewLog(
+                    id=(log := uuid.uuid4()),
+                    user_id=user.id,
+                    company="x",
+                    held_on=date(2026, 11, 28),
+                    outcome="waiting",
+                ),
+                Task(user_id=user.id, kind="learn", key="learn:x", title="x"),
+                CoachAdvice(user_id=user.id, week=date(2026, 11, 23), numbers_hash="x"),
                 PushSubscription(
                     user_id=user.id,
                     endpoint=f"https://fcm.googleapis.com/{secrets.token_hex(8)}",
@@ -169,9 +184,17 @@ async def one_row_in_every_table(settings: Settings, email: str) -> uuid.UUID:
             ]
         )
         await session.flush()
-        # After the version they point at.
+        # After the rows they point at.
         session.add_all(
             [
+                FollowUpDraft(user_id=user.id, application_id=application, kind="nudge_1"),
+                OfferLetter(
+                    user_id=user.id,
+                    application_id=application,
+                    redacted_text="x",
+                    status="waiting",
+                ),
+                InterviewQuestion(user_id=user.id, log_id=log),
                 ProfileEmbedding(
                     profile_version_id=version,
                     user_id=user.id,

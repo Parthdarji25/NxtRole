@@ -22,7 +22,8 @@ YOU = "you"
 
 def check_payload(change: Change, payload: dict[str, Any]) -> dict[str, Any]:
     try:
-        return change.payload.model_validate(payload).model_dump(mode="json")
+        checked = change.payload.model_validate(payload)
+        return checked.model_dump(mode="json", exclude_unset=change.partial)
     except ValidationError as error:
         fields = [
             {"field": ".".join(str(part) for part in item["loc"]), "message": item["msg"]}
@@ -60,6 +61,8 @@ async def apply_change(
             status_code=409,
             extra={"current_version": now.version},
         )
+    if change.partial:
+        values = {name: value for name, value in values.items() if now.values[name] != value}
     before = {name: now.values[name] for name in values}
     if before == values:
         return None
@@ -179,7 +182,7 @@ async def approve(
         proposal.kind,
         proposal.target_id,
         proposal.payload,
-        expected_version=proposal.base_version,
+        expected_version=(proposal.base_version if CHANGES[proposal.kind].checks_version else None),
         actor=proposal.created_by,
         proposal_id=proposal.id,
         stale_code="stale_proposal",

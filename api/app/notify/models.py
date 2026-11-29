@@ -35,7 +35,11 @@ class PushSubscription(Record, Base):
 class Notification(Record, Base):
     __tablename__ = "notifications"
     __table_args__ = (
-        CheckConstraint("kind IN ('new_job', 'brief', 'ai_limits', 'run_failed')", name="kind"),
+        CheckConstraint(
+            "kind IN ('new_job', 'brief', 'ai_limits', 'run_failed', "
+            "'follow_up', 'interview', 'offer')",
+            name="kind",
+        ),
         CheckConstraint(
             "status IN ('pending', 'sent', 'skipped', 'failed', 'expired')", name="status"
         ),

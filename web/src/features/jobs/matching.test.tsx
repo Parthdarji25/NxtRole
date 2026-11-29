@@ -130,16 +130,28 @@ describe("search", () => {
     renderSignedIn(<SearchResults query={query} onChosen={() => {}} />, routes);
 
   it("lists what was found, with where each result leads", async () => {
-    await open(" react ", { [SEARCH]: [ok({ jobs: [found], by_meaning: false })] });
+    await open(" react ", {
+      [SEARCH]: [
+        ok({
+          jobs: [found],
+          notes: [{ application_id: "a1", company: "Notes company", role: "UI", snippet: "react" }],
+          by_meaning: false,
+        }),
+      ],
+    });
 
-    expect(await screen.findByText("1 result for “react”")).toBeVisible();
+    expect(await screen.findByText("2 results for “react”")).toBeVisible();
+    expect(screen.getByRole("link", { name: /Notes company/ })).toHaveAttribute(
+      "href",
+      "/pipeline?card=a1",
+    );
     expect(screen.getByRole("link", { name: /UI Engineer/ })).toHaveAttribute("href", "/jobs/j1");
     expect(screen.getByText("Test company · Pune · 88% match")).toBeVisible();
     expect(screen.getByText("Searching words only for now.")).toBeVisible();
   });
 
   it("says when nothing is found", async () => {
-    await open("react", { [SEARCH]: [ok({ jobs: [], by_meaning: true })] });
+    await open("react", { [SEARCH]: [ok({ jobs: [], notes: [], by_meaning: true })] });
 
     expect(await screen.findByText(/Nothing found\./)).toBeVisible();
   });
