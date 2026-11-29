@@ -22,6 +22,7 @@ const NEED_NAMES: Record<Need["kind"], string> = {
   offer: "Offer",
   follow_up: "Follow-up",
   suggestion: "Suggestion",
+  pack: "Application pack",
 };
 
 const matchesWords = (count: number) => `${count} strong ${count === 1 ? "match" : "matches"}`;

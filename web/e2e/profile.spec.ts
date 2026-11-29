@@ -95,8 +95,11 @@ test.describe("on a desktop", () => {
     await expect(notice).toHaveValue("30");
     await accessibleAndNotWide(page, "search settings");
 
+    // With approved facts the resume builder opens, built from them.
     await open(page, "/resume");
-    await expect(heading(page, "Your facts are approved")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save this resume" })).toBeVisible();
+    await expect(page.getByRole("article", { name: "Resume preview" })).toContainText("React");
+    await accessibleAndNotWide(page, "resume");
 
     // The same file again: nothing is stored twice, and approving makes version 2.
     await open(page, "/onboarding?step=1");

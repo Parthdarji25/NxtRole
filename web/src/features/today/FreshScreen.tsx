@@ -2,20 +2,23 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { Screen } from "@/components/layout/screen";
 import { EmptyScreenState } from "@/components/states/EmptyScreenState";
 import { ErrorState, ListSkeleton } from "@/components/states/states";
 import { TrustBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { FormProblem } from "@/components/ui/form-problem";
 import { Panel } from "@/components/ui/layout";
 import { EMPTY_STATES } from "@/content/emptyStates";
 import { ALERTS } from "@/features/alerts/AlertsContainer";
 import { clockWords, type Alerts } from "@/features/alerts/AlertsPanel";
 import { ageWords, placeWords, salaryWords } from "@/features/jobs/format";
 import { NotForMe } from "@/features/jobs/NotForMe";
+import { startPack } from "@/features/studio/api";
 import { api } from "@/lib/api";
-import { reasonFor } from "@/lib/useAction";
+import { reasonFor, useAction } from "@/lib/useAction";
 
 import { useToday, useTodayActions } from "./TodayScreen";
 import type { Match, TodayActions } from "./types";
@@ -28,6 +31,11 @@ export function alertRule(alerts: Alerts): string {
 }
 
 function FreshCard({ match, actions, now }: { match: Match; actions: TodayActions; now: Date }) {
+  const router = useRouter();
+  const pack = useAction(async () => {
+    const made = await startPack(match.id);
+    router.push(`/studio/packs/${made.document_id}`);
+  });
   return (
     <Panel className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
@@ -51,6 +59,10 @@ function FreshCard({ match, actions, now }: { match: Match; actions: TodayAction
           Open the job <span aria-hidden="true">→</span>
         </Link>
       </Button>
+      <Button loading={pack.busy} onClick={() => void pack.run()}>
+        Make pack
+      </Button>
+      <FormProblem>{pack.problem}</FormProblem>
       <NotForMe
         chosen={null}
         onChoose={async (reason) => {

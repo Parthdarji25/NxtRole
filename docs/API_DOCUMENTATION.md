@@ -359,51 +359,56 @@ Counting is code; AI only words the advice and drafts answers.
 | COACH-6 | `GET /api/progress/learn` | user | none | Missing skills of fitting jobs, interview topics, market pay | - | job_scores, jobs | Phase 9 (built) |
 | COACH-7 | `PUT /api/progress/learn {skill, planned}`, `PUT /api/tasks/{id} {done, version}` | user | | `{event_id, task_id}` | `conflict` 409 | tasks, events | Phase 9 (built) |
 
-### Studio, packs and agents (Phase 10)
+### Studio, packs and agents (Phase 10, built)
 
-Slow work returns 202 and a run id; the browser polls `GET /api/agent-runs/{id}` (D-038).
+Slow work returns `202` with a `run_id`; the browser reads the document or brief again every few seconds (D-038, D-064). All rows are the
+signed-in person's own.
 
-| ID | Method and path | Auth | Request | Response | Errors | Tables | Phase |
-|---|---|---|---|---|---|---|---|
-| STUDIO-1 | `GET /api/documents` | user | `status`, `kind` | Drafts needing review | - | documents, document_versions | Phase 10 |
-| STUDIO-2 | `GET /api/documents/{id}` | user | none | Document with versions, checks, placeholders | `not_found` 404 | documents, document_versions | Phase 10 |
-| STUDIO-3 | `PATCH /api/documents/{id}` | user | `{body parts}` + version | New version by `you` | `conflict` 409 | documents, document_versions, events | Phase 10 |
-| STUDIO-4 | `POST /api/documents/{id}/rewrite` | user (Idempotency-Key) | `{tone? or part?}` | 202 `{run_id}`; result returns as a pending version the owner accepts or keeps their own | `ai_unavailable` 503 (queued as Drafts pending) | documents, background_jobs, agent_runs | Phase 10 |
-| STUDIO-5 | `POST /api/documents/{id}/approve` | user | none | Approved version saved; history row | `blocked_placeholders` 409, `claims_unchecked` 409 | documents, document_versions, events | Phase 10 |
-| STUDIO-6 | `POST /api/documents/{id}/mark-sent` | user | none | Marked sent (the owner sent it) | `not_approved` 409 | documents, events | Phase 10 |
-| STUDIO-7 | `POST /api/documents/{id}/remind` | user | `{at}` | A reminder is queued (not a scheduled send) | `validation_error` 422 | notifications, documents | Phase 10 |
-| STUDIO-8 | `POST /api/studio/packs` | user (Idempotency-Key) | `{job_id}` | 202 `{run_id, document_id}` | `risky_job` 409, `profile_not_approved` 409, `ai_unavailable` 503 | documents, agent_runs, background_jobs, jobs, trust_checks, profile_versions | Phase 10 |
-| STUDIO-9 | `GET /api/agent-runs/{id}` | user | none | Status, steps so far, tool-call count, rewrites, blanks, waiting-for-approval | `not_found` 404 | agent_runs | Phase 10 |
-| STUDIO-10 | `POST /api/agent-runs/{id}/cancel` | user | none | Cancelled | `not_found` 404 | agent_runs | Phase 10 |
-| STUDIO-11 | `GET /api/agent-log` | user | `cursor` | What ran while the owner was away, with results, links and undo | - | agent_runs, events, run_logs | Phase 10 |
+| ID | Method and path | Request | Response and rules | Errors |
+|---|---|---|---|---|
+| STUDIO-1 | `GET /api/documents` | - | Drafts, and what waits on other screens (follow-ups, interview answers) | - |
+| STUDIO-2 | `GET /api/documents/{id}` | - | The shown version, checks, blanks, versions, job, keyword coverage, the run's steps | `not_found` 404 |
+| STUDIO-3 | `PUT /api/documents/{id}` | `{version, body}` | A new version made by you. A pack: `bullets`, `note`, `answers`; a message: `subject`, `body` | `conflict` 409, `validation_error` 422, `not_ready` 409 |
+| STUDIO-4 | `POST /api/documents/pack` | `{job_id, tone}` | `202 {document_id, run_id}`; one live pack per job; 5 a minute | `risky_job` 409, `profile_not_approved` 409 |
+| STUDIO-5 | `POST /api/documents/{id}/retry` | - | `202`; carries on a waiting or cut-off run | `not_ready` 409 |
+| STUDIO-6 | `POST /api/documents` | `{kind, application_id, tone, context}`, `Idempotency-Key` | A cover letter, referral ask, recruiter reply, manager note or negotiation email; 10 a minute | `claims_unchecked` 502, `ai_limits_reached` 503 |
+| STUDIO-7 | `POST /api/documents/{id}/rewrite` | `{version, tone, replace_edits}` | A new AI version | `edited_by_you` 409 (send `replace_edits`), `conflict` 409 |
+| STUDIO-8 | `POST /api/documents/{id}/approve` | `{version}` | Approved; lets a paused agent finish | `blocked_placeholders` 409 (lists blanks), `not_ready` 409 |
+| STUDIO-9 | `POST /api/documents/{id}/sent` | `{version}` | Marks that **you** sent it | `not_approved` 409 |
+| STUDIO-10 | `DELETE /api/documents/{id}?version=` | - | Hides it; Undo brings it back | `conflict` 409 |
+| STUDIO-11 | `GET`, `PUT /api/settings/agents` | `{overnight_packs, version}` | Whether the morning run drafts packs | `conflict` 409 |
 
-### Resume (Phase 10)
+Every change answers with an `event_id` for Undo (`POST /api/events/{id}/undo`).
+
+### Resume (Phase 10, built)
 
 Scores and checks are code; wording help is AI through the gateway.
 
-| ID | Method and path | Auth | Request | Response | Errors | Tables | Phase |
-|---|---|---|---|---|---|---|---|
-| RES-1 | `GET /api/resume` | user | none | Master resume from approved facts, templates, named versions | `profile_not_approved` 409 | profile_versions, documents, user_settings | Phase 10 |
-| RES-2 | `POST /api/resume/tailor` | user (Idempotency-Key) | `{job_id}` | 202; tailored version with only confirmed facts | `profile_not_approved` 409 | documents, document_versions, jobs, background_jobs | Phase 10 |
-| RES-3 | `GET /api/resume/keywords` | user | `job_id` | In resume, missing, suggestions | `not_found` 404 | jobs, documents, learning_items | Phase 10 |
-| RES-4 | `GET /api/resume/ats` | user | `job_id?` | Score out of 100, "fix these first" list | - | documents | Phase 10 |
-| RES-5 | `POST /api/resume/skills` | user | `{skill}` | A proposal to add the skill to the profile | `validation_error` 422 | proposals | Phase 10 |
-| RES-6 | `POST /api/resume/export` | user (Idempotency-Key) | `{format: tex \| pdf, version_id}` | 202; file ready later (private, signed) | `blocked_placeholders` 409 | documents, files, background_jobs | Phase 10 |
-| RES-7 | `POST /api/resume/parse-pdf` | user | `{file_id}` | 202; what an ATS reads | `file_not_ready` 409 | files, background_jobs | Phase 10 |
+| ID | Method and path | Request | Response and rules | Errors |
+|---|---|---|---|---|
+| RES-1 | `GET /api/resume` | `id?`, `job_id?` | The saved version or one built from approved facts, ATS check, keyword match, jobs to tailor for | `not_found` 404 |
+| RES-2 | `POST /api/resume` | `{title, body, job_id?}` | Saves a named version (changes use STUDIO-3) | `profile_not_approved` 409, `too_many` 409 |
+| RES-3 | `GET /api/resume/{id}/tex` | - | The LaTeX file, special characters escaped | `blocked_placeholders` 409 |
+| RES-4 | `POST /api/resume/{id}/review` | `job_id` | Suggested wording, only lines the facts support; the number left out; 5 a minute | `profile_not_approved` 409, `ai_limits_reached` 503 |
+| RES-5 | `PUT /api/resume/parse` | the PDF's bytes | The text, headings and warnings a hiring system would get. Read in memory, not stored | `unsupported_file`, `file_too_large` |
 
-### Prepare and company briefs (Phase 10)
+The PDF is made by the browser's print of the A4 page. "I don't have this yet" uses `PUT /api/progress/learn`.
 
-Every claim carries a source link and date; gaps say "Not found in any source".
+### Prepare and company briefs (Phase 10, built)
 
-| ID | Method and path | Auth | Request | Response | Errors | Tables | Phase |
-|---|---|---|---|---|---|---|---|
-| PREP-1 | `GET /api/prepare` | user | none | Upcoming interviews from Pipeline | - | applications, rounds | Phase 10 |
-| PREP-2 | `GET /api/prepare/{application_id}` | user | none | Six-section brief, plan checklist, sources, age | `not_found` 404, `brief_pending` 202 | research_briefs, applications | Phase 10 |
-| PREP-3 | `POST /api/prepare/{application_id}/refresh` | user | none | 202; research job queued | `rate_limited` 429 | background_jobs, agent_runs | Phase 10 |
-| PREP-4 | `GET /api/companies/{id}/brief` | user | none | Company brief and owner history | `not_found` 404 | research_briefs, companies, applications, contacts | Phase 10 |
-| PREP-5 | `POST /api/companies/{id}/brief/refresh` | user | none | 202 | `rate_limited` 429 | background_jobs, agent_runs | Phase 10 |
-| PREP-6 | `POST /api/mock-interviews` | user | `{application_id?, from_question?}` | Started session with 10 questions (text only) | `brief_pending` 409 | mock_interviews, research_briefs | Phase 10 |
-| PREP-7 | `POST /api/mock-interviews/{id}/answer` | user | `{index, answer}` | Feedback on how it sounded and what to improve | `ai_unavailable` 503 | mock_interviews, background_jobs | Phase 10 |
+Every item carries a source link and date; gaps say "Not found in any source".
+
+| ID | Method and path | Request | Response and rules | Errors |
+|---|---|---|---|---|
+| PREP-1 | `GET /api/prepare` | - | Applications at the interview stage, nearest first | - |
+| PREP-2 | `GET /api/prepare/{application_id}` | - | Company view, rounds, asked and predicted questions, pay in similar posts (3 or more), plan | `not_found` 404 |
+| PREP-3 | `PUT /api/prepare/{application_id}/plan` | `{done: [section]}` | Sections read | `validation_error` 422 |
+| PREP-4 | `POST /api/prepare/{application_id}/predict` | - | Likely questions, each with words quoted from the post | `ai_limits_reached` 503 |
+| PREP-5 | `GET /api/companies/{id}/brief` | - | Brief, sources, age, whether research runs or waits, your history there | `not_found` 404 |
+| PREP-6 | `POST /api/companies/{id}/research` | - | `202 {run_id}`; 10 an hour; a brief is reused for 7 days | `not_found` 404, `rate_limited` 429 |
+| PREP-7 | `POST /api/mock-interviews` | `{application_id, question?}` | Ten typed questions | `not_found` 404 |
+| PREP-8 | `GET /api/mock-interviews/{id}` | - | Questions, answers, feedback | `not_found` 404 |
+| PREP-9 | `POST /api/mock-interviews/{id}/answer` | `{index, answer, version}` | Saves the answer, then feedback. The answer is kept even if the AI cannot reply | `conflict` 409, `ai_limits_reached` 503 |
 
 ### Ask NxtRole (Phase 11)
 

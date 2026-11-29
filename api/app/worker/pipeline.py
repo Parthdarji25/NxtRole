@@ -1,7 +1,8 @@
 """The scheduled work (J1 and J2, D-030, D-040).
 
 morning: read the watched boards, check trust, score, make today's brief, queue alerts,
-         draft follow-ups that are due and remind about interviews and offers.
+         draft follow-ups that are due, remind about interviews and offers, and draft
+         packs for the best matches.
 radar:   read the boards, score only what is new, queue alerts for strong fresh jobs.
 
 Only one run at a time (a lock in Redis). Every step can be run again without making
@@ -23,11 +24,13 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.agents import runner
 from app.ai.budget import Budget
 from app.ai.gateway import Gateway
 from app.ai.transport import Transport
 from app.ai.usage import UsageLog
 from app.brief import build as brief
+from app.companies.detect import FetchPage
 from app.companies.models import CompanyWatch
 from app.config import Settings
 from app.core.time import IST
@@ -43,11 +46,12 @@ from app.notify.push import Message, Pusher
 from app.profile import reading
 from app.rules import filter as rule_filter
 from app.rules import repository as rules
+from app.sources import safe_fetch
 from app.sources.base import JsonGetter
 from app.trust.judge import judge_descriptions
 from app.trust.models import TrustCheck
 from app.user_settings import safety
-from app.worker import reminders, runs
+from app.worker import agents, reminders, runs
 from app.worker.locks import run_lock
 from app.worker.models import BackgroundJob
 
@@ -80,6 +84,8 @@ class Parts:
     ai: bool
     say: Callable[[str], None] = print
     sleep: Callable[[float], Any] = asyncio.sleep
+    # How agents read public web pages.
+    fetch_page: FetchPage = safe_fetch.fetch_page
 
 
 def _gateway(parts: Parts, user_id: uuid.UUID) -> Gateway:
@@ -168,7 +174,8 @@ async def _new_jobs(
 
 async def _last_run(db: AsyncSession, user_id: uuid.UUID, before: uuid.UUID) -> datetime | None:
     for run in await runs.latest(db, user_id):
-        if run.id != before and run.status == "done":
+        scheduled = run.kind in ("morning", "radar")
+        if scheduled and run.id != before and run.status == "done":
             return run.created_at
     return None
 
@@ -291,6 +298,19 @@ async def _for_user(
         pipeline = await reminders.run(parts.sessions, gateway, user_id, now)
         counts["drafts"] = pipeline.drafts
         queued += pipeline.queued
+    if parts.ai:
+        counts["packs"] = await agents.run(
+            runner.Parts(
+                settings=parts.settings,
+                sessions=parts.sessions,
+                redis=parts.redis,
+                ai_transport=parts.transport,
+                fetch_page=parts.fetch_page,
+            ),
+            user_id,
+            kind == "morning",
+            now,
+        )
     counts["alerts_queued"] = queued
     return counts, scored.stopped
 

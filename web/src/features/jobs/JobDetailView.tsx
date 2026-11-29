@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { TrustBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FormProblem } from "@/components/ui/form-problem";
@@ -27,6 +28,8 @@ export type JobActions = {
   label: (label: Label | null) => Promise<void>;
   /** The owner applied on the company's own page. */
   applied: () => Promise<void>;
+  /** Starts an application pack and opens it. */
+  pack: () => Promise<void>;
 };
 
 const LEVEL_NOTES = {
@@ -52,9 +55,11 @@ export function JobDetailView({
   const hide = useAction(actions.hideSimilar);
   const show = useAction(actions.show);
   const applied = useAction(actions.applied);
+  const pack = useAction(actions.pack);
   // A post with red flags, or one added by hand, has no page known to be the company's.
   const known = level !== "risky" && !job.added_by_you;
-  const problem = save.problem ?? keep.problem ?? hide.problem ?? show.problem ?? applied.problem;
+  const problem =
+    save.problem ?? keep.problem ?? hide.problem ?? show.problem ?? applied.problem ?? pack.problem;
   const link = job.apply_url ?? job.url;
   const others = job.sightings.length - 1;
 
@@ -146,6 +151,16 @@ export function JobDetailView({
                   {known ? "Open the official job page" : "Open the posting"}{" "}
                   <span aria-hidden="true">↗</span>
                 </a>
+              </Button>
+            )}
+            {!risky && !job.closed_at && (
+              <Button loading={pack.busy} onClick={() => void pack.run()}>
+                Make application pack
+              </Button>
+            )}
+            {!risky && (
+              <Button asChild>
+                <Link href={`/companies/${job.company_id}`}>Research the company</Link>
               </Button>
             )}
             {job.state.hidden && (

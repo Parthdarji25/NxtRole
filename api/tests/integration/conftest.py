@@ -75,7 +75,7 @@ def migrated_database(alembic_config: Config, test_settings: Settings) -> None:
 
 
 # Configuration created by a migration, not data: kept between tests and made new again.
-KEPT = "('alembic_version', 'sources')"
+KEPT = "('alembic_version', 'sources', 'checkpoint_migrations')"
 RESET_SOURCES = (
     "UPDATE sources SET status = 'ok', last_run_at = NULL, last_ok_at = NULL, "
     "last_error = NULL, next_retry_at = NULL"
@@ -89,8 +89,9 @@ async def empty_everything(settings: Settings) -> None:
             await connection.scalars(
                 text(
                     # KEPT is written above, not taken from any input.
-                    "SELECT quote_ident(tablename) FROM pg_tables "  # noqa: S608
-                    f"WHERE schemaname = 'public' AND tablename NOT IN {KEPT}"
+                    "SELECT quote_ident(schemaname) || '.' || quote_ident(tablename) "  # noqa: S608
+                    "FROM pg_tables WHERE schemaname IN ('public', 'langgraph') "
+                    f"AND tablename NOT IN {KEPT}"
                 )
             )
         ).all()

@@ -143,3 +143,11 @@ Every setting comes from environment variables through **one module** (`api/app/
 - Run `uv run alembic upgrade head` in `api/` (adds migration `0010`), then restart the API.
 - Nothing new to configure: no new keys.
 - **Every April, after the Budget:** add the new year's file in `api/app/offers/tax_tables/` (see D-063) and check one example by hand.
+
+## Phase 10: after updating
+
+- In `api/`: `uv sync` (adds LangGraph), then `uv run alembic upgrade head` (adds migration `0011`, including the schema `langgraph`), then restart.
+- Nothing new to configure: no new keys. Agents use the same Groq key.
+- Production (Phase 15): agent runs happen in the API process after the answer is sent, and the checkpointer connects with the app's database login.
+  Check both on the chosen host and database pooler (KI-066).
+

@@ -1,15 +1,9 @@
 import type { Metadata } from "next";
 
-import { Screen } from "@/components/layout/screen";
-import { EmptyScreenState } from "@/components/states/EmptyScreenState";
-import { EMPTY_STATES } from "@/content/emptyStates";
+import { PrepareListScreen } from "@/features/prepare/PrepareScreen";
 
 export const metadata: Metadata = { title: "Prepare" };
 
-export default function PrepareListPage() {
-  return (
-    <Screen title="Prepare" lead="Your upcoming interviews.">
-      <EmptyScreenState content={EMPTY_STATES.prepareList} />
-    </Screen>
-  );
+export default function Page() {
+  return <PrepareListScreen />;
 }

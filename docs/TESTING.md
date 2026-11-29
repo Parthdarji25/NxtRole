@@ -131,6 +131,32 @@ Tests and browser tests answer from these files and never call a job board.
 The browser journey cannot move the server's clock, so the test server gives its `pipeline-` accounts one application sent eight days earlier. Exact day
 boundaries are tested in `test_follow_up_rules.py`.
 
+## 1i. Agents, Studio, resume and preparation (Phase 10)
+
+| File | What it checks |
+|---|---|
+| `integration/test_agents.py` | Pack to approval, blanks, invented claims rewritten then removed, the second model's veto, waiting for the AI, resume after a restart, token budget, one pack per job, risky and closed jobs, edits kept, research sources and namesakes, message drafts, agent settings, privacy of runs |
+| `integration/test_resume_and_prepare.py` | Built resume, versions, ATS, keywords, `.tex`, wording review, PDF reading, interview list, predicted questions, pay, mock interview |
+| `unit/test_agent_rules.py` | Claim checks, skill words, LaTeX escaping, ATS rules, page reading |
+| `web/src/features/studio/agents.test.tsx`, `web/e2e/studio.spec.ts` | Screens and forms; the journey on desktop and phone with accessibility checks |
+
+The AI and the web are stand-ins in these tests. The model's real behaviour is measured by the tailoring check below.
+
+**Tailoring check (live).** `uv run python -m tests.eval_packs report.json` writes packs for 20 public job posts, read that day, from the **invented**
+facts of `tests/record_scores.py`, with the real models. It counts removed and kept lines and any skill or number in a kept line that no fact states;
+read the kept lines too, because code cannot judge meaning. It uses much of the free daily allowance.
+
+**Results, 29 Nov 2026** (real models: `openai/gpt-oss-120b` writing, `qwen/qwen3.8-27b` judging):
+
+| Run | Facts used | Packs | Resume lines kept | Skills or numbers not in the facts (counted by code) | What reading the lines showed |
+|---|---|---|---|---|---|
+| 1 | 7 bare facts (a role, years, skills) | 20 of 20 | 35 | 0 | The writer described work nobody stated; the judge removed most of it and also rejected most cover notes for naming the company. Some unproven lines passed |
+| 2 (improved prompts, letters checked sentence by sentence) | The 20 facts the model read from the invented resume | 8 of 8 | 34 (1 note left blank) | 0 | 25 lines stayed within the facts. 9 tacked on a reading of a fact ("…, ensuring reliable releases") |
+
+After run 2 a code check was added that removes such tacked-on endings. Applied to the saved results of run 2 it catches those 9 lines and none of
+the other 25; it has **not** been run live since. Cover-note sentences rely on the second model's judgement, and a few readings of facts passed it, so
+read a pack before you approve it (KI-069).
+
 ## 2. Folder layout
 
 ```
@@ -249,28 +275,28 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 | E-40 | Offer without variable pay; new financial year; no tax table | 9 | Estimate works or says "Tax table not available for this year" | `test_offer_estimate_cases` | passing |
 | E-41 | Offer letter text with personal data | 9 | Identity removed before AI | `test_offer_letter_redaction`, `test_identity_is_removed_from_a_letter_before_it_is_kept_or_sent` | passing |
 | E-42 | LinkedIn CSV: other columns, odd encoding, duplicates, huge | 11 | Clear errors; bad rows skipped and counted; limits | `test_contacts_csv_variants` | planned |
-| E-43 | Pack with thin job text, missing answer, claim failing twice | 10 | Blanks flagged; failed claims removed or flagged; pack not approved | `test_pack_blank_and_failed_claims` | planned |
-| E-44 | An agent run is interrupted (tab closed, restart) | 10 | Run survives and resumes on approval | `test_agent_resumes_after_restart` | planned |
-| E-45 | A pack requested twice (double tap) | 10 | One pack | `test_pack_request_dedupe` | planned |
+| E-43 | Pack with thin job text, missing answer, claim failing twice | 10 | Blanks flagged; failed claims removed or flagged; pack not approved | `test_pack_blank_and_failed_claims` | passing |
+| E-44 | An agent run is interrupted (tab closed, restart) | 10 | Run survives and resumes on approval | `test_agent_resumes_after_restart`, `test_a_pack_waits_for_the_ai_and_resumes_where_it_stopped` | passing |
+| E-45 | A pack requested twice (double tap) | 10 | One pack | `test_one_pack_a_job_and_never_for_a_risky_one` | passing |
 | E-46 | Asking for another user's data or something destructive | 11 | Refused; attempt logged | `test_ask_cross_user_and_destructive_refused` | planned |
 | E-47 | A streaming answer is cut off | 11 | Partial answer kept with retry | `e2e: ask_stream_interrupted` | planned |
 | E-48 | A chat older than 30 days | 11, 14 | Deleted by clean-up | `test_cleanup_deletes_old_chats` | planned |
 | E-49 | A revoked or leaked MCP token | 11 | Stops at once; calls limited and logged | `test_mcp_revoked_token_rejected` | planned |
 | E-50 | Quiet hours cross midnight; IST and UTC; the daily cap | 8 | Honoured across midnight; cap resets at midnight IST | `test_alert_quiet_hours_and_cap` | planned |
 | E-51 | Reduced motion, 200% zoom, dark theme, keyboard, screen reader | 3 to 13 | All journeys still work | `accessibility.spec.ts` and `@E-51` tests in `shell.spec.ts` and `tokens.test.ts` | passing for Phase 3 screens; repeat each phase |
-| E-52 | Resume placeholders `[N]`, over one page, LaTeX special characters | 10 | Export blocked until filled; page warning; characters escaped | `test_resume_export_blocks_placeholders`; `test_tex_escaping` | planned |
-| E-53 | A small company with almost no public information | 10 | "Not found in any source"; nothing invented | `test_brief_not_found_fields` | planned |
-| E-54 | A company brief older than 7 days | 10 | Marked old; refreshed on request | `test_brief_expiry_flag` | planned |
+| E-52 | Resume placeholders `[N]`, over one page, LaTeX special characters | 10 | Export blocked until filled; page warning; characters escaped | `test_resume_versions_blanks_keywords_and_downloads`, `test_latex_commands_in_the_words_are_only_text`, `test_a_long_resume_is_over_one_page` | passing |
+| E-53 | A small company with almost no public information | 10 | "Not found in any source"; nothing invented | `test_research_ignores_a_namesake_and_says_not_found` | passing |
+| E-54 | A company brief older than 7 days | 10 | Marked old; refreshed on request | `test_a_brief_older_than_a_week_is_marked_old` | passing |
 | E-55 | A browser without WebGL | 3 | Step cards and the tour message | `e2e: landing_no_webgl` (when the 3D view is built) | planned (3D view not built) |
 | E-56 | **Access token expires in the middle of use** | 4 | One refresh, then the original request is retried once | `@E-56` in `api.test.ts` and `auth.spec.ts` | passing |
 | E-57 | **Scanned (image-only) or password-protected PDF** | 5 | Rejected with a clear reason; nothing stored | `test_upload_scanned_and_protected_pdf` | passing: `test_upload_scanned_and_protected_pdf` |
 | E-58 | **File over 5 MB** (and the 4.5 MB request limit) | 5 | Rejected before upload completes; direct-to-storage path works for 5 MB | `test_upload_size_limits` | passing locally: `test_upload_size_limits`, `profile.spec.ts`; direct-to-storage in Phase 15 |
 | E-59 | **Wrong or changed board token** for a company feed | 6 | Source marked paused with a plain message; finder asks again | `test_feed_wrong_board_token` | passing |
 | E-60 | **Missing posted date** | 6 | `posted_at` null; shown as "Found … ago"; the "posted within" filter uses the day it was first seen | `test_a_missing_date_stays_missing_and_a_future_one_is_corrected` | passing |
-| E-61 | **Agent tool loop or step overrun** | 10, 11 | Step limit stops the run; clear message; no repeated charges | `test_agent_step_limit` | planned |
+| E-61 | **Agent tool loop or step overrun** | 10, 11 | Step limit stops the run; clear message; no repeated charges | `test_a_run_stops_at_its_tool_budget`, `test_a_run_that_spends_all_its_tokens_stops` | passing |
 | E-62 | **Redis down** | 4, 8 | Sign-in falls back to database-based limits; scheduled work refuses to start; health shows it | `test_redis_down_behaviour_still_signs_in_and_still_locks` (sign-in); scheduled work in Phase 8 | passing: sign-in `test_redis_down_behaviour_still_signs_in_and_still_locks`; scheduled run `test_without_redis_nothing_runs` |
 | E-63 | **Cron in UTC** (07:00 IST = 01:30 UTC; morning run 00:00 UTC) | 8 | Times shown in IST; push after 07:00 IST; no run on the wrong day near midnight | `test_schedule_utc_to_ist` | planned |
-| E-64 | **Hosting time limit hit mid-request** | 4, 10 | Request ends cleanly; slow work already a job; no half-written data | `test_long_work_is_a_job` | planned |
+| E-64 | **Hosting time limit hit mid-request** | 4, 10 | Request ends cleanly; slow work already a job; no half-written data | `test_agent_resumes_after_restart`, `test_a_pack_waits_for_the_ai_and_resumes_where_it_stopped` | passing |
 | E-65 | **Push subscription expired** | 8 | Marked expired and pruned; no repeated failures | `test_push_expired_subscription_pruned` | planned |
 | E-66 | **Free database paused after inactivity** | 15 | Hourly run keeps it active; health alert and runbook step if paused | `drill: db_pause_runbook` | planned |
 | E-67 | **Webhook replay with a changed body** | 12 | Signature fails; same id with the same body is a no-op | `test_webhook_tamper_and_replay` | planned |

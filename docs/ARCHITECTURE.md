@@ -208,38 +208,60 @@ If the run fails, Today shows the previous brief with a "stale" label and one pu
 - Alerts are rows first (`notifications`, unique key), then sent when settings allow (quiet hours, cap, expiry). The service worker (`web/public/sw.js`)
   shows them and opens the app's page only.
 
-## 7. Application pack agent (pause, approve, resume)
+## 7. Agents: pause, approve, resume (D-064; built in Phase 10)
+
+An **agent** here is a graph of fixed steps. Some steps call the AI; the order, the tools, the checks and the limits are code.
+
+### 7.1 Company research
+
+```mermaid
+flowchart LR
+  P["Our job posts: count the stack (code)"] --> W["Careers and blog pages (safe fetch)"]
+  W --> A["GitHub organisation and Hacker News (public APIs)"]
+  A --> S["Summary by AI: public page text only"]
+  S --> Q["Code keeps 'what they build' only if the quote is on the page"]
+  Q --> B["company_briefs: shared, reused for 7 days"]
+```
+
+### 7.2 Application pack
+
+```mermaid
+flowchart LR
+  C["company (reuse the brief, or research)"] --> F["facts from the approved profile, identity removed"]
+  F --> W["write: bullets, note, why this role"]
+  W --> K["check: code, then a second model"]
+  K -- "failed, at most twice" --> W
+  K --> D["draft version in documents"]
+  D --> I["interrupt: wait for the owner"]
+  I -- "approve" --> E["finish, forget saved steps"]
+```
 
 ```mermaid
 sequenceDiagram
   participant U as Owner
   participant W as Web app
   participant A as FastAPI
-  participant Q as background_jobs
-  participant K as Worker (agent)
-  participant G as AI gateway
+  participant G as Agent graph
   participant D as PostgreSQL
-  U->>W: Make application pack (job)
-  W->>A: POST /api/studio/packs (Idempotency-Key)
-  A->>A: refuse if job is Risky or profile not approved
-  A->>Q: insert job 'build_pack' (dedupe key)
-  A-->>W: 202 + run id
-  K->>Q: take the job
-  K->>D: read job text, approved profile facts
-  K->>G: research company (public pages only) and pick facts
-  K->>G: write bullets, note, answers
-  K->>G: judge: check every claim against the profile facts
-  K->>D: save draft document version - run state 'waiting_approval'
-  W->>A: GET /api/agent-runs/{id} (short polling)
-  A-->>W: steps so far, draft, blanks (for example expected CTC)
-  U->>W: fill blank, tap Approve pack
-  W->>A: POST /api/proposals/{id}/approve
-  A->>D: one transaction: mark approved, new version, history row
-  A-->>W: approved - open the company page - Undo available
+  U->>W: Make application pack
+  W->>A: POST /api/documents/pack
+  A->>D: document 'making' + agent run 'queued'
+  A-->>W: 202
+  A->>G: after the answer: claim the run
+  G->>D: save progress after every step (schema langgraph)
+  G->>D: draft version, run 'waiting_approval'
+  W->>A: GET /api/documents/{id} every few seconds
+  U->>W: fill the blanks, Approve pack
+  W->>A: POST /api/documents/{id}/approve
+  A->>D: one transaction: approved + history row (Undo)
+  A->>G: resume past the interrupt, delete saved steps
 ```
 
-The agent's graph state is saved in the PostgreSQL checkpointer after every step, so a closed tab or a restart resumes the same run (E-44). Only tools allowed for
-that agent are given to it; text from the web or the job post is passed as data (NFR-SEC-06).
+- **Nothing is sent or submitted.** The owner copies the words and applies on the company's page.
+- **Waiting, not failing:** when the free AI limit is used up, the run stays `queued` with its reason; "Retry now" or the next scheduled run carries
+  on from the last saved step. A run cut off by a restart is treated the same after 10 minutes (E-44).
+- **Limits per run:** 6 tool calls, 25 steps, 180 seconds, 40,000 tokens.
+- The morning run drafts packs for the 3 best High-trust matches (it can be switched off in Settings).
 
 ## 8. Gmail webhook
 

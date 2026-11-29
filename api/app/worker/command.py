@@ -7,11 +7,13 @@ from redis.exceptions import RedisError
 
 from app.ai.factory import create_transport
 from app.ai.transport import GroqTransport, Transport
+from app.companies.detect import FetchPage
 from app.config import Settings
 from app.core.redis import create_redis
 from app.db.session import create_engine, create_session_factory
 from app.matching.embed import Embedder, LocalEmbedder
 from app.notify.push import Pusher, pusher_for
+from app.sources import safe_fetch
 from app.sources.base import JsonGetter
 from app.sources.http import SourceClient
 from app.worker import pipeline, runs
@@ -32,6 +34,7 @@ async def run_scheduled(
     pusher: Pusher | None = None,
     now: datetime | None = None,
     say: Callable[[str], None] = print,
+    fetch_page: FetchPage = safe_fetch.fetch_page,
 ) -> int:
     if settings.app_env == "production" and not production:
         say(NEEDS_FLAG)
@@ -52,6 +55,7 @@ async def run_scheduled(
             pusher=pusher or pusher_for(settings),
             ai=ai,
             say=say,
+            fetch_page=fetch_page,
         )
         return await pipeline.run(parts, kind, now)
     except RedisError as error:

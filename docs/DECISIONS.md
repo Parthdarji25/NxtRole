@@ -867,6 +867,32 @@ Verification sources for these records are listed in `docs/TECH_STACK.md`.
 
 ---
 
+## D-064 · Phase 10 build choices (uses D-008, D-009, D-012, D-038, D-056)
+- **Date:** 2026-11-29 · **Status:** Accepted under the founder's instruction to work without waiting for approval
+- **Decision:**
+  1. Agents are **LangGraph 1.2** graphs (research, pack) with the library's PostgreSQL checkpointer. Its tables live in the schema `langgraph`,
+     with row-level security tied to the owner of the run, and are deleted with the run. LangSmith tracing is forced off.
+  2. Progress is **polled** (every few seconds), not streamed, as D-038 already chose. The prompt's SSE endpoint is not built.
+  3. Endpoints follow the objects, not the agents: `POST /api/documents/pack`, `POST /api/documents/{id}/approve`,
+     `POST /api/companies/{id}/research`. There is no separate run API and no "reject": a draft not wanted is edited or deleted.
+  4. Budgets for each run: 6 tool calls, 25 graph steps, 180 s, 40,000 AI tokens, 12 s for a tool. A run that meets the free AI limit **waits**
+     and is carried on by "Retry now" or the next scheduled run; one cut off by a restart is shown as waiting after 10 minutes.
+  5. Tools are a fixed list: our own job posts, the company's careers and blog pages, GitHub's public organisation API (used only when the
+     organisation's website matches the company's domain) and Hacker News search. "What they build" is shown only with words quoted from their page.
+  6. Every line of a pack passes a check in code (skills, numbers, employers against the facts) and then a model of another family. Up to two
+     rewrites; a line that still fails is **removed**, and listed. Cover-note parts are checked sentence by sentence, and a resume line that tacks
+     on a result no fact words that way (", ensuring …") fails in code. What the profile cannot answer is a numbered blank that blocks approval.
+  7. Overnight packs: the morning run drafts the 3 best High-trust matches that have none; a deleted pack is not made again; it can be switched off.
+  8. Resume exports are **PDF (the browser's print of the A4 page) and `.tex`** (D-009). `.docx` is not built.
+  9. The mock interview is **typed only** (D-008); no voice, no audio.
+  10. The "job-page finder" is the Phase 6 finder with one more step: it follows a single careers link on the same site. It still asks before adding.
+- **Why:** Follows the Phase 10 prompt and mocks where a recorded decision did not already choose, keeps the owner in charge of every word,
+  and keeps public company information separate from personal data.
+- **Alternatives:** Server-sent events; an agent run API; `.docx` through python-docx; speech recognition in the browser (it sends audio to the
+  browser maker); letting the model keep unproven lines with a warning.
+
+---
+
 # Where earlier wording is superseded by Phase 1 decisions
 
 Phase 1 may only change `DECISIONS.md` and `ROADMAP.md`, so the PRD and the phase prompts carried the old wording below. **Applied on 27 Nov 2026 after the founder approved Phase 1** (PRD amended in place; phase prompts 02, 05, 07, 08, 09, 10, 11, 12 and 15 edited). The tables are kept as a record of what changed.

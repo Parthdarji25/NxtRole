@@ -111,6 +111,62 @@ COACH_WORDS = Purpose(
 )
 
 
+# Public pages only: nothing about the owner.
+COMPANY_SUMMARY = Purpose(
+    name="company_summary",
+    role=Role.SMALL,
+    personal=False,
+    max_output_tokens=900,
+    reasoning_effort="low",
+)
+PACK_WRITE = Purpose(
+    name="pack_write",
+    role=Role.MAIN,
+    personal=True,
+    max_output_tokens=2_500,
+    temperature=0.4,
+    reasoning_effort="low",
+)
+# A different family of model checks every claim (D-012).
+PACK_JUDGE = Purpose(
+    name="pack_judge",
+    role=Role.JUDGE,
+    personal=True,
+    max_output_tokens=1_500,
+    temperature=0.0,
+    reasoning_effort="low",
+)
+DRAFT = Purpose(
+    name="draft",
+    role=Role.SMALL,
+    personal=True,
+    max_output_tokens=1_000,
+    temperature=0.4,
+    reasoning_effort="low",
+)
+PREDICT_QUESTIONS = Purpose(
+    name="predict_questions",
+    role=Role.MAIN,
+    personal=True,
+    max_output_tokens=1_500,
+    reasoning_effort="low",
+)
+MOCK_FEEDBACK = Purpose(
+    name="mock_feedback",
+    role=Role.MAIN,
+    personal=True,
+    max_output_tokens=900,
+    reasoning_effort="low",
+)
+RESUME_REVIEW = Purpose(
+    name="resume_review",
+    role=Role.JUDGE,
+    personal=True,
+    max_output_tokens=1_200,
+    reasoning_effort="low",
+)
+
+
 def chain(settings: Settings, role: Role) -> list[str]:
     """The models to try, in order."""
     names = {

@@ -16,6 +16,7 @@ from app.applications import service as applications
 from app.applications.models import Application
 from app.applications.values import OfferTerms, Round
 from app.core.time import IST
+from app.documents.models import Document
 from app.followups.service import state_of
 from app.history.models import Proposal
 from app.tasks import service as tasks
@@ -42,7 +43,7 @@ class Day(BaseModel):
 
 
 class Need(BaseModel):
-    kind: Literal["follow_up", "offer", "suggestion"]
+    kind: Literal["follow_up", "offer", "suggestion", "pack"]
     text: str
     action: str
     href: str
@@ -130,6 +131,7 @@ def _needs(
     cards: Sequence[Application],
     places: dict[uuid.UUID, board.Place],
     suggestions: int,
+    packs: int,
     today: date,
 ) -> list[Need]:
     found = []
@@ -174,8 +176,19 @@ def _needs(
                 href="/progress?tab=log",
             )
         )
+    if packs:
+        one = packs == 1
+        waiting = "pack waits" if one else "packs wait"
+        found.append(
+            Need(
+                kind="pack",
+                text=f"{packs} application {waiting} for your review.",
+                action="Open Studio",
+                href="/studio",
+            )
+        )
     # Offers first: their dates cannot move.
-    order = {"offer": 0, "follow_up": 1, "suggestion": 2}
+    order = {"offer": 0, "follow_up": 1, "pack": 2, "suggestion": 3}
     return sorted(found, key=lambda need: order[need.kind])
 
 
@@ -213,9 +226,17 @@ async def week(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> Week:
             Proposal.kind == "interview_answer",
         )
     )
+    packs = await db.scalar(
+        select(func.count()).where(
+            Document.user_id == user_id,
+            Document.kind == "pack",
+            Document.status == "draft",
+            Document.removed.is_(False),
+        )
+    )
     return Week(
         days=days,
         next_week=f"Next week: {' · '.join(later)}" if later else "",
-        needs=_needs(cards, places, int(suggestions or 0), today),
+        needs=_needs(cards, places, int(suggestions or 0), int(packs or 0), today),
         next_interview=_next_interview(cards, places, now),
     )

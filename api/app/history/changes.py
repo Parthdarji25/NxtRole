@@ -18,6 +18,7 @@ from app.applications.values import ApplicationValues
 from app.brief.target import DismissalTarget, DismissalValues
 from app.companies.schemas import WatchValues
 from app.companies.target import WatchTarget
+from app.documents.target import DocumentTarget, DocumentValues
 from app.evals.labels import LabelTarget, LabelValues
 from app.history.snapshot import Snapshot, not_found
 from app.jobs.state import JobStateTarget, JobStateValues
@@ -35,6 +36,7 @@ from app.progress.targets import (
 )
 from app.rules.target import RuleTarget, RuleValues
 from app.tasks.target import TaskTarget, TaskValues
+from app.user_settings.agents import AgentsTarget, AgentValues
 from app.user_settings.safety import SafetyTarget, SafetyValues
 from app.users import repository as users
 from app.users.schemas import DisplayName
@@ -120,6 +122,8 @@ TARGETS: dict[str, Target] = {
     "interview_log": InterviewLogTarget(),
     "interview_question": InterviewQuestionTarget(),
     "task": TaskTarget(),
+    "document": DocumentTarget(),
+    "agents": AgentsTarget(),
 }
 
 CHANGES: dict[str, Change] = {
@@ -141,5 +145,7 @@ CHANGES: dict[str, Change] = {
         "interview_question", "interviews.answer_kept", AnswerKept, checks_version=False
     ),
     "task": Change("task", "tasks.changed", TaskValues, partial=True),
+    "document": Change("document", "studio.changed", DocumentValues, partial=True),
+    "agents": Change("agents", "settings.agents_changed", AgentValues),
     "alerts": Change("alerts", "settings.alerts_changed", AlertValues),
 }

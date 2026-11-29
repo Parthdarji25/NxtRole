@@ -10,6 +10,7 @@ from pydantic import SecretStr
 from sqlalchemy import update
 
 from app.ai.transport import Transport
+from app.companies.detect import FetchPage
 from app.config import Settings
 from app.core.time import IST
 from app.db.models import Application
@@ -112,7 +113,9 @@ class Pipeline:
 
 @asynccontextmanager
 async def pipeline(
-    settings: Settings, transport: Transport | None = None
+    settings: Settings,
+    transport: Transport | None = None,
+    fetch_page: FetchPage | None = None,
 ) -> AsyncIterator[Pipeline]:
-    async with world(settings, transport=transport) as me:
+    async with world(settings, transport=transport, fetch_page=fetch_page) as me:
         yield Pipeline(me)

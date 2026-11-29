@@ -6,6 +6,7 @@ from app.auth.models import RefreshToken
 from app.brief.models import Brief
 from app.companies.models import Company, CompanyWatch
 from app.core.idempotency import IdempotencyKey
+from app.documents.models import Document, DocumentVersion
 from app.files.models import File
 from app.followups.models import FollowUpDraft
 from app.history.models import Event, Proposal
@@ -14,6 +15,7 @@ from app.matching.models import EvalLabel, EvalRun, JobScore, ProfileEmbedding
 from app.notify.models import Notification, PushSubscription
 from app.offers.models import OfferLetter
 from app.preferences.models import SearchPreferences
+from app.prepare.models import CompanyBrief, MockInterview, PreparePlan
 from app.profile.models import ProfileVersion
 from app.progress.models import CoachAdvice, InterviewLog, InterviewQuestion
 from app.rules.models import Rule
@@ -33,7 +35,10 @@ __all__ = [
     "Brief",
     "CoachAdvice",
     "Company",
+    "CompanyBrief",
     "CompanyWatch",
+    "Document",
+    "DocumentVersion",
     "EvalLabel",
     "EvalRun",
     "Event",
@@ -46,8 +51,10 @@ __all__ = [
     "JobContactKey",
     "JobScore",
     "JobSighting",
+    "MockInterview",
     "Notification",
     "OfferLetter",
+    "PreparePlan",
     "ProfileEmbedding",
     "ProfileVersion",
     "Proposal",

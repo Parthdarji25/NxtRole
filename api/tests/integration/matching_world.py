@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.ai.transport import Transport
+from app.companies.detect import FetchPage
 from app.config import Settings
 from app.db.models import Company, CompanyWatch, File, Job, ProfileVersion, Source, TrustCheck
 from app.db.session import create_engine, create_session_factory
@@ -147,13 +148,20 @@ class World:
 
 @asynccontextmanager
 async def world(
-    settings: Settings, *, transport: Transport | None = None, embedder: Embedder | None = None
+    settings: Settings,
+    *,
+    transport: Transport | None = None,
+    embedder: Embedder | None = None,
+    fetch_page: FetchPage | None = None,
 ) -> AsyncIterator[World]:
     account = await make_user(settings)
     engine = create_engine(settings.database_url.get_secret_value())
     try:
         async with api(
-            settings, transport=transport, embedder=embedder or WordEmbedder()
+            settings,
+            transport=transport,
+            embedder=embedder or WordEmbedder(),
+            fetch_page=fetch_page,
         ) as client:
             made = World(
                 settings,

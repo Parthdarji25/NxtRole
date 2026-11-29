@@ -1,11 +1,13 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 
 import { Screen } from "@/components/layout/screen";
 import { EmptyScreenState } from "@/components/states/EmptyScreenState";
 import { ErrorState, ListSkeleton } from "@/components/states/states";
 import { EMPTY_STATES } from "@/content/emptyStates";
+import { startPack } from "@/features/studio/api";
 import { ApiError } from "@/lib/api";
 import { offerUndo } from "@/lib/undo";
 import { reasonFor } from "@/lib/useAction";
@@ -43,6 +45,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 /** One job's page, connected to the API. */
 export function JobDetailContainer({ id }: { id: string }) {
+  const router = useRouter();
   const queries = useQueryClient();
   const valid = ID.test(id);
   const job = useQuery({ queryKey: jobKey(id), queryFn: () => getJob(id), enabled: valid });
@@ -104,6 +107,10 @@ export function JobDetailContainer({ id }: { id: string }) {
     applied: async () => {
       const done = await markApplied(id);
       await changed(done.event_id, "Marked as applied");
+    },
+    pack: async () => {
+      const made = await startPack(id);
+      router.push(`/studio/packs/${made.document_id}`);
     },
     label: async (label) => {
       const done = await labelJob(id, label);

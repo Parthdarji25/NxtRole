@@ -755,6 +755,21 @@ The fetch signs in as nobody. Three functions (the third added by migration `000
 
 Total: 9 + 4 + 9 + 3 + 3 + 8 + 6 + 5 + 3 = **50 tables** (8 global, 42 per-user or system), plus the LangGraph checkpoint tables the library creates in its own schema.
 
+### Built in Phase 10 (migration `0011`)
+
+| Table | Holds | Notes |
+|---|---|---|
+| `documents` | One draft: `kind` (pack, resume, cover_letter, referral, recruiter_reply, manager_note, negotiation), job or application, `status` (making, draft, approved, sent, failed), `tone`, shown version, run, `removed` | One live pack per job (partial unique index) |
+| `document_versions` | Each version's `body`, `checks`, `made_by` (ai or you), model | Never changed; Undo moves the pointer |
+| `company_briefs` | Public facts about a company, sources, tool calls, when made | Shared: any signed-in user may read and refresh |
+| `mock_interviews` | Questions, typed answers, feedback | |
+| `prepare_plans` | Sections read and predicted questions for an application | |
+
+- `agent_runs` also allows kinds `pack` and `research` and statuses `queued`, `waiting_approval`, `cancelled`; new columns `input`, `steps`,
+  `tokens`, `claimed_at`. `user_settings.agents`.
+- Schema `langgraph`: the library's checkpoint tables, with row-level security through the owning run, deleted with it by a trigger.
+- The planned `research_briefs` table became `company_briefs` plus `prepare_plans`; learning items are `tasks` (Phase 9).
+
 ### Built in Phase 9 (migration `0010`)
 
 - `applications` gains `closed_reason`, `replied_at`, `stage_at`, `notes`, `rounds` (JSON list), `offer` (JSON), `followup` (JSON), `profile_version`,

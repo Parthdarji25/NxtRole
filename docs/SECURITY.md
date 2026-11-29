@@ -196,6 +196,19 @@ Tests: `test_fetcher_ssrf_and_limits_table`, `test_safe_fetch.py`, `test_source_
   exist" for another person's card.
 - Pay is computed by code; no salary figure is sent to the AI except inside the redacted letter text.
 
+### Phase 10: agents and drafts as built
+
+- Agents have a **fixed list of tools** and budgets (calls, steps, seconds, tokens). No tool writes to the owner's records or contacts anyone.
+- Web pages are read only through the SSRF-safe fetch (https, public addresses checked at every redirect, 2 MB, 8 s). Page and job-post text is
+  data: it is placed in marked blocks and the AI's answer must fit a strict shape. A summary is kept only with a quote found on the page.
+- Company research sends **only public page text** to the AI and nothing about the owner; the brief is shared, so it holds public data only.
+- Pack, draft, resume and interview calls are personal: identity is removed before sending and restored afterwards; they are refused without
+  Zero Data Retention.
+- Saved agent steps hold personal text, so they have row-level security through the owning run, are deleted when the run finishes or is deleted,
+  and are never sent anywhere. LangSmith tracing is switched off in code. Run steps shown on screen hold no personal text.
+- Approval is required and blocked while a blank is empty. NxtRole never submits an application or sends a message.
+- A PDF given to "What software reads" is read in memory and not stored. LaTeX output escapes every special character.
+
 ## 5. Provider checklist (to complete in Phase 5; D-012, D-024)
 
 | Item | Status |

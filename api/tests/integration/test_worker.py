@@ -136,6 +136,9 @@ async def scheduler(ai_settings: Settings) -> AsyncIterator[Scheduler]:
             company = (await db.scalars(select(Company).where(Company.name == "Groww"))).one()
             company.feed_kind, company.feed_token = "greenhouse", "groww"
         await me.profile()
+        # Overnight packs have their own tests (test_agents.py).
+        off = await me.call("PUT", "/api/settings/agents", {"overnight_packs": False, "version": 0})
+        assert off.status_code == 200, off.text
         yield Scheduler(me, ai_settings, Boards(), Push())
 
 

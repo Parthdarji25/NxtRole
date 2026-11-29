@@ -615,3 +615,36 @@ when it fails.
 **Key concepts.** A zone name such as `America/New_York` knows when clocks change; a fixed offset does not.
 
 **Interview question.** "Why not store 'UTC-5' for New York?" **Answer.** In summer it is UTC-4; the name applies the right rule for each date.
+
+## Entry 59 · Phase 10 · An agent is a graph, not a magic loop
+- **Built:** The research and application pack agents with LangGraph.
+- **Key concept:** A **graph** is a set of steps (nodes) joined in an order. A single AI call answers once; an agent runs several steps, may loop
+  (write, check, write again) and uses **tools** (functions we allow it to call). Our code decides the order and the limits.
+- **Interview question:** *Why give an agent a budget?* A loop or a bad tool could run forever or spend all the tokens; a budget turns that into a
+  clean stop.
+
+## Entry 60 · Phase 10 · Checkpoints and pausing for a person
+- **Built:** Saved progress in PostgreSQL, resume after a restart, and the approval pause.
+- **Key concept:** A **checkpoint** is the saved state after each step. An **interrupt** stops the graph until a person answers
+  (**human in the loop**). Without checkpoints a restart would lose the work and pay for it again.
+- **Interview question:** *What must you watch when resuming?* Steps already done must not repeat their effects, so effects come after approval or
+  are safe to repeat.
+
+## Entry 61 · Phase 10 · Checking writing with code and a second model
+- **Built:** The two-stage fact check of every pack line.
+- **Key concept:** Code checks what can be counted (a skill or number not in your facts). A **judge model** from a different family checks meaning.
+  What still fails after two rewrites is removed, not shipped with a warning.
+- **Interview question:** *Why a different model as judge?* A model tends to accept its own mistakes; another family has different blind spots.
+
+## Entry 62 · Phase 10 · Reading the web safely
+- **Built:** The company research tools.
+- **Key concept:** **SSRF** (server-side request forgery) is tricking a server into calling addresses it should not, such as its own network. We allow
+  https only, check every resolved address at each redirect, and cap size and time. Page text is treated as data, never as instructions.
+- **Interview question:** *Why is checking the first address not enough?* A redirect or a name that resolves differently can point somewhere private.
+
+## Entry 63 · Phase 10 · Printing and LaTeX
+- **Built:** The resume builder's exports.
+- **Key concept:** **Print CSS** lets the browser turn one part of a page into a PDF. In **LaTeX**, characters such as `&`, `%` and `#` are commands,
+  so they are **escaped** (written in a safe form).
+- **Interview question:** *Why one column?* Hiring software reads a PDF as plain text; columns and tables can scramble the order.
+

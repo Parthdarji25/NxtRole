@@ -34,6 +34,33 @@ class FakeTransport:
         return "\n".join(request.system + request.user for request in self.sent)
 
 
+class ByPrompt(FakeTransport):
+    """Answers by the name of the prompt: `answers["pack_write"]` is a step, or a list of
+    steps taken in turn (the last one repeats)."""
+
+    def __init__(self, **answers: Step | list[Step]) -> None:
+        super().__init__()
+        self.answers: dict[str, list[Step]] = {
+            name: list(value) if isinstance(value, list) else [value]
+            for name, value in answers.items()
+        }
+
+    async def complete(self, request: ChatRequest) -> ChatReply:
+        name = request.prompt.split("@")[0]
+        steps = self.answers.get(name)
+        if not steps:
+            raise AssertionError(f"no answer prepared for {name}")
+        self.sent.append(request)
+        step = steps.pop(0) if len(steps) > 1 else steps[0]
+        if isinstance(step, TransportError):
+            raise step
+        content = step if isinstance(step, str) else json.dumps(step)
+        return ChatReply(content=content, tokens_in=100, tokens_out=50)
+
+    def asked(self, name: str) -> list[ChatRequest]:
+        return [r for r in self.sent if r.prompt.split("@")[0] == name]
+
+
 def _fact(
     kind: str, value: str, quote: str, company: str | None = None, dates: str | None = None
 ) -> dict[str, Any]:

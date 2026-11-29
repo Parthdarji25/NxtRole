@@ -1,19 +1,10 @@
 import type { Metadata } from "next";
 
-import { Screen } from "@/components/layout/screen";
-import { EmptyScreenState } from "@/components/states/EmptyScreenState";
-import { EMPTY_STATES } from "@/content/emptyStates";
+import { CompanyScreen } from "@/features/prepare/CompanyScreen";
 
 export const metadata: Metadata = { title: "Company brief" };
 
-export default function CompanyBriefPage() {
-  return (
-    <Screen
-      kicker="Company brief"
-      title="Company brief"
-      back={{ label: "Prepare", href: "/prepare" }}
-    >
-      <EmptyScreenState content={EMPTY_STATES.company} />
-    </Screen>
-  );
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <CompanyScreen key={id} id={id} />;
 }

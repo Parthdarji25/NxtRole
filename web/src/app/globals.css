@@ -168,3 +168,26 @@
     transform: translate(-50%, -50%);
   }
 }
+
+/* "Download PDF" prints the resume page alone (D-009). */
+@media print {
+  body:has(#resume-page) * {
+    visibility: hidden;
+  }
+  body:has(#resume-page) #resume-page,
+  body:has(#resume-page) #resume-page * {
+    visibility: visible;
+  }
+  body:has(#resume-page) #resume-page {
+    position: absolute;
+    inset: 0 0 auto 0;
+    max-width: none;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+  }
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+}

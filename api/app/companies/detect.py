@@ -10,6 +10,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from app.agents import web
 from app.core.errors import AppError
 from app.jobs.fetch import ADAPTERS
 from app.jobs.identity import company_key
@@ -18,6 +19,8 @@ from app.sources import safe_fetch
 from app.sources.base import TOKEN, BoardNotFound, JsonGetter, SourceError
 from app.sources.lever import EU_PREFIX
 
+# Words of a link that leads to a company's openings.
+CAREER_WORDS = ("career", "jobs", "join us", "openings", "work with us", "hiring")
 # The most boards read for one search, so a search stays quick and polite.
 MOST_TRIES = 6
 SAMPLE_TITLES = 3
@@ -145,6 +148,31 @@ async def _try(
             break
 
 
+async def _further(
+    page: safe_fetch.Page, typed: str, result: Detection, fetch_page: FetchPage
+) -> list[BoardAddress]:
+    """One step further, such as from a home page to its "Careers" page, on the same site
+    only (FR-028)."""
+    reading = web.read(page.text, page.url)
+    site = web.host(page.url)
+    for link in reading.links:
+        words = f"{link.text} {urlsplit(link.url).path}".lower()
+        if (
+            link.url not in (page.url, typed)
+            and web.same_site(link.url, site)
+            and any(word in words for word in CAREER_WORDS)
+        ):
+            try:
+                found = await fetch_page(link.url)
+            except AppError as error:
+                result.steps.append(f"Could not open the careers link: {error.message}")
+                return []
+            result.steps.append("Followed its careers link")
+            result.careers_url = link.url
+            return [*boards_in_page(found.url), *boards_in_page(found.text)]
+    return []
+
+
 async def detect(
     client: JsonGetter, typed: str, *, fetch_page: FetchPage = safe_fetch.fetch_page
 ) -> Detection:
@@ -164,10 +192,10 @@ async def detect(
             labels = [label for label in host.split(".") if label not in ("careers", "jobs")]
             result = Detection(name=(labels[0] if labels else host).title(), careers_url=url)
             result.steps.append("Read the careers page")
-            await _try(
-                client, [*boards_in_page(page.url), *boards_in_page(page.text)], result,
-                first_wins=False,
-            )  # fmt: skip
+            boards = [*boards_in_page(page.url), *boards_in_page(page.text)]
+            if not boards:
+                boards = await _further(page, url, result, fetch_page)
+            await _try(client, boards, result, first_wins=False)
     else:
         if len(typed) < 2:
             raise AppError("invalid_name", "Enter a company name or its careers page.", 422)

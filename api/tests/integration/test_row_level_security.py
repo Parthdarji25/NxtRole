@@ -14,7 +14,15 @@ from app.db.session import create_engine, create_session_factory, set_current_us
 from tests.integration.factories import one_row_in_every_table
 
 # Shared by everyone, apart from jobs a person added by hand (tests/integration/test_job_tables.py).
-SHARED = {"sources", "companies", "jobs", "job_sightings", "job_contact_keys", "trust_checks"}
+SHARED = {
+    "sources",
+    "companies",
+    "company_briefs",
+    "jobs",
+    "job_sightings",
+    "job_contact_keys",
+    "trust_checks",
+}
 TABLES = sorted(set(Base.metadata.tables) - SHARED)
 
 

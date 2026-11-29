@@ -231,6 +231,16 @@ Every setting comes from an environment variable. The real files are never commi
 - **Progress** shows your funnel, a weekly coach, an interview log and what to learn.
 - After updating, run `uv run alembic upgrade head` in `api/`.
 
+## Application packs, Studio, resume and interview prep (Phase 10)
+
+- On a job's page, **Make application pack** writes resume lines, a short note and screening answers from your approved facts only. Every line is
+  checked; what your profile cannot answer is left blank. You fill the blanks, approve, copy, and apply on the company's page yourself.
+- **Studio** holds every draft (cover letter, referral ask, replies, negotiation email) until you approve it.
+- **Resume** builds versions from your facts, checks keywords and hiring-software rules, and exports PDF (print) and `.tex`.
+- **Prepare** gathers the company brief (public pages only, with sources), rounds, likely questions, pay in similar posts and a typed mock interview.
+- The morning run can draft packs for your 3 best trusted matches (switch in Settings, Agents).
+- After updating, run `uv sync` and `uv run alembic upgrade head` in `api/`, then restart the API.
+
 ## Daily runs and alerts (Phase 8)
 
 - `uv run python -m app.cli run morning` reads your companies, scores jobs and makes today's brief; `run radar` checks for new jobs.

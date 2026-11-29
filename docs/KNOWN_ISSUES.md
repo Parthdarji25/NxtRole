@@ -68,10 +68,16 @@ Mock conflicts are tracked in `docs/mocks/MOCK_INVENTORY.md` (M1 to M22) and the
 | KI-055 | 2026-11-29 | Schedule | The GitHub schedule is off: it needs a production database, Redis and secrets (Phase 15). Each run downloads the search model again, so 15 runs a day may use most of GitHub's free minutes | medium | open | 15 |
 | KI-056 | 2026-11-29 | Offline | The app does not keep screens for offline reading (E-33) | low | open | 13 |
 | KI-057 | 2026-11-29 | Radar | The company hiring-signal radar (FR-034) is not built; the fresh-job radar is | medium | open | - |
-| KI-058 | 2026-11-29 | Fresh jobs | "Make pack" is not offered until application packs exist | low | open | 10 |
+| KI-058 | 2026-11-29 | Fresh jobs | "Make pack" is not offered until application packs exist | low | fixed (Phase 10) | 10 |
 | KI-059 | 2026-11-29 | Tax | The surcharge, rebate and marginal relief figures were not read on incometaxindia.gov.in (the site refused automated reading). Slabs and the standard deduction were read in the government's Budget documents | medium | open (founder: check once on the official site) | 16 |
 | KI-060 | 2026-11-29 | Tax | Only the tax table for FY 2026-27 exists. Add a file after each Budget; until then a later year shows no estimate | low | open (yearly) | 16 |
 | KI-061 | 2026-11-29 | Offers | The in-hand estimate takes fixed pay as paid out: employer PF or gratuity inside it, tax on variable pay and state-specific professional tax are not worked out (stated on screen) | low | accepted | - |
 | KI-062 | 2026-11-29 | AI | Follow-up drafts, offer clauses, interview answers and coach wording have been tested with a stand-in only, not with the real models | medium | open (founder: try each once with the Groq key) | 16 |
 | KI-063 | 2026-11-29 | Coach | Resume versions and referrals are not compared yet: they are not recorded before Phases 10 and 11 | low | open | 11 |
 | KI-064 | 2026-11-29 | Pipeline | Cards are read all at once (no paging); fine for one person's hundreds of applications | low | accepted | - |
+| KI-065 | 2026-11-29 | Research | Pages that need JavaScript, or refuse automated reading, give little; the brief then says "Not found" | low | accepted | - |
+| KI-066 | 2026-11-29 | Agents | Runs happen in the API process after the answer. A host that stops the process early leaves them waiting until retried or the next scheduled run; the checkpointer on a pooled database is unchecked | medium | open | 15 |
+| KI-067 | 2026-11-29 | Resume | No `.docx` export (D-064). The PDF is the browser's print, so its page breaks differ a little between browsers; the one-page warning is an estimate from line counts | low | accepted | - |
+| KI-068 | 2026-11-29 | Prepare | The mock interview is typed only; no voice (D-008) | low | accepted | - |
+| KI-069 | 2026-11-29 | AI | In a live check, some cover-note sentences read more into a fact than it says (for example leadership or coordination). Code stops new skills, numbers and tacked-on results; meaning is judged by the second model, which is not perfect. Read every pack before approving | medium | open (founder: read; rerun `tests.eval_packs` after any prompt change) | 16 |
+| KI-070 | 2026-11-29 | AI | One 20-post tailoring check uses most of a day's free allowance of the writing model. Packs on a real day may wait for the next day if many are asked at once | low | accepted | - |

@@ -3,6 +3,8 @@
 It builds a new, empty database of its own (never the development one), creates the test
 accounts named in the E2E_* variables, and serves the API on port 8100. Accounts whose name
 starts with "pipeline-" get one application sent eight days ago, so that a follow-up is due.
+Accounts whose name starts with "studio-" get an approved profile and one job with an
+interview in two days, so that a pack and interview preparation can be made.
 AI is a stand-in with scripted answers, and job boards answer with recorded responses, so no
 request leaves this computer. Uploads go to a temporary folder. Test code only.
 """
@@ -32,7 +34,7 @@ from app.auth import passwords
 from app.config import ConfigError, Settings, load_settings
 from app.core.loop import new_event_loop
 from app.core.redis import create_redis
-from app.db.models import Application, Company, Job, Source, User
+from app.db.models import Application, Company, File, Job, ProfileVersion, Source, User
 from app.db.roles import APP_ROLE
 from app.db.session import create_engine, create_session_factory
 from app.main import create_app
@@ -94,7 +96,46 @@ ANSWERS: dict[str, dict[str, Any]] = {
             }
         ]
     },
+    "pack_write": {
+        "bullets": [
+            {"text": "Built web pages with React and TypeScript.", "facts": ["f2", "f3"]},
+            {"text": "Worked as a Frontend Developer for 4 years.", "facts": ["f1", "f4"]},
+        ],
+        "note": "I build web pages with React and would like to help your team.",
+        "why_role": "The role matches my React work.",
+    },
+    "pack_judge": {
+        "verdicts": [{"number": n, "supported": True, "reason": ""} for n in range(1, 5)]
+    },
+    "company_summary": {"what": "", "quote": "", "questions": []},
+    "draft": {
+        "subject": "Application for the role",
+        "body": "Hello [Recipient],\n\nI build web pages with React and would like to talk."
+        "\n\n[Your name]",
+    },
+    "predict_questions": {
+        "questions": [
+            {
+                "question": "How would you build a checkout screen?",
+                "why": "The post is about checkout",
+                "quote": "Own the checkout flow.",
+            }
+        ]
+    },
+    "mock_feedback": {
+        "rating": "ok",
+        "heard": "Clear and to the point.",
+        "improve": "End with what changed because of your work.",
+        "better": "I build web pages with React. [Your example]",
+    },
 }
+
+STUDIO_FACTS = [
+    {"fact_id": "f1", "kind": "role", "value": "Frontend Developer", "source": "you"},
+    {"fact_id": "f2", "kind": "skill", "value": "React", "source": "you"},
+    {"fact_id": "f3", "kind": "skill", "value": "TypeScript", "source": "you"},
+    {"fact_id": "f4", "kind": "experience_years", "value": "4 years", "source": "you"},
+]
 
 
 class ScriptedAI(FakeTransport):
@@ -128,6 +169,69 @@ async def quiet_application(session: AsyncSession, user_id: uuid.UUID, name: str
     sent = datetime.now(UTC) - timedelta(days=8)
     session.add(
         Application(user_id=user_id, job_id=job.id, stage="applied", applied_at=sent, stage_at=sent)
+    )
+
+
+async def studio_account(session: AsyncSession, user_id: uuid.UUID, name: str) -> None:
+    """An approved profile, and a job of a made-up company with an interview in two days."""
+    resume = File(
+        user_id=user_id,
+        kind="resume",
+        storage_path=name,
+        original_name="resume.pdf",
+        content_type="application/pdf",
+        size_bytes=1,
+        hidden_identity={"name": "Test Person", "emails": [f"{name}@example.com"]},
+    )
+    session.add(resume)
+    await session.flush()
+    now = datetime.now(UTC)
+    session.add(
+        ProfileVersion(
+            user_id=user_id,
+            version_no=1,
+            status="approved",
+            facts=STUDIO_FACTS,
+            source_file_id=resume.id,
+            approved_at=now,
+        )
+    )
+    source = (await session.scalars(select(Source.id).where(Source.kind == "manual"))).one()
+    company = Company(name=f"Desk {name}", normalized_name=f"desk {name}")
+    session.add(company)
+    await session.flush()
+    job = Job(
+        company_id=company.id,
+        source_id=source,
+        external_id=name,
+        added_by_user_id=user_id,
+        title="Checkout Developer",
+        normalized_title="checkout developer",
+        description_text="We build with React and TypeScript. Own the checkout flow.",
+        content_hash=name,
+        fingerprint=name,
+    )
+    session.add(job)
+    await session.flush()
+    interview = {
+        "id": str(uuid.uuid4()),
+        "kind": "technical",
+        "date": (now + timedelta(days=2)).date().isoformat(),
+        "time": "15:00",
+        "tz": "Asia/Kolkata",
+        "status": "scheduled",
+        "outcome": "",
+        "was": "",
+    }
+    session.add(
+        Application(
+            user_id=user_id,
+            job_id=job.id,
+            stage="interview",
+            applied_at=now - timedelta(days=5),
+            stage_at=now,
+            rounds=[interview],
+        )
     )
 
 
@@ -200,6 +304,9 @@ async def seed(settings: Settings) -> None:
             if email.startswith("pipeline-"):
                 await session.flush()
                 await quiet_application(session, user.id, email.split("@")[0])
+            if email.startswith("studio-"):
+                await session.flush()
+                await studio_account(session, user.id, email.split("@")[0])
     await engine.dispose()
 
 

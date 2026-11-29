@@ -21,6 +21,7 @@ from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
 from app.core.redis import create_redis
 from app.db.session import create_engine, create_session_factory
+from app.documents.router import router as documents_router
 from app.files.router import router as files_router
 from app.files.storage import LocalStorage
 from app.files.text import MAX_BYTES
@@ -34,13 +35,17 @@ from app.notify.router import router as notify_router
 from app.offers.router import UPLOADS as LETTER_UPLOADS
 from app.offers.router import router as offers_router
 from app.preferences.router import router as preferences_router
+from app.prepare.router import router as prepare_router
 from app.profile.router import router as profile_router
 from app.progress.router import router as progress_router
+from app.resume.router import UPLOADS as PARSE_UPLOADS
+from app.resume.router import router as resume_router
 from app.rules.router import router as rules_router
 from app.sources import safe_fetch
 from app.sources.base import JsonGetter
 from app.sources.http import SourceClient
 from app.sources.router import router as sources_router
+from app.user_settings.agents import router as agent_settings_router
 from app.user_settings.router import router as safety_router
 from app.users.router import router as account_router
 from app.worker.router import router as runs_router
@@ -109,7 +114,7 @@ def create_app(
         redoc_url=None,
     )
     # The last one added runs first, so the size check sits inside the request log.
-    app.add_middleware(BodyLimitMiddleware, larger=(UPLOADS, LETTER_UPLOADS))
+    app.add_middleware(BodyLimitMiddleware, larger=(UPLOADS, LETTER_UPLOADS, PARSE_UPLOADS))
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)
     app.include_router(health_router)
@@ -132,5 +137,9 @@ def create_app(
     app.include_router(follow_ups_router)
     app.include_router(offers_router)
     app.include_router(progress_router)
+    app.include_router(documents_router)
+    app.include_router(resume_router)
+    app.include_router(prepare_router)
+    app.include_router(agent_settings_router)
     app.include_router(safety_router)
     return app
