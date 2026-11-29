@@ -92,7 +92,7 @@ Every setting comes from environment variables through **one module** (`api/app/
 | Key rotation | See section 6 |
 | Runbook | One page per failure: morning run failed, source paused, AI limits used, database paused, push not arriving, Gmail script stopped, Calendar needs reconnect |
 | Monitoring | Sentry and Langfuse if keys exist; otherwise `run_logs` and the in-app agent log |
-| Privacy tools | "Export my data" and "Delete my account and data" tested before launch (E-35, E-36) |
+| Privacy tools | "Export my data" and "Delete my account and data" built and tested in Phase 14 (E-35, E-36) |
 
 ## 6. Rotating a secret (the order matters)
 
@@ -158,6 +158,11 @@ Every setting comes from environment variables through **one module** (`api/app/
 - Nothing new to configure.
 - Production (Phase 15): the web app forwards `/mcp` to the API; check that the host streams server-sent events and allows answers of up to a
   few minutes (KI-071).
+
+## Phase 14: after updating
+
+- In `api/`: `uv run alembic upgrade head` (migration `0015`), restart.
+- Optional: `WRITES_PER_MINUTE` (default 120).
 
 ## Phase 13: after updating
 

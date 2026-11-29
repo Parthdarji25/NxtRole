@@ -25,6 +25,8 @@ function actions(): AccountActions {
     signOutDevice: vi.fn(async () => {}),
     signOut: vi.fn(async () => {}),
     signOutEverywhere: vi.fn(async () => {}),
+    exportData: vi.fn(async () => {}),
+    deleteAccount: vi.fn(async () => {}),
   };
 }
 
@@ -50,6 +52,29 @@ describe("account settings", () => {
     await userEvent.click(button("Save name"));
 
     expect(using.saveName).toHaveBeenCalledWith("Asha");
+  });
+
+  it("exports the data when asked", async () => {
+    const using = show();
+
+    await userEvent.click(button("Export my data"));
+
+    expect(using.exportData).toHaveBeenCalledTimes(1);
+  });
+
+  it("deletes only with the password and the typed word", async () => {
+    const using = show();
+    await userEvent.click(button("Delete my account and data"));
+    const remove = button("Delete everything");
+
+    await userEvent.type(screen.getByLabelText("Your password"), "my password");
+    await userEvent.type(screen.getByLabelText("Type DELETE to confirm"), "delete");
+    expect(remove).toBeDisabled();
+    await userEvent.clear(screen.getByLabelText("Type DELETE to confirm"));
+    await userEvent.type(screen.getByLabelText("Type DELETE to confirm"), "DELETE");
+    await userEvent.click(remove);
+
+    expect(using.deleteAccount).toHaveBeenCalledWith("my password");
   });
 
   it("offers to sign out other devices, not this one", async () => {

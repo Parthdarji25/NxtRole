@@ -31,7 +31,7 @@ A phase may not be marked done while a **critical** or **high** issue is open (s
 | KI-020 | 2026-11-28 | AI, terms | Groq's Services Agreement, section 2, says the services are not for consumer use. The founder has to read it and decide | medium | open | before launch |
 | KI-021 | 2026-11-28 | Profile | Saved answers (FR-024) are not built. Notice period and expected pay are stored in preferences; there is no `saved_answers` table | medium | moved to Phase 10 (D-055) | 10 |
 | KI-022 | 2026-11-28 | Onboarding | Setup did not reopen where it stopped and had no finished screen | medium | fixed in Phase 8 | 8 |
-| KI-023 | 2026-11-28 | Profile | No screen to delete a resume file or to see and restore older profile versions (the API can) | low | open | 14 |
+| KI-023 | 2026-11-28 | Profile | No screen to delete a resume file or to see and restore older profile versions (the API can) | low | open | later |
 | KI-024 | 2026-11-28 | Profile | A resume is read inside the API process: a restart interrupts it and it must be started again | low | open | 8 |
 | KI-025 | 2026-11-28 | Files, production | Uploads go through the API to a local folder. The host allows requests of about 4.5 MB, so production needs the direct-to-storage upload of D-029 | medium | open | 15 |
 | KI-026 | 2026-11-28 | Files | A file reader that runs past 30 seconds is abandoned but keeps running, and has no memory limit | low | open | 8 |
@@ -52,7 +52,7 @@ Mock conflicts are tracked in `docs/mocks/MOCK_INVENTORY.md` (M1 to M22) and the
 | KI-039 | 2026-11-28 | Jobs | A job added by hand is not merged with the same job later read from a board, and cannot be deleted (only set aside) | low | accepted | - |
 | KI-040 | 2026-11-28 | Companies | A board guessed from a company's name can belong to another company with that name. Sample job titles are shown to check before adding | low | accepted; finder agent in Phase 10 | 10 |
 | KI-041 | 2026-11-28 | Companies | Boards are read inside the API process after adding or retrying: a restart in that moment drops the reading until the next one | low | accepted | - |
-| KI-042 | 2026-11-28 | Database | The words of closed jobs are never trimmed, so the free database slowly fills | low | open | 14 |
+| KI-042 | 2026-11-28 | Database | The words of closed jobs are never trimmed, so the free database slowly fills | low | fixed 30 Nov (Phase 14): the words of old closed jobs are trimmed | 14 |
 | KI-043 | 2026-11-28 | Add a job | A careers page that builds its text with JavaScript cannot be read from its link; the details are typed by hand | low | accepted | - |
 | KI-044 | 2026-11-28 | Tests | Three long browser tests have a longer time limit: two that visit every screen (about 80 seconds each alone) and the resume journey (about 36 seconds on 29 Nov 2026) | low | accepted | - |
 | KI-045 | 2026-11-29 | Companies | A company already listed keeps its name: removing it and adding it again with the same name in different capitals, or the same job board with another name, does not rename it (D-059) | low | accepted | - |
@@ -91,10 +91,11 @@ Mock conflicts are tracked in `docs/mocks/MOCK_INVENTORY.md` (M1 to M22) and the
 | KI-078 | 2026-11-29 | Calendar | Connect and sync are tested against a stand-in; never tried with real Google | medium | open (founder: set up the OAuth client) | 16 |
 | KI-079 | 2026-11-29 | Observability | Sentry and Langfuse are untried with real accounts; the web sends no source maps, so browser traces show packed code | low | open | 16 |
 | KI-080 | 2026-11-29 | Calendar | An event deleted inside Google Calendar is made again only when its round changes | low | accepted | - |
-| KI-081 | 2026-11-29 | Security | The browser's push `auth` key is stored unencrypted, unlike the Phase 1 design | low | open | 14 |
+| KI-081 | 2026-11-29 | Security | The browser's push `auth` key is stored unencrypted, unlike the Phase 1 design | low | fixed 30 Nov (Phase 14) | 14 |
 | KI-082 | 2026-11-29 | Gmail | Unclear replies are not sorted by AI (D-066): more of them wait for you | low | accepted | - |
 | KI-083 | 2026-11-29 | Prepare | Interview research does not gather public interview reports (FR-149 asks for links) | low | open | later |
 | KI-084 | 2026-11-29 | Landing | The 3D view of the tour is not built; step cards are shown (D-018) | low | open | later |
 | KI-085 | 2026-11-29 | Legal | Terms, Privacy and About words were written by Claude Code and have not been reviewed by the founder or a lawyer | medium | open (founder: read before launch) | 16 |
 | KI-086 | 2026-11-29 | Radar | A careers page that changes small things (counters, dates) can show "Their careers page changed" | low | accepted | - |
-| KI-087 | 2026-11-29 | Speed | On a very slow network (1.6 Mbps) screens behind the sign-in show their content after 3.3 to 3.8 s, over the 2 s target (NFR-PERF-01). On ordinary 4G it is about 2 s. Going further needs less script or server-drawn screens | medium | open | 14 |
+| KI-087 | 2026-11-29 | Speed | On a very slow network (1.6 Mbps) screens behind the sign-in show their content after 3.3 to 3.8 s, over the 2 s target (NFR-PERF-01). On ordinary 4G it is about 2 s. Going further needs less script or server-drawn screens | medium | open: accepted for a one-person app; server-drawn screens would be needed | later |
+| KI-088 | 2026-11-30 | Speed | With 20 requests at once the one API process answers about 8 a second (95th percentile 3.8 s). Plenty for one person; more people would need more processes | low | accepted | 15 |

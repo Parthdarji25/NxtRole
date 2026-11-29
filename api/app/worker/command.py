@@ -12,6 +12,7 @@ from app.companies.detect import FetchPage
 from app.config import Settings
 from app.core.redis import create_redis
 from app.db.session import create_engine, create_session_factory
+from app.files.storage import LocalStorage
 from app.matching.embed import Embedder, LocalEmbedder
 from app.notify.push import Pusher, pusher_for
 from app.sources import safe_fetch
@@ -59,6 +60,7 @@ async def run_scheduled(
             say=say,
             fetch_page=fetch_page,
             google=google,
+            storage=LocalStorage(settings.storage_dir),
         )
         return await pipeline.run(parts, kind, now)
     except RedisError as error:

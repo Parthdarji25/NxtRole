@@ -14,6 +14,7 @@ from sqlalchemy import delete, select, update
 from app.applications import board
 from app.applications import service as pipeline
 from app.core.body_limit import Allowance
+from app.core.client_ip import client_ip
 from app.core.deps import CurrentUser
 from app.core.errors import AppError
 from app.core.rate_limit import enforce_rate_limit
@@ -29,6 +30,8 @@ WEBHOOK = "/api/webhooks/gmail"
 MOST_BYTES = 300_000
 MOST_EMAILS = 20
 CALLS_AN_HOUR = 120
+# From one address, signed or not: Google runs many people's scripts from shared addresses.
+ADDRESS_CALLS_AN_HOUR = 1_000
 # A Gmail search that finds nothing, while the inbox agent is switched off.
 OFF_QUERY = "label:nxtrole-switched-off"
 EMAILS_SHOWN = 20
@@ -213,6 +216,9 @@ async def done(email_id: uuid.UUID, current: CurrentUser) -> Response:
 @router.post(WEBHOOK, response_model=Received, status_code=202)
 async def webhook(request: Request, tasks: BackgroundTasks) -> Received:
     state = request.app.state
+    # Before the signature is looked up, so that guessing costs the guesser, not the database.
+    address = client_ip(request, state.settings.trusted_proxy_count)
+    await enforce_rate_limit(state.redis, f"gmail-ip:{address}", ADDRESS_CALLS_AN_HOUR, 3600)
     body = await request.body()
     now = datetime.now(UTC)
     key_row, user_id = await keys.verify(

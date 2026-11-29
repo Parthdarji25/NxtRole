@@ -26,3 +26,16 @@ def decrypt(settings: Settings, value: str) -> str:
             "A stored secret could not be read: the encryption key changed. Connect again.",
             409,
         ) from None
+
+
+# Marks a stored value as encrypted, so that older plain ones are still read.
+SEALED = "sealed:"
+
+
+def seal(settings: Settings, value: str) -> str:
+    """Encrypts when a key is set; without one the value is kept as it is."""
+    return SEALED + encrypt(settings, value) if settings.app_encryption_key else value
+
+
+def unseal(settings: Settings, stored: str) -> str:
+    return decrypt(settings, stored[len(SEALED) :]) if stored.startswith(SEALED) else stored

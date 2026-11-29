@@ -15,7 +15,7 @@ import { RequireProfile } from "@/features/profile/RequireProfile";
 import { deleteDocument, saveDocument } from "@/features/studio/api";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { getAccessToken } from "@/lib/session";
+import { download } from "@/lib/download";
 import { offerUndo } from "@/lib/undo";
 import { reasonFor, useAction } from "@/lib/useAction";
 
@@ -41,28 +41,6 @@ export function replaceLine(body: ResumeBody, before: string, after: string): Re
     experience: body.experience.map((job) => ({ ...job, bullets: job.bullets.map(swap) })),
     projects: body.projects.map(swap),
   };
-}
-
-/** The .tex file, fetched with the sign-in and handed to the browser to save. */
-async function downloadTex(id: string) {
-  // A normal call first: it renews the sign-in if it has run out, because the
-  // plain fetch below (a file, not JSON) cannot renew it itself.
-  await api<unknown>("/api/resume?id=" + id);
-  const response = await fetch(`/api/resume/${id}/tex`, {
-    headers: { Authorization: `Bearer ${getAccessToken()}` },
-    cache: "no-store",
-  });
-  if (!response.ok) {
-    const answer = (await response.json().catch(() => null)) as {
-      detail?: { message?: string };
-    } | null;
-    throw new Error(answer?.detail?.message ?? "The file could not be made.");
-  }
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(await response.blob());
-  link.download = "resume.tex";
-  link.click();
-  URL.revokeObjectURL(link.href);
 }
 
 function SaveAs({
@@ -159,9 +137,9 @@ function Builder({
       offerUndo({ eventId: done.event_id, saved, undone: "Change undone", refresh });
     },
   );
-  const download = useAction(async () => {
+  const downloadTex = useAction(async () => {
     try {
-      await downloadTex(page.id!);
+      await download(`/api/resume/${page.id}/tex`, "resume.tex");
     } catch (error) {
       showToast(error instanceof Error ? error.message : reasonFor(error));
     }
@@ -227,8 +205,8 @@ function Builder({
           </Button>
           <Button
             disabled={locked || page.id === null}
-            loading={download.busy}
-            onClick={() => void download.run()}
+            loading={downloadTex.busy}
+            onClick={() => void downloadTex.run()}
           >
             Download .tex
           </Button>

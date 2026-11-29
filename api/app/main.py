@@ -50,6 +50,7 @@ from app.offers.router import UPLOADS as LETTER_UPLOADS
 from app.offers.router import router as offers_router
 from app.preferences.router import router as preferences_router
 from app.prepare.router import router as prepare_router
+from app.privacy.router import router as privacy_router
 from app.profile.router import router as profile_router
 from app.progress.router import router as progress_router
 from app.resume.router import UPLOADS as PARSE_UPLOADS
@@ -178,6 +179,7 @@ def create_app(
     app.include_router(prepare_router)
     app.include_router(agent_settings_router)
     app.include_router(counts_router)
+    app.include_router(privacy_router)
     app.include_router(chat_router)
     app.include_router(network_router)
     app.include_router(connections_router)

@@ -15,6 +15,11 @@ REQUEST_ID_HEADER = "X-Request-Id"
 # An id sent by a caller is reused only if it is short and plain, so it cannot inject log text.
 SAFE_REQUEST_ID = re.compile(r"^[A-Za-z0-9-]{8,64}$")
 
+HSTS = "max-age=63072000; includeSubDomains"
+CONTENT_POLICY = "default-src 'none'; frame-ancestors 'none'"
+# The local pages that describe the API need their own scripts. Not published in production.
+DOCS = ("/api/docs", "/api/docs/oauth2-redirect")
+
 log = structlog.get_logger("nxtrole.request")
 
 
@@ -45,6 +50,12 @@ class RequestContextMiddleware:
                 headers[REQUEST_ID_HEADER] = request_id
                 headers["Cache-Control"] = "no-store"
                 headers["X-Content-Type-Options"] = "nosniff"
+                headers["X-Frame-Options"] = "DENY"
+                headers["Referrer-Policy"] = "no-referrer"
+                headers["Strict-Transport-Security"] = HSTS
+                if scope["path"] not in DOCS:
+                    # An answer from the API is data: it may load and run nothing.
+                    headers["Content-Security-Policy"] = CONTENT_POLICY
             await send(message)
 
         try:

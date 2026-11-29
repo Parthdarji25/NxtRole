@@ -552,7 +552,7 @@ There is **no email column** (FR-171). Index: `(user_id, company_id)`.
 | Column | Type | Notes |
 |---|---|---|
 | endpoint | text unique | |
-| p256dh, auth | text | The browser's keys. Encrypting `auth` is planned for Phase 14 (KI-081) |
+| p256dh, auth | text | The browser's keys. `auth` is encrypted with the app key when one is set (D-068) |
 | user_agent | text | |
 | expired_at | timestamptz | Set when the push service says the subscription is gone (E-05) |
 
@@ -693,7 +693,7 @@ Index: `(state, run_after)`. Taken with `select … for update skip locked`.
 | Search | `gin(search)` on `jobs` and `notes`; `hnsw` (cosine) on `jobs.embedding` and `notes.embedding`. HNSW build settings are tuned in Phase 7. |
 | Uniqueness that prevents duplicates | `jobs(source_id, external_id)`; `job_scores(user_id, job_id, profile_version_id, prompt_version)`; `inbound_emails(user_id, message_id)`; `notifications(user_id, dedupe_key)`; `follow_ups(application_id, kind)`; `briefs(user_id, brief_date)`. |
 | Free database size | About 500 MB. Estimate for one user after a year: jobs 40,000 × 6 KB (text) ≈ 240 MB. **Too big**, so closed jobs older than 60 days and not saved or applied to are **trimmed to their metadata** (text removed, fingerprint kept) by the clean-up job. Embeddings are 384 × 4 bytes ≈ 1.5 KB each. This is verified with real data in Phase 6. |
-| Retention (Appendix B) | Chats 30 days; `inbound_emails` 30 days (D-066); `events` kept while the application exists; `files` of kind `export` 7 days; `idempotency_keys` 24 hours; `mcp_calls` 90 days; `ai_usage` 400 days; `run_logs` 180 days. |
+| Retention (Appendix B; built in Phase 14) | Chats 30 days; `inbound_emails` 30 days (D-066); `events` kept while the account exists; unfinished uploads when their time is up; `idempotency_keys` 24 hours; `mcp_calls` 90 days; `agent_runs` 180 days; `ai_usage` 400 days; words of jobs closed 60 days and not saved or applied to. Migration `0015` adds the functions `delete_my_account`, `forget_old_records` and `trim_closed_jobs`. |
 | Never stored | Plain passwords, plain tokens, email bodies, LinkedIn email addresses, audio. |
 
 ## 6. Row-level security (second layer of defence) (D-039)

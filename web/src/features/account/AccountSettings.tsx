@@ -4,12 +4,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { showToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
+import { download } from "@/lib/download";
 import { endSession, signOut, updateUser, type User } from "@/lib/session";
 import { offerUndo } from "@/lib/undo";
 import { reasonFor } from "@/lib/useAction";
 import { useSession } from "@/lib/useSession";
 
 import { AccountView, type AccountActions, type Device, type DeviceList } from "./AccountView";
+import { CONFIRM_WORD } from "./YourData";
 
 const DEVICES = ["account", "sessions"];
 
@@ -77,6 +79,19 @@ export function AccountSettings() {
     signOut,
     signOutEverywhere: async () => {
       await api("/api/auth/logout-all", { method: "POST" });
+      endSession(true);
+    },
+    exportData: async () => {
+      const day = new Date().toISOString().slice(0, 10);
+      await download("/api/account/export", `nxtrole-export-${day}.zip`, "POST");
+      showToast("Your export is downloading");
+    },
+    deleteAccount: async (password) => {
+      await api("/api/account/delete", {
+        method: "POST",
+        body: { password, confirm: CONFIRM_WORD },
+      });
+      showToast("Your account and data were deleted.");
       endSession(true);
     },
   };

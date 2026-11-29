@@ -5,6 +5,7 @@ behind the same interface (Phase 15).
 """
 
 import asyncio
+import shutil
 import uuid
 from pathlib import Path
 from typing import Protocol
@@ -23,6 +24,10 @@ class Storage(Protocol):
     async def read(self, path: str) -> bytes | None: ...
 
     async def delete(self, path: str) -> None: ...
+
+    async def delete_folder(self, folder: str) -> None:
+        """Removes everything under one owner's folder."""
+        ...
 
 
 class LocalStorage:
@@ -60,3 +65,8 @@ class LocalStorage:
 
     async def delete(self, path: str) -> None:
         await asyncio.to_thread(self._full(path).unlink, missing_ok=True)
+
+    async def delete_folder(self, folder: str) -> None:
+        full = self._full(folder)
+        if full.is_dir():
+            await asyncio.to_thread(shutil.rmtree, full)

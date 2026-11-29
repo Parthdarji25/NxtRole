@@ -76,6 +76,8 @@ class Settings(BaseSettings):
     storage_dir: Path = DEFAULT_STORAGE_DIR
     # Where the local search model is kept after its one download.
     embedding_cache_dir: Path = DEFAULT_EMBEDDING_CACHE_DIR
+    # Changes one person may make in a minute, over all screens together.
+    writes_per_minute: int = Field(default=120, ge=10, le=10_000)
     # The most jobs scored by AI in one run (D-033).
     score_limit: int = Field(default=30, ge=1, le=100)
     # Web push keys, made by "app.cli generate-vapid". Alerts are off without them.

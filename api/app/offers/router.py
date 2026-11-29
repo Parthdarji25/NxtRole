@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request, Response
 
 from app.ai.factory import gateway_for
+from app.applications import service as applications
 from app.core.body_limit import Allowance
 from app.core.deps import CurrentUser
 from app.core.rate_limit import enforce_rate_limit
@@ -109,6 +110,8 @@ async def read_again(application_id: uuid.UUID, request: Request, current: Curre
 
 @router.delete("/{application_id}/letter", status_code=204)
 async def remove(application_id: uuid.UUID, current: CurrentUser) -> Response:
+    # Another person's card answers "not found", like every other address of it.
+    await applications.find(current.db, current.user.id, application_id)
     found = await check.letter_of(current.db, current.user.id, application_id)
     if found is not None:
         await current.db.delete(found)

@@ -21,7 +21,7 @@ from typing import Any
 import httpx
 import structlog
 from redis.asyncio import Redis
-from sqlalchemy import delete, func, select
+from sqlalchemy import func, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -31,14 +31,13 @@ from app.ai.gateway import Gateway
 from app.ai.transport import Transport
 from app.ai.usage import UsageLog
 from app.brief import build as brief
-from app.chat import service as chats
 from app.companies.detect import FetchPage
 from app.companies.models import CompanyWatch
 from app.config import Settings
 from app.core.time import IST
 from app.db.session import set_current_user
+from app.files.storage import Storage
 from app.integrations.calendar import sync as calendar
-from app.integrations.models import InboundEmail
 from app.jobs import listing
 from app.jobs.fetch import Report, run_fetch
 from app.jobs.models import Job
@@ -47,6 +46,7 @@ from app.matching.models import JobScore
 from app.matching.score import Scored, score_jobs
 from app.notify import service as alerts
 from app.notify.push import Message, Pusher
+from app.privacy import retention
 from app.profile import reading
 from app.rules import filter as rule_filter
 from app.rules import repository as rules
@@ -93,6 +93,8 @@ class Parts:
     fetch_page: FetchPage = safe_fetch.fetch_page
     # Google Calendar; none in a test that does not need it.
     google: httpx.AsyncClient | None = None
+    # Where uploads are kept, so that unfinished ones can be removed.
+    storage: Storage | None = None
 
 
 def _gateway(parts: Parts, user_id: uuid.UUID) -> Gateway:
@@ -317,16 +319,7 @@ async def _for_user(
                 now,
             )
     if kind == "morning":
-        # Chats are kept for 30 days (FR-162).
-        async with parts.sessions.begin() as db:
-            await set_current_user(db, user_id)
-            await chats.forget_old(db, user_id, now)
-            # Email facts are kept for 30 days.
-            await db.execute(
-                delete(InboundEmail).where(
-                    InboundEmail.user_id == user_id, InboundEmail.expires_at < now
-                )
-            )
+        counts["cleaned"] = await retention.for_user(parts.sessions, parts.storage, user_id, now)
         if parts.google is not None:
             await calendar.sync(parts.sessions, parts.settings, parts.google, user_id, now)
         gateway = _gateway(parts, user_id) if parts.ai else None
@@ -412,6 +405,8 @@ async def run(parts: Parts, kind: runs.Kind, now: datetime | None = None) -> int
             parts.say("The run failed while reading the job boards.")
             return 1
 
+        if kind == "morning":
+            await retention.shared(parts.sessions, now)
         failed = 0
         for user_id, run_id in started.items():
             try:

@@ -13,15 +13,20 @@ from app.core.rate_limit import enforce_rate_limit
 PASSWORD_ATTEMPTS_PER_MINUTE = 5
 
 
+async def confirm_password(current: SignedInUser, redis: Redis, password: str) -> None:
+    """Asked again before changing the password or deleting the account."""
+    await enforce_rate_limit(
+        redis, f"rate:password:{current.user.id}", PASSWORD_ATTEMPTS_PER_MINUTE, 60
+    )
+    if not await passwords.verify_password(current.user.password_hash, password):
+        raise invalid_credentials()
+
+
 async def change_password(
     current: SignedInUser, redis: Redis, current_password: str, new_password: str
 ) -> None:
     """Changes the password and signs out every other device (FR-009)."""
-    await enforce_rate_limit(
-        redis, f"rate:password:{current.user.id}", PASSWORD_ATTEMPTS_PER_MINUTE, 60
-    )
-    if not await passwords.verify_password(current.user.password_hash, current_password):
-        raise invalid_credentials()
+    await confirm_password(current, redis, current_password)
     passwords.check_new_password(new_password, current.user.email)
     if passwords.normalise_password(new_password) == passwords.normalise_password(current_password):
         raise AppError("weak_password", "Choose a password you are not using now.", status_code=422)

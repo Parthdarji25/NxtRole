@@ -14,6 +14,7 @@ import type { User } from "@/lib/session";
 import { useAction } from "@/lib/useAction";
 
 import { ChangePassword, type PasswordValues } from "./ChangePassword";
+import { YourData } from "./YourData";
 
 export const MAX_NAME = 80;
 
@@ -37,6 +38,8 @@ export type AccountActions = {
   signOutDevice: (familyId: string) => Promise<unknown>;
   signOut: () => Promise<unknown>;
   signOutEverywhere: () => Promise<unknown>;
+  exportData: () => Promise<unknown>;
+  deleteAccount: (password: string) => Promise<unknown>;
 };
 
 /** One setting: what it is on the left, its control on the right (the Accounts mock's rows). */
@@ -214,22 +217,7 @@ export function AccountView({
         <FormProblem>{signOut.problem}</FormProblem>
       </section>
 
-      <section aria-labelledby="data-title" className="flex flex-col items-start gap-3">
-        <h3 id="data-title" className="heading text-xl">
-          Your data
-        </h3>
-        <div className="flex flex-wrap gap-3">
-          <Button disabled aria-describedby="data-note">
-            Export my data
-          </Button>
-          <Button disabled aria-describedby="data-note">
-            Delete my account and data
-          </Button>
-        </div>
-        <p id="data-note" className="text-[13px] text-ink-3">
-          These arrive with a later update.
-        </p>
-      </section>
+      <YourData onExport={actions.exportData} onDelete={actions.deleteAccount} />
     </div>
   );
 }

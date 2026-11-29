@@ -1,8 +1,29 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Banner } from "@/components/states/states";
 import { Kicker } from "@/components/ui/layout";
 import { cn } from "@/lib/cn";
+
+/** What is kept and for how long (the periods of the clean-up job, D-068). */
+const STORED = [
+  [
+    "Resume, profile, applications, notes, offers, drafts, contacts and history",
+    "Kept until you delete them. Resume files are in private storage that only your sign-in can reach.",
+  ],
+  ["Ask NxtRole chats", "Deleted 30 days after they were last used"],
+  [
+    "Job emails from your Gmail script",
+    "The sender’s domain, the subject and the time, for 30 days. The email’s text is never kept.",
+  ],
+  ["Calls by connected apps", "Which tool and when, for 90 days. Never what was read."],
+  ["What the agents did", "Deleted after 180 days"],
+  ["AI usage", "Counts of requests and tokens per model, for 400 days. Never the text."],
+  [
+    "Closed jobs",
+    "Their words are removed 60 days after they close, unless you saved or applied to them",
+  ],
+] as const;
 
 function Row({ title, hint, children }: { title: string; hint: string; children?: ReactNode }) {
   return (
@@ -71,12 +92,14 @@ export function PrivacySettings({
         <h3 className="pb-2">
           <Kicker>What is stored</Kicker>
         </h3>
-        <Row
-          title="Resume files and their text"
-          hint="Private storage that only your sign-in can reach. Export and delete arrive in a later update."
-        />
-        <Row title="Profile versions" hint="Every version you approved, so that you can go back" />
-        <Row title="AI usage" hint="Counts of requests and tokens per model. Never the text." />
+        {STORED.map(([title, hint]) => (
+          <Row key={title} title={title} hint={hint} />
+        ))}
+        <p className="border-t border-rule pt-3 text-sm">
+          <Link href="/settings?section=accounts" className="font-semibold">
+            Export or delete your data →
+          </Link>
+        </p>
       </div>
     </div>
   );

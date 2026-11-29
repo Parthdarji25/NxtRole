@@ -43,7 +43,7 @@ Boundaries: browser ⇄ proxy ⇄ API ⇄ database; API ⇄ AI gateway ⇄ Groq;
 | Lockout | 5 wrong attempts for one email from one address lock that pair for 15 minutes; 20 for one email lock the email (D-050). Counted in Redis, with a database copy on the user row that locks at 5 if Redis is down. Unknown emails get the same answers and similar timing. Also at most 5 sign-in attempts a minute per address (`LOGIN_RATE_PER_MINUTE`). |
 | Recovery | One-time recovery code (D-027), hashed, rate limited like sign-in, revokes all sessions, issues a new code. |
 | Transport | HTTPS only; HSTS with a long max-age; no mixed content. |
-| Encryption at rest | The host encrypts the database and storage. In addition, Google's refresh token and the Gmail script key are encrypted by the application (Fernet: AES with a signature, D-066) with `APP_ENCRYPTION_KEY`, kept separate from the database URL. The push `auth` key is not yet (KI-081, Phase 14). |
+| Encryption at rest | The host encrypts the database and storage. In addition, Google's refresh token and the Gmail script key are encrypted by the application (Fernet: AES with a signature, D-066) with `APP_ENCRYPTION_KEY`, kept separate from the database URL. The push `auth` key is encrypted the same way when a key is set (D-068). |
 | Secrets | Only in `.env` (local) and Vercel/GitHub secrets (production), filled in by the owner, never in git, chat or logs. CI scans for committed secrets (see 8). |
 | Security headers | `Strict-Transport-Security`, `Content-Security-Policy` (default-src 'self'; no inline script except a nonce for the theme script; `frame-ancestors 'none'`; `connect-src` limited to our origin), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone, geolocation off), `Cross-Origin-Opener-Policy: same-origin`. Set in `proxy.ts` and the API. |
 
@@ -297,6 +297,51 @@ If a key or token may have leaked: revoke or rotate it first (MCP token revoke, 
 
 - A refresh returns the signed-in user's name and email along with the new token, to the same caller that already could ask for them.
 - The service worker stores only the public offline page and its stylesheet. No API answer and no personal screen is cached.
+
+## 9. Final review, Phase 14 (30 Nov 2026)
+
+Attacks and results: `docs/security/pentest-2026-11-30.md`. No critical or high finding is open. This is a review by the author, not an
+independent audit.
+
+### OWASP Top 10
+
+| Risk | State | Evidence |
+|---|---|---|
+| A01 Broken access control | Held. One minor finding fixed (offer letter answered success for another user) | `test_idor.py`, `test_row_level_security.py`, `test_every_route_is_protected.py` |
+| A02 Cryptographic failures | Held. Argon2id, hashed tokens, encrypted secrets | `test_passwords_and_tokens.py`, `test_the_alert_key_is_stored_encrypted` |
+| A03 Injection | Held. Database library parameters only; no shell is called with input | `test_security.py`, ruff's security rules in CI |
+| A04 Insecure design | Held: suggestions need approval; no send tool exists | PRD "never" list; chat and Gmail tests |
+| A05 Misconfiguration | Held locally. Production settings unchecked | `test_every_answer_carries_the_security_headers`, `smoke.spec.ts`, API description off in production; Phase 15 |
+| A06 Vulnerable components | `pip-audit` and `pnpm audit` clean on 30 Nov 2026; exact lockfiles, 7-day rule | CI |
+| A07 Authentication failures | Held | `test_login.py`, `test_sessions.py`, `test_account.py` |
+| A08 Integrity failures | Held. Signed webhook, pinned CI actions, frozen installs | `test_gmail.py`, workflows |
+| A09 Logging and monitoring | Logs hold no secrets or personal text. Alerting only if Sentry is set up | Log tests; KI-079 |
+| A10 SSRF | Held | `test_safe_fetch.py` |
+
+### OWASP Top 10 for LLM applications
+
+| Risk | State | Evidence |
+|---|---|---|
+| Prompt injection | Cannot be prevented; its effect is limited: output is checked, tools are read-only or suggestions | T-LLM-1 tests |
+| Sensitive information disclosure | Identity removed and checked before every call; contacts and email text never sent | `test_privacy.py`, `test_network.py`, `test_gmail.py` |
+| Supply chain | Own gateway, exact versions, model names in settings | `check-ai`, audits |
+| Data and model poisoning | Job text is untrusted; evaluations use fixed recordings and the owner's labels | `test_ai_evals.py` |
+| Improper output handling | Typed answers; never HTML, SQL or commands; LaTeX escaped | Gateway and resume tests |
+| Excessive agency | Five suggestion kinds, each approved; nothing is sent or deleted by AI | `test_chat.py` |
+| System prompt leakage | Prompts hold no secrets | Review |
+| Vector and embedding weaknesses | Local vectors, per-user rows | Row-level security tests |
+| Misinformation | Claim checks, quotes, "Not found" | Pack and research tests; the founder should still read everything (KI-069) |
+| Unbounded consumption | Budgets per run and day, rate limits | `test_gateway.py`, `test_agents.py` |
+
+### Remaining risks and who owns them
+
+| Risk | Owner |
+|---|---|
+| The production host is not configured or tested (TLS, visitor address, upload size, database roles, backups) | Phase 15; founder |
+| Groq's terms say the services are not for consumer use (KI-020) | Founder |
+| Whoever holds the Gmail script's key can post made-up job emails (which could close a card, with Undo) | Founder: keep the script private |
+| Legal pages not reviewed by a lawyer (KI-085) | Founder |
+| One person's laptop, Google and GitHub accounts | Founder: two-factor sign-in |
 
 ## Phase 3 note: what the web app does today
 

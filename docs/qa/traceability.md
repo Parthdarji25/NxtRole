@@ -1,8 +1,8 @@
 # Traceability: requirements to tests
 
-Built and checked on 29 Nov 2026 (Phase 13): every test named here exists in the repository. A requirement may have more tests than are listed.
+Built and checked on 30 Nov 2026: every test named here exists in the repository. A requirement may have more tests than are listed.
 
-**220 requirements:** 209 with tests, 6 planned for later by decision, 5 due in Phases 14 and 15.
+**220 requirements:** 212 with tests, 6 planned for later by decision, 2 due in Phase 15.
 
 | FR | Requirement | Tests, or why there are none |
 |---|---|---|
@@ -82,7 +82,7 @@ Built and checked on 29 Nov 2026 (Phase 13): every test named here exists in the
 | FR-074 | Rule changes are saved in History and can be undone. | `test_rules.py` test_adding_changing_and_removing_a_rule_can_be_undone |
 | FR-075 | Rules are applied before any AI and are shown as the reason when a job is hidden. | `test_rules.py` test_a_hidden_job_says_which_rule_hid_it<br>`test_rules.py` test_saved_and_hand_added_jobs_are_never_hidden_by_a_rule |
 | FR-076 | Today shows the greeting, the date, the top 5 matches ("Strong matches today") with… | `test_today.py` test_the_brief_holds_strong_open_trusted_matches_best_first<br>`today.test.tsx` lists the matches with their reason, score and trust |
-| FR-077 | The brief is prepared by the morning run before 7:00 AM IST and opens in under 2… | `test_worker.py` test_the_morning_run_makes_todays_brief<br>`test_worker.py` test_the_brief_push_waits_until_seven<br>`performance.spec.ts` ${name} is quick on a slow phone |
+| FR-077 | The brief is prepared by the morning run before 7:00 AM IST and opens in under 2… | `test_worker.py` test_the_morning_run_makes_todays_brief<br>`test_worker.py` test_the_brief_push_waits_until_seven<br>`performance.spec.ts` ${name} is quick on ${network} |
 | FR-078 | "This week" lists interviews, deadlines and to-dos with the filters Interview,… | `test_pipeline.py` test_today_shows_the_week_and_what_needs_the_owner |
 | FR-079 | "Needs you" lists what waits for the owner (follow-up drafts, referral asks, recruiter… | `test_pipeline.py` test_today_shows_the_week_and_what_needs_the_owner |
 | FR-080 | Apply opens the application pack, then the company's own page in a new tab. NxtRole… | `today.test.tsx` asks whether you applied after Apply, and records it |
@@ -207,9 +207,9 @@ Built and checked on 29 Nov 2026 (Phase 13): every test named here exists in the
 | FR-199 | Privacy: states that name, phone and email are removed before any AI call (this is… | `preferences.test.tsx` says that AI is paused until it is confirmed |
 | FR-200 | Notifications: morning brief time, fresh-job alerts, quiet hours and daily cap, as in… | `test_today.py` test_alert_choices_are_saved_with_undo_and_checked |
 | FR-201 | Accounts: email, change password, sessions, "Export my data" and "Delete my account… | `AccountView.test.tsx` saves a trimmed name, and only when it changed<br>`AccountView.test.tsx` asks before signing out everywhere |
-| FR-202 | "Export my data" produces a file with all of the owner's data (profile, jobs they… | Phase 14: export my data |
-| FR-203 | "Delete my account and data" asks the owner to type a confirmation word, then deletes… | Phase 14: delete my account and data |
-| FR-204 | A clean-up job deletes data that has passed its retention period: Ask NxtRole chats… | Phase 14: retention clean-up (chats and email facts are already cleaned) |
+| FR-202 | "Export my data" produces a file with all of the owner's data (profile, jobs they… | `test_privacy_controls.py` test_export_contains_all_user_tables_only<br>`test_privacy_controls.py` test_the_export_is_downloaded_with_the_owners_files<br>`privacy.spec.ts` export the data, then delete the account |
+| FR-203 | "Delete my account and data" asks the owner to type a confirmation word, then deletes… | `test_privacy_controls.py` test_delete_account_leaves_no_rows_or_files<br>`test_privacy_controls.py` test_deleting_needs_the_password_and_the_word<br>`privacy.spec.ts` export the data, then delete the account |
+| FR-204 | A clean-up job deletes data that has passed its retention period: Ask NxtRole chats… | `test_privacy_controls.py` test_old_records_are_removed_and_recent_ones_kept<br>`test_chat.py` test_chats_are_private_renamed_deleted_and_forgotten |
 | FR-205 | Light and dark themes can be switched in the side navigation (desktop) and More… | `theme.test.ts` saves a choice and applies it<br>`shell.spec.ts` @E-77 follows a dark system on the first visit and keeps the owner's choice |
 | FR-206 | Every setting change is validated, saved with a confirmation, and applies on the next… | `test_preferences.py` test_invalid_preferences_change_nothing<br>`test_preferences.py` test_an_old_version_is_a_conflict |
 | FR-207 | Mock-only controls ("MOCK PREVIEW" state picker, "Demo code", "Mock data" footer, old… | `LoginForm.test.tsx` offers email and password only: no Google, no emailed code (D-010)<br>`Tour.test.tsx` makes no claim that a decision ruled out |

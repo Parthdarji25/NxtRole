@@ -721,3 +721,28 @@ when it fails.
 - **Key concept:** Live models differ from run to run and cost allowance, so CI grades **recorded** answers: it catches changes in our own
   checking code. A live run, by hand, catches changes in the model.
 - **Interview question:** *What does a recorded evaluation miss?* A change in the model's behaviour; that needs the live check.
+
+## Entry 76 · Phase 14 · IDOR
+- **Built:** A test that tries every record address with someone else's ids.
+- **Key concept:** **IDOR** (insecure direct object reference) is reading another person's record by changing the id in the address. The cure
+  is to check ownership on every request, and a second lock in the database (**row-level security**).
+- **Interview question:** *Are random ids enough?* No: ids leak in links and logs. Ownership must be checked.
+
+## Entry 77 · Phase 14 · XSS, CSRF, SSRF and CSP
+- **Built:** The penetration checklist.
+- **Key concept:** **XSS** runs an attacker's script on your page; a **content security policy** (CSP) lets only your scripts run. **CSRF**
+  makes your browser act for another site. **SSRF** makes your server fetch addresses it should not.
+- **Interview question:** *Why does a strict same-site cookie help against CSRF?* The browser does not send it with requests started by
+  another site.
+
+## Entry 78 · Phase 14 · Deleting data properly
+- **Built:** Export and delete your account.
+- **Key concept:** A **cascade** removes everything linked to a row in one step. Deletion matters because it is your right (India's DPDP Act
+  and similar laws), and data that no longer exists cannot leak.
+- **Interview question:** *What is often forgotten when deleting?* Files, caches, third-party tokens and backups.
+
+## Entry 79 · Phase 14 · Rate limits
+- **Built:** Limits with a time to retry.
+- **Key concept:** A **rate limit** caps how often something may happen. `429 Too Many Requests` with `Retry-After` tells a well-behaved
+  caller when to come back.
+- **Interview question:** *Per user or per address?* Per user once signed in; per address before that, knowing many people can share one.

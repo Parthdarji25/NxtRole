@@ -975,6 +975,28 @@ Verification sources for these records are listed in `docs/TECH_STACK.md`.
 
 ---
 
+## D-068 · Phase 14 build choices: your data, limits and speed (uses D-018, D-035, D-039)
+- **Date:** 2026-11-30 · **Status:** Accepted under the founder's instruction to work without waiting for approval
+- **Decision:**
+  1. **Export** is made when asked and downloaded at once (a zip of JSON files and your uploads), not queued with a link valid for a day as
+     first designed: one person's data is small, and no second copy of personal data is left on the server. Limits: 5 an hour, 100 MB.
+  2. **Deletion** needs your password and the typed word DELETE and happens at once: the Google sign-in is switched off, your files are removed,
+     then one database function removes your row and everything linked to it. It acts only on the signed-in user. If it stops part way, the
+     account is still there and it can be tried again.
+  3. **Clean-up** runs in the morning run: chats 30 days, email facts 30, repeated-request keys 24 hours, connected-app calls 90, agent runs
+     180, AI counts 400, uploads never finished, and the words of jobs closed 60 days that nobody saved or applied to. History is kept while
+     the account exists.
+  4. **Limits:** besides the limits on single costly actions, a person may make at most 120 changes a minute (`WRITES_PER_MINUTE`); the Gmail
+     webhook is limited by address before its signature is checked. Every limit answers 429 with `Retry-After`.
+  5. API answers carry their own security headers (content policy, no framing, no referrer, HTTPS only), not only the web app's.
+  6. The browser's alert key is encrypted with the app key when one is set; older plain values are still read.
+  7. **No Redis cache** for Today or job pages: with 5,000 jobs they already answer under 250 ms at the 95th percentile, and a cache brings the
+     risk of showing old data. The load test is a Python script in the test suite, not k6 or Locust.
+- **Why:** The simplest design that keeps each promise, with less personal data lying around.
+- **Alternatives:** Queued export with signed links; soft deletion with a grace period (keeps data the owner asked to remove); a cache.
+
+---
+
 # Where earlier wording is superseded by Phase 1 decisions
 
 Phase 1 may only change `DECISIONS.md` and `ROADMAP.md`, so the PRD and the phase prompts carried the old wording below. **Applied on 27 Nov 2026 after the founder approved Phase 1** (PRD amended in place; phase prompts 02, 05, 07, 08, 09, 10, 11, 12 and 15 edited). The tables are kept as a record of what changed.

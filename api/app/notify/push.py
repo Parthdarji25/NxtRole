@@ -7,6 +7,7 @@ else is refused, so a stored address cannot make the server call other places (S
 import asyncio
 import base64
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 from urllib.parse import urlsplit
@@ -17,6 +18,7 @@ from py_vapid import Vapid01
 from pywebpush import WebPushException, webpush
 
 from app.config import Settings
+from app.integrations import secrets as vault
 
 # Push services of Chrome and Android, Firefox, Edge and Safari.
 PUSH_HOSTS = ("fcm.googleapis.com", "web.push.apple.com")
@@ -76,9 +78,13 @@ class Pusher(Protocol):
 
 
 class WebPusher:
-    def __init__(self, private_key: str, subject: str) -> None:
+    def __init__(
+        self, private_key: str, subject: str, opened: Callable[[str], str] = lambda value: value
+    ) -> None:
         self._key = private_key
         self._subject = subject
+        # Reads a device's stored key, which may be encrypted.
+        self._opened = opened
 
     async def send(self, device: Device, message: Message) -> None:
         if not allowed_endpoint(device.endpoint):
@@ -92,7 +98,7 @@ class WebPusher:
                 webpush,
                 {
                     "endpoint": device.endpoint,
-                    "keys": {"p256dh": device.p256dh, "auth": device.auth},
+                    "keys": {"p256dh": device.p256dh, "auth": self._opened(device.auth)},
                 },
                 data=payload,
                 vapid_private_key=self._key,
@@ -120,6 +126,7 @@ def pusher_for(settings: Settings) -> Pusher | None:
     return WebPusher(
         settings.vapid_private_key.get_secret_value(),
         settings.vapid_subject or "mailto:owner@localhost",
+        lambda stored: vault.unseal(settings, stored),
     )
 
 

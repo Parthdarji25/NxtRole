@@ -210,6 +210,20 @@ Nothing here reaches Google, Sentry or Langfuse (KI-076 to KI-079).
 
 Not covered by any test: a real phone receiving an alert, real Google and Gmail, and judgement of the AI's writing on your own facts.
 
+## 1m. Security, privacy and load (Phase 14)
+
+| File | What it checks |
+|---|---|
+| `integration/test_privacy_controls.py` | Export (everything, nobody else's, no secrets), deletion (no rows, no files, no sign-in), clean-up periods, change and webhook limits, encrypted alert key |
+| `integration/test_idor.py` | Every address with a record id, tried by another user; the list comes from the API's description |
+| `integration/test_security.py` | Hostile words, paths in ids, cross-origin, security headers |
+| `integration/test_load.py` (`NXTROLE_PERF=1`) | Main reads with 5,000 jobs, 200 requests 20 at a time, the morning run |
+| `web/e2e/privacy.spec.ts` | Export and delete on desktop and phone |
+
+Results, 30 Nov 2026, development laptop: with 5,000 jobs every main read under 225 ms at the 95th percentile; 200 requests, 20 at a time:
+none failed, 8 a second, 95th percentile 3.8 s (one API process); the morning run 62 s. The attack list is
+`docs/security/pentest-2026-11-30.md`.
+
 ## 2. Folder layout
 
 ```
@@ -320,8 +334,8 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 | E-32 | Calendar: token expired or revoked, event deleted outside, round cancelled | 12 | "Reconnect" state; no crash; event removed on cancel | `test_an_expired_sign_in_asks_to_reconnect`, `test_a_round_is_added_changed_and_removed`, `test_google_being_down_never_stops_the_pipeline` | passing against a stand-in; an event deleted in Google is only remade when the round changes (KI-080) |
 | E-33 | Offline phone | 8 | Read-only last screens with an offline notice; nothing queued silently | `going offline says so, and coming back recovers` (resilience.spec.ts) | passing for the message and recovery; cached read-only screens in Phase 15 (KI-056) |
 | E-34 | Slow network and repeated taps | 3, 4 | Loading states; retry; a repeated create makes one record | `@E-34` slow screen and double click (browser), `test_idempotency_key_replays_response`, `test_a_double_click_moves_once` | passing |
-| E-35 | Data export | 14 | Contains every module's records and nobody else's | `test_export_contains_all_user_tables_only` | planned |
-| E-36 | Delete my account and data | 14 | Rows, files, tokens, subscriptions removed; confirmation; resumable; verified | `test_delete_account_leaves_no_rows_or_files` | planned |
+| E-35 | Data export | 14 | Contains every module's records and nobody else's | `test_export_contains_all_user_tables_only`, `privacy.spec.ts` | passing |
+| E-36 | Delete my account and data | 14 | Rows, files, tokens, subscriptions removed; confirmation; resumable; verified | `test_delete_account_leaves_no_rows_or_files`, `test_a_run_waiting_when_the_account_goes_does_nothing`, `privacy.spec.ts` | passing |
 | E-37 | Delete all contacts; replace the resume | 5, 11 | Confirmation; old data removed or versioned as specified | `test_replacing_and_deleting_need_confirming`, `test_resume_replace_makes_new_version` | passing |
 | E-38 | Fewer than 5 applications in a coach group | 9 | "too few"; no percentage | `test_coach_too_few_group`, `test_a_group_under_five_is_too_few_and_has_no_percentage` | passing |
 | E-39 | A dismissed rule suggestion | 7 | Not suggested again for 30 days | `test_rule_dismissal_30_days` | passing |

@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth import repository, tokens
 from app.auth.service import AuthService, Visitor
 from app.core.client_ip import client_ip
+from app.core.rate_limit import enforce_rate_limit
 from app.db.session import set_current_user
 from app.users import repository as users
 from app.users.models import User
@@ -58,6 +59,14 @@ async def require_user(
         alive = await repository.is_signed_in(db, identity.user_id, identity.session_id)
         if user is None or not user.is_active or not alive:
             raise tokens.unauthorized()
+        if request.method not in ("GET", "HEAD"):
+            # A ceiling for every change together; costly actions have tighter ones.
+            await enforce_rate_limit(
+                request.app.state.redis,
+                f"rate:write:{identity.user_id}",
+                request.app.state.settings.writes_per_minute,
+                60,
+            )
         yield SignedInUser(db, user, identity.session_id)
 
 

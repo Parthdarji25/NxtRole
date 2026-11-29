@@ -172,9 +172,9 @@ Everything under Settings > Accounts, Notifications and Privacy.
 | ACCT-5 | `DELETE /api/account/sessions/{family_id}` | user | none | 204 | `not_found` 404 | refresh_tokens | Phase 4 (built) |
 | ACCT-6 | `DELETE /api/account/sessions` | user | none | 204 (all other devices) | `unauthorized` 401 | refresh_tokens | Phase 4 (built) |
 | ACCT-14 | `PATCH /api/account/profile` | user | `{display_name, version}` (name 1 to 80 characters, or null) | `{user, event_id}`; `event_id` is null when nothing changed | `conflict` 409, `validation_error` 422 | users, events | Phase 4 (built) |
-| ACCT-7 | `POST /api/account/export` | user (Idempotency-Key) | none | 202 `{job_id}` | `rate_limited` 429 | background_jobs, files | Phase 14 |
-| ACCT-8 | `GET /api/account/exports/{id}` | user | none | `{status, download_url?, expires_at}` (signed, private) | `not_found` 404 | files | Phase 14 |
-| ACCT-9 | `POST /api/account/delete` | user (re-enter password) | `{password, confirm: "DELETE"}` | 202; account deleted by a job, then signed out | `invalid_credentials` 401, `confirm_required` 422 | users, background_jobs | Phase 14 |
+| ACCT-7 | `POST /api/account/export` | user | none | The zip file itself (`application/zip`); 5 an hour (D-068) | `rate_limited` 429, `export_too_large` 413 | every table with the user's id | Phase 14 (built) |
+| ACCT-8 | (not built) | - | - | The export is downloaded at once, so there is nothing to poll (D-068) | - | - | - |
+| ACCT-9 | `POST /api/account/delete` | user (re-enter password) | `{password, confirm: "DELETE"}` | `204`; the account and everything in it is removed at once; the cookie is cleared | `invalid_credentials` 401, `validation_error` 422, `rate_limited` 429 (5 a minute) | users and everything linked | Phase 14 (built) |
 | ACCT-10 | `GET /api/settings` | user | none | Settings: brief time, quiet hours, alert score and cap, agent switches, safety rules, template, top-N | - | user_settings | With the first setting (Phase 5 or 8, D-050) |
 | ACCT-11 | `PATCH /api/settings` | user | `{fields…}` + `If-Match` version | Updated settings | `validation_error` 422, `conflict` 409 | user_settings | With the first setting (Phase 5 or 8, D-050) |
 | ACCT-12 | `GET /api/settings/ai` | user | none | `{status, provider, models:[{role,name}], requests_per_day, tokens_per_day, usage:[last 7 days per model]}`. `status`: `normal`, `using_backup`, `limits_used`, `not_set_up`, `privacy_not_confirmed`. Its screen comes in Phase 8 | `unauthorized` 401 | ai_usage | Phase 5 (built) |
@@ -498,12 +498,12 @@ Pipeline cards also return `moved_by_gmail` and `gmail_waiting`.
 | JOB-PACK | Application pack agent (J7) | On request and pre-draft for the top 3 High-trust jobs | documents, document_versions, agent_runs, proposals, job_scores | Phase 10 |
 | JOB-EMAIL | Gmail email processing (J8) | Classify and move or propose | inbound_emails, applications, rounds, proposals, events, jobs | Phase 12 |
 | JOB-NOTIFY | Notification dispatch (J9), inside each run | Once per event, quiet hours, daily cap, expiry, gone devices removed | notifications, push_subscriptions, user_settings | Phase 8 (built) |
-| JOB-CLEANUP | Retention clean-up (J10) | Chats, emails, exports, old text | chats, inbound_emails, files, jobs, idempotency_keys, mcp_calls, run_logs | Phase 14 |
+| JOB-CLEANUP | Retention clean-up (J10), in the morning run | Periods in D-068 | chats, inbound_emails, files, idempotency_keys, mcp_calls, agent_runs, ai_usage, jobs | Phase 14 (built) |
 | JOB-BACKUP | Daily backup (J11) | Dump, store, check | run_logs | Phase 15 |
 | JOB-AIRETRY | AI retry queue (J12) | Drafts pending, retried at every discovery run (D-040) | background_jobs, documents, ai_usage | Phase 5, 8 |
 | JOB-CALENDAR | Google Calendar sync (J13) | Create, move or remove events | rounds, oauth_connections, events | Phase 12 |
 | JOB-EMBED | Embedding and index jobs | After every fetch and after a job is added by hand: jobs without an up-to-date vector get one on this computer (no text leaves it). Profile vectors are made when first needed. Notes join in Phase 11 | jobs, profile_embeddings | Phase 7 (built) |
-| JOB-ACCOUNT | Export and delete account jobs | Whole-account export and cascade delete | files, users, background_jobs | Phase 14 |
+| JOB-ACCOUNT | Export and delete account | Done in the request itself (D-068) | users and everything linked, files | Phase 14 (built) |
 | CLI-OWNER | Owner setup and reset commands (D-027) | `create-owner`, `reset-password`, `check-config` run on the founder's laptop | users, refresh_tokens | Phase 4 |
 | CLI-FETCH | `fetch-jobs [--source greenhouse\|lever\|ashby]` | Reads every watched board once, checks hand-added jobs again, then the AI description check (at most 50 jobs; skipped without a key). Run by hand until Phase 8 schedules it | sources, companies, jobs, job_sightings, trust_checks, job_contact_keys, ai_usage | Phase 6 (built) |
 | CLI-SCORE | `score [--limit N]` | Scores the best jobs (default `SCORE_LIMIT` 30) and up to 3 close ones outside the rules, for each approved profile. Run by hand until Phase 8 | job_scores, jobs, rules, ai_usage, profile_embeddings | Phase 7 (built) |

@@ -245,6 +245,12 @@ Every setting comes from an environment variable. The real files are never commi
   Switch the token off in Settings to disconnect. Cursor and VS Code setups are shown on the same screen.
 - After updating, run `uv sync` and `uv run alembic upgrade head` in `api/`, then restart both servers.
 
+## Your data (Phase 14)
+
+- Settings, Accounts: **Export my data** downloads a zip of your records and files. **Delete my account and data** removes them at once.
+- Old chats, email facts and other records are removed on fixed periods, listed in Settings, Privacy.
+- After updating, run `uv run alembic upgrade head` in `api/`.
+
 ## Gmail, Google Calendar and error reports (Phase 12)
 
 - **Gmail script:** Settings, Connections shows a script for your own Google account. It reads (never changes) job emails: alerts add jobs, a

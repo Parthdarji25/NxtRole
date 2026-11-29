@@ -6,6 +6,7 @@ applications (NFR-PERF). Run by hand, as it takes a few minutes:
 The rows are generated here, in the throw-away test database only.
 """
 
+import asyncio
 import os
 import statistics
 import time
@@ -20,8 +21,13 @@ from sqlalchemy import insert, text
 from app.config import Settings
 from app.db.models import Application, Company, CompanyWatch, Job, JobScore, Source, TrustCheck
 from app.trust import rules
+from app.worker.command import run_scheduled
+from tests.ai_helpers import FakeTransport
 from tests.integration.factories import owner_session
 from tests.integration.matching_world import DESCRIPTION, World, world
+from tests.integration.pipeline_helpers import with_ai
+from tests.integration.test_worker import Boards, no_page
+from tests.matching_helpers import WordEmbedder
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("NXTROLE_PERF"), reason="the volume check is run by hand"
@@ -35,6 +41,11 @@ TIMES = 50
 WARM_UP = 8
 # At the 95th percentile, on this computer.
 LIMIT_MS = 300
+# Under many requests at once, on this computer with one API process.
+AT_ONCE = 20
+REQUESTS = 200
+LOADED_LIMIT_MS = 5_000
+MORNING_LIMIT_SECONDS = 600
 TITLES = ("Frontend Developer", "Backend Developer", "Data Engineer", "Product Designer")
 STAGES = ("saved", "applied", "applied", "applied", "interview", "closed")
 
@@ -187,3 +198,52 @@ async def test_the_main_reads_stay_quick_with_a_lot_of_data(
         if p95 > LIMIT_MS:
             slow.append(f"{name} {p95:.0f} ms")
     assert slow == []
+
+
+async def test_many_requests_at_once_are_all_answered(me: World, test_settings: Settings) -> None:
+    """Twenty at a time, as several open screens would send."""
+    await fill(test_settings, me)
+    paths = ("/api/brief/today", "/api/counts", "/api/jobs", "/api/applications")
+    gate = asyncio.Semaphore(AT_ONCE)
+    taken: list[float] = []
+    failed: list[int] = []
+
+    async def one(path: str) -> None:
+        async with gate:
+            started = time.perf_counter()
+            response = await me.call("GET", path)
+            taken.append((time.perf_counter() - started) * 1000)
+            if response.status_code != 200:
+                failed.append(response.status_code)
+
+    began = time.perf_counter()
+    await asyncio.gather(*(one(paths[n % len(paths)]) for n in range(REQUESTS)))
+    seconds = time.perf_counter() - began
+    p95 = statistics.quantiles(taken, n=20)[18]
+    print(
+        f"PERF {REQUESTS} requests, {AT_ONCE} at a time: {REQUESTS / seconds:.0f} a second, "
+        f"median {statistics.median(taken):.0f} ms, p95 {p95:.0f} ms, {len(failed)} failed"
+    )
+    assert failed == []
+    assert p95 < LOADED_LIMIT_MS
+
+
+async def test_the_morning_run_with_a_lot_of_data(me: World, test_settings: Settings) -> None:
+    await fill(test_settings, me)
+    lines: list[str] = []
+
+    began = time.perf_counter()
+    status = await run_scheduled(
+        with_ai(test_settings),
+        "morning",
+        boards=Boards(),
+        transport=FakeTransport({"score": 50, "reasons": [], "missing_skills": []}),
+        embedder=WordEmbedder(),
+        say=lines.append,
+        fetch_page=no_page,
+    )
+    seconds = time.perf_counter() - began
+
+    print(f"PERF morning run with {JOBS} jobs: {seconds:.0f} s")
+    assert status == 0, lines
+    assert seconds < MORNING_LIMIT_SECONDS

@@ -42,6 +42,14 @@ for (const [device, viewport] of [
               .evaluate((label) => (label.textContent = "Today's date"));
           }
 
+          if (route.path === "/progress/coach") {
+            // The week's dates change every Monday, so the picture gets fixed words instead.
+            await page
+              .locator(".kicker:visible")
+              .first()
+              .evaluate((label) => (label.textContent = "Weekly coach · this week"));
+          }
+
           await expect(page).toHaveScreenshot(`${route.name}-${device}-${theme}.png`, {
             fullPage: true,
             maxDiffPixelRatio: 0.001,

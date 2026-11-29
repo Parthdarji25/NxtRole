@@ -10,6 +10,7 @@ from app.core.deps import CurrentUser
 from app.core.errors import AppError
 from app.core.rate_limit import enforce_rate_limit
 from app.history import service as history
+from app.integrations import secrets as vault
 from app.notify import settings as alert_settings
 from app.notify.models import PushSubscription
 from app.notify.push import allowed_endpoint
@@ -94,7 +95,7 @@ async def subscribe(body: Subscribe, request: Request, current: CurrentUser) -> 
         existing = PushSubscription(user_id=user_id, endpoint=body.endpoint)
         db.add(existing)
     existing.p256dh = body.keys.p256dh
-    existing.auth = body.keys.auth
+    existing.auth = vault.seal(request.app.state.settings, body.keys.auth)
     existing.session_family = current.session_id
     try:
         await db.flush()

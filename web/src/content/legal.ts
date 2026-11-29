@@ -79,14 +79,8 @@ export const TERMS: LegalContent = {
 export const PRIVACY: LegalContent = {
   kicker: "Privacy",
   title: "Privacy notice",
-  lead: "What NxtRole is designed to keep, who processes it, and how to remove it.",
+  lead: "What NxtRole keeps, who processes it, and how to remove it.",
   sections: [
-    {
-      heading: "Today",
-      paragraphs: [
-        "NxtRole is still being built. This notice describes how it is designed to work once its features are switched on.",
-      ],
-    },
     {
       heading: "What it keeps",
       points: [
@@ -116,10 +110,19 @@ export const PRIVACY: LegalContent = {
       ],
     },
     {
-      heading: "How long, and your control",
+      heading: "How long",
       points: [
-        "Chats are deleted after 30 days. Other data stays until you delete it or its fixed period ends.",
-        "You can export all your data, and delete your account and data, from Settings.",
+        "Ask NxtRole chats: 30 days after they were last used.",
+        "Facts about job emails: 30 days. Calls by connected apps: 90 days. What the agents did: 180 days. AI usage counts: 400 days.",
+        "The words of a job are removed 60 days after it closes, unless you saved it or applied.",
+        "Everything else stays until you delete it. Backups, once they exist, follow their own shorter cycle.",
+      ],
+    },
+    {
+      heading: "Your control",
+      points: [
+        "Settings, Accounts: download all your data and files as a zip.",
+        "Settings, Accounts: delete your account and data. It happens at once and cannot be undone. Events NxtRole added to your Google Calendar stay there.",
         "NxtRole does not sell data and does not show advertising.",
       ],
     },

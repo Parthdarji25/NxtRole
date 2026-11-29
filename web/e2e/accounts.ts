@@ -33,6 +33,9 @@ export const EMAILS = {
   /** Each sets up the Gmail script and receives one job email. */
   "gmail-desktop": "gmail-desktop@example.com",
   "gmail-phone": "gmail-phone@example.com",
+  /** Each exports its data and then deletes itself. */
+  "privacy-desktop": "privacy-desktop@example.com",
+  "privacy-phone": "privacy-phone@example.com",
   /** One each for the account screen's pictures, so that each shows one device. */
   "desktop-light": "desktop-light@example.com",
   "desktop-dark": "desktop-dark@example.com",
