@@ -1,5 +1,6 @@
 """Sending one request to the AI provider, and turning its errors into our own."""
 
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -9,6 +10,8 @@ import httpx
 from app.ai.models import Effort
 
 TIMEOUT_SECONDS = 60.0
+# Refusals that mean the model wrote something unusable, so asking again can help.
+UNREADABLE_ANSWERS = ("json_validate_failed", "output_parse_failed", "tool_use_failed")
 DEFAULT_RETRY_AFTER_SECONDS = 60.0
 
 
@@ -30,6 +33,15 @@ class ChatReply:
     content: str
     tokens_in: int
     tokens_out: int
+
+
+@dataclass(frozen=True)
+class StreamPart:
+    """A piece of an answer as it is written. The token counts come at the end."""
+
+    text: str = ""
+    tokens_in: int = 0
+    tokens_out: int = 0
 
 
 class TransportError(Exception):
@@ -60,6 +72,10 @@ class TooLarge(TransportError):
 
 class Transport(Protocol):
     async def complete(self, request: ChatRequest) -> ChatReply: ...
+
+    def stream(self, request: ChatRequest) -> AsyncIterator[StreamPart]:
+        """Plain words as they are written: the request's shape is not used."""
+        ...
 
 
 def _retry_after(error: groq.APIStatusError) -> float:
@@ -112,9 +128,11 @@ class GroqTransport:
         except groq.APIStatusError as error:
             if error.status_code == 413:
                 raise TooLarge("the request is too large for the limits") from None
-            if _error_code(error) == "json_validate_failed":
+            code = _error_code(error)
+            if code in UNREADABLE_ANSWERS:
                 raise BadAnswer("the model could not produce the required shape") from None
-            raise Unavailable(f"the provider answered {error.status_code}") from None
+            # The code is the provider's own short name for the problem: no request text.
+            raise Unavailable(f"the provider answered {error.status_code} {code}".strip()) from None
         except groq.APIConnectionError as error:
             raise Unavailable(type(error).__name__) from None
 
@@ -127,6 +145,41 @@ class GroqTransport:
             tokens_in=usage.prompt_tokens if usage else 0,
             tokens_out=usage.completion_tokens if usage else 0,
         )
+
+    async def stream(self, request: ChatRequest) -> AsyncIterator[StreamPart]:
+        extra: dict[str, Any] = {}
+        if request.model.startswith("openai/gpt-oss"):
+            extra = {"reasoning_effort": request.reasoning_effort, "include_reasoning": False}
+        try:
+            chunks = await self.client.chat.completions.create(
+                model=request.model,
+                messages=[
+                    {"role": "system", "content": request.system},
+                    {"role": "user", "content": request.user},
+                ],
+                temperature=request.temperature,
+                max_completion_tokens=request.max_output_tokens,
+                stream=True,
+                **extra,
+            )
+            async for chunk in chunks:
+                text = (chunk.choices[0].delta.content or "") if chunk.choices else ""
+                usage = chunk.x_groq.usage if chunk.x_groq else None
+                yield StreamPart(
+                    text=text,
+                    tokens_in=usage.prompt_tokens if usage else 0,
+                    tokens_out=usage.completion_tokens if usage else 0,
+                )
+        except groq.RateLimitError as error:
+            raise RateLimited(_retry_after(error)) from None
+        except (groq.AuthenticationError, groq.PermissionDeniedError):
+            raise NotConfigured("the provider refused the key") from None
+        except groq.APIStatusError as error:
+            if error.status_code == 413:
+                raise TooLarge("the request is too large for the limits") from None
+            raise Unavailable(f"the provider answered {error.status_code}") from None
+        except groq.APIError as error:
+            raise Unavailable(type(error).__name__) from None
 
     async def list_models(self) -> list[str]:
         try:

@@ -70,14 +70,14 @@ Each row: **threat → control → test and phase**. IDs are used in `docs/TESTI
 | T-IDOR-1 | A user reads or edits another user's record by guessing an id | `user_id` from the token only; repository filter; **row-level security** (D-039); 404 for foreign ids; UUIDs | Cross-user test on **every** endpoint and table, 4 onward |
 | T-IDOR-2 | A job added by user A appears to user B | `added_by_user_id` rule in the job query | Two-user test, 6 |
 | T-IDOR-3 | An export or file URL is shared | Private bucket, signed URLs of 5 minutes, bound to the file id | URL expiry test, 5 and 14 |
-| T-IDOR-4 | The data tool in Ask reads other users' rows or writes | Separate database role, allow-listed views with row-level security, statement timeout, row limit, one read-only statement | Security tests, 11 and 14 |
+| T-IDOR-4 | The data tool in Ask reads other users' rows or writes | No model-written SQL (D-065): every query is built by code, filtered by the signed-in id, under row-level security | `test_every_tool_reads_the_owners_records`, `test_chats_are_private_renamed_deleted_and_forgotten` |
 
 ### 4.3 Input, XSS and injection
 
 | ID | Threat | Controls | Test, phase |
 |---|---|---|---|
 | T-XSS-1 | Script or markup in a job post, email, note or AI answer | All outside text stored and shown as plain text; React escapes by default; no `dangerouslySetInnerHTML`; links get `rel="noopener noreferrer"` and only `https` links are made clickable; CSP | Hostile fixtures with `<script>`, `javascript:` links, 3, 6 |
-| T-INJ-1 | SQL injection | SQLAlchemy parameters only; no string-built SQL; the Ask data tool uses a read-only role | Lint rule against raw string SQL; tests, 4 |
+| T-INJ-1 | SQL injection | SQLAlchemy parameters only; no string-built SQL; Ask's tools build their queries in code | Lint rule against raw string SQL; tests, 4 |
 | T-INJ-2 | Oversized or malformed input exhausting memory | Body-size limit in the proxy and API, field length limits, pagination limits, timeouts | Limit tests, 4 |
 | T-INJ-3 | CSV or LaTeX injection through names (`=cmd`, `\input{}`) | CSV import reads values as text and never writes CSV back with formulas; the `.tex` export escapes every special character and never allows commands from data | E-52 tests, 10, 11 |
 
@@ -208,6 +208,18 @@ Tests: `test_fetcher_ssrf_and_limits_table`, `test_safe_fetch.py`, `test_source_
   and are never sent anywhere. LangSmith tracing is switched off in code. Run steps shown on screen hold no personal text.
 - Approval is required and blocked while a blank is empty. NxtRole never submits an application or sends a message.
 - A PDF given to "What software reads" is read in memory and not stored. LaTeX output escapes every special character.
+
+### Phase 11: Ask, Network and MCP as built
+
+- **Excessive agency:** the assistant has read tools and one suggestion tool; it cannot send, delete or change settings. Suggestions are limited to
+  five kinds and need approval.
+- **Prompt injection:** note, post and email words reach the AI as marked data; the worst an instruction in them can do is a suggestion the owner
+  sees. Citations outside what tools returned are dropped; unknown numbers are flagged; answers are shown as plain text and only links inside
+  NxtRole or `https` are clickable.
+- **Privacy:** identity is removed before every Ask call, also from streamed answers (a marker split between pieces is held back). Contacts are
+  never part of any AI request; email addresses are never stored.
+- **MCP:** tokens hashed, shown once, scoped, revocable at once, rate limited; calls logged without words; no sending, deleting, settings,
+  contacts or email text. The token never appears in setup files (environment variable or prompt).
 
 ## 5. Provider checklist (to complete in Phase 5; D-012, D-024)
 

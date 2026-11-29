@@ -231,6 +231,17 @@ Every setting comes from an environment variable. The real files are never commi
 - **Progress** shows your funnel, a weekly coach, an interview log and what to learn.
 - After updating, run `uv run alembic upgrade head` in `api/`.
 
+## Ask, Network and connecting Claude (Phase 11)
+
+- **Ask NxtRole** answers questions about your own jobs, applications, offers, notes and interviews, with sources. A change it suggests waits for
+  your approval.
+- **Network** imports your LinkedIn `Connections.csv` (Settings, Data privacy, "Get a copy of your data" on LinkedIn) and drafts referral asks
+  without sending contacts to any AI.
+- **Connect Claude Code (MCP):** in Settings, Connections, create a token. Save it as the environment variable `NXTROLE_TOKEN`, then run:
+  `claude mcp add --transport http nxtrole http://localhost:3000/mcp --header "Authorization: Bearer $NXTROLE_TOKEN"`.
+  Switch the token off in Settings to disconnect. Cursor and VS Code setups are shown on the same screen.
+- After updating, run `uv sync` and `uv run alembic upgrade head` in `api/`, then restart both servers.
+
 ## Application packs, Studio, resume and interview prep (Phase 10)
 
 - On a job's page, **Make application pack** writes resume lines, a short note and screening answers from your approved facts only. Every line is

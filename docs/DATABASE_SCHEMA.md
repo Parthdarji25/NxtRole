@@ -755,6 +755,19 @@ The fetch signs in as nobody. Three functions (the third added by migration `000
 
 Total: 9 + 4 + 9 + 3 + 3 + 8 + 6 + 5 + 3 = **50 tables** (8 global, 42 per-user or system), plus the LangGraph checkpoint tables the library creates in its own schema.
 
+### Built in Phase 11 (migration `0012`)
+
+| Table | Holds |
+|---|---|
+| `chats`, `chat_messages` | A conversation: words, tool steps, sources, status, the proposal of a suggestion |
+| `note_chunks` | Pieces of notes with their vectors; rebuilt from the notes, never the source of truth |
+| `contacts` | Name, company, title, date connected, profile link, who was asked, a draft; **no email column** |
+| `mcp_tokens` | Name, prefix, SHA-256 hash, scopes, revoked time (no delete right) |
+| `mcp_calls` | Tool, status, duration: never the words |
+
+- `documents.kind` also allows `note`. Function `mcp_token_owner(hash)` returns the owner and scopes of a live token. All new tables have row-level
+  security. The planned `contacts.company_id` was not needed (matching is by name, always current).
+
 ### Built in Phase 10 (migration `0011`)
 
 | Table | Holds | Notes |

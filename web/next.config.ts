@@ -40,7 +40,11 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   async rewrites() {
     // The browser only ever talks to this site; /api/* is forwarded to the API.
-    return [{ source: "/api/:path*", destination: `${apiUrl()}/api/:path*` }];
+    return [
+      { source: "/api/:path*", destination: `${apiUrl()}/api/:path*` },
+      // Where other AI apps connect, with their own token (FR-179).
+      { source: "/mcp", destination: `${apiUrl()}/mcp` },
+    ];
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

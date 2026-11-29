@@ -73,7 +73,7 @@ Mock conflicts are tracked in `docs/mocks/MOCK_INVENTORY.md` (M1 to M22) and the
 | KI-060 | 2026-11-29 | Tax | Only the tax table for FY 2026-27 exists. Add a file after each Budget; until then a later year shows no estimate | low | open (yearly) | 16 |
 | KI-061 | 2026-11-29 | Offers | The in-hand estimate takes fixed pay as paid out: employer PF or gratuity inside it, tax on variable pay and state-specific professional tax are not worked out (stated on screen) | low | accepted | - |
 | KI-062 | 2026-11-29 | AI | Follow-up drafts, offer clauses, interview answers and coach wording have been tested with a stand-in only, not with the real models | medium | open (founder: try each once with the Groq key) | 16 |
-| KI-063 | 2026-11-29 | Coach | Resume versions and referrals are not compared yet: they are not recorded before Phases 10 and 11 | low | open | 11 |
+| KI-063 | 2026-11-29 | Coach | The weekly coach does not yet compare resume versions or referrals, although both are now recorded | low | open | 13 |
 | KI-064 | 2026-11-29 | Pipeline | Cards are read all at once (no paging); fine for one person's hundreds of applications | low | accepted | - |
 | KI-065 | 2026-11-29 | Research | Pages that need JavaScript, or refuse automated reading, give little; the brief then says "Not found" | low | accepted | - |
 | KI-066 | 2026-11-29 | Agents | Runs happen in the API process after the answer. A host that stops the process early leaves them waiting until retried or the next scheduled run; the checkpointer on a pooled database is unchecked | medium | open | 15 |
@@ -81,3 +81,7 @@ Mock conflicts are tracked in `docs/mocks/MOCK_INVENTORY.md` (M1 to M22) and the
 | KI-068 | 2026-11-29 | Prepare | The mock interview is typed only; no voice (D-008) | low | accepted | - |
 | KI-069 | 2026-11-29 | AI | In a live check, some cover-note sentences read more into a fact than it says (for example leadership or coordination). Code stops new skills, numbers and tacked-on results; meaning is judged by the second model, which is not perfect. Read every pack before approving | medium | open (founder: read; rerun `tests.eval_packs` after any prompt change) | 16 |
 | KI-070 | 2026-11-29 | AI | One 20-post tailoring check uses most of a day's free allowance of the writing model. Packs on a real day may wait for the next day if many are asked at once | low | accepted | - |
+| KI-071 | 2026-11-29 | Ask | Questions are answered in the API process. A host that cuts long requests would stop long answers; check the chosen host's streaming limit | medium | open | 15 |
+| KI-072 | 2026-11-29 | Network | Job boards give no closing date, so matches with contacts are ordered by score. Company names that differ a lot (a brand against a legal name) are not matched | low | accepted | - |
+| KI-073 | 2026-11-29 | MCP | Claude Code, Cursor and VS Code setup commands are from their documentation and have not been tried against this server by hand | medium | open (founder: try once) | 16 |
+| KI-074 | 2026-11-29 | Ask | The live check passed on 20 invented questions, not on the owner's own. Answers can be shorter or less complete than you would like; check the sources | medium | open (founder: try your own questions) | 16 |

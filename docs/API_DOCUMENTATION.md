@@ -410,44 +410,48 @@ Every item carries a source link and date; gaps say "Not found in any source".
 | PREP-8 | `GET /api/mock-interviews/{id}` | - | Questions, answers, feedback | `not_found` 404 |
 | PREP-9 | `POST /api/mock-interviews/{id}/answer` | `{index, answer, version}` | Saves the answer, then feedback. The answer is kept even if the AI cannot reply | `conflict` 409, `ai_limits_reached` 503 |
 
-### Ask NxtRole (Phase 11)
+### Ask NxtRole (Phase 11, built)
 
-The assistant works through the proposals mechanism for any change.
+Changes only through proposals (D-065). Rows are the signed-in person's own.
 
-| ID | Method and path | Auth | Request | Response | Errors | Tables | Phase |
-|---|---|---|---|---|---|---|---|
-| ASK-1 | `GET /api/chats` | user | none | Chats (kept 30 days) | - | chats | Phase 11 |
-| ASK-2 | `POST /api/chats` | user | `{title?}` | New chat | - | chats | Phase 11 |
-| ASK-3 | `GET /api/chats/{id}` | user | none | Messages with tool calls, sources, quotes and approval cards | `not_found` 404 | chats, chat_messages | Phase 11 |
-| ASK-4 | `POST /api/chats/{id}/messages` | user (Idempotency-Key) | `{text}` | 202 `{run_id}` | `empty_message` 422, `ai_unavailable` 503 | chat_messages, agent_runs, background_jobs | Phase 11 |
-| ASK-5 | `GET /api/chats/{id}/stream` | user | `after` message part | Server-Sent Events where supported; otherwise the same data by polling `GET /api/chats/{id}` | `not_found` 404 | chat_messages, agent_runs | Phase 11 |
-| ASK-6 | `POST /api/chats/{id}/stop` | user | none | Run cancelled, partial answer kept | `not_found` 404 | agent_runs, chat_messages | Phase 11 |
-| ASK-7 | `DELETE /api/chats/{id}` | user | none | 204 | `not_found` 404 | chats | Phase 11 |
+| ID | Method and path | Request | Response and rules | Errors |
+|---|---|---|---|---|
+| ASK-1 | `GET /api/chats` | - | Chats of the last 30 days, whether AI can answer, tool names | - |
+| ASK-2 | `POST /api/chats` | - | `201 {chat_id}` | - |
+| ASK-3 | `GET /api/chats/{id}` | - | Messages with steps, sources with quotes, suggestion cards | `not_found` 404 |
+| ASK-4 | `POST /api/chats/{id}/messages` | `{text}` (1 to 1,000 characters) | **Server-sent events**: `start`, `step`, `text` (pieces), then `done` or `error` with the saved message. Stop = close the request | `waiting_for_you` 409, `busy` 409, `ai_not_set_up` 503, `privacy_not_confirmed` 409, `rate_limited` 429 (10 a minute) |
+| ASK-5 | `POST /api/chats/{id}/messages/{message_id}/decide` | `{decision: approve or reject, value?, date?, time?}` | The change applied (with `event_id`) or refused | `conflict` 409 (decided), `stale_proposal` 409, `cannot_propose` 422 |
+| ASK-6 | `PATCH /api/chats/{id}` | `{title}` | Renamed | `not_found` 404 |
+| ASK-7 | `DELETE /api/chats/{id}` | - | `204` | `not_found` 404 |
 
-### Network (Phase 11)
+`GET /api/search?q=` now also returns `companies` and `notes` (`kind`, `source_id`, `href`), by words and meaning.
 
-Contacts are never sent to AI; drafts use a `{name}` placeholder.
+### Network (Phase 11, built)
 
-| ID | Method and path | Auth | Request | Response | Errors | Tables | Phase |
-|---|---|---|---|---|---|---|---|
-| NET-1 | `POST /api/contacts/import` | user | `{file_id}` (the LinkedIn CSV) | `{imported, skipped, dropped_emails}` | `bad_csv` 422, `file_not_ready` 409 | contacts, files | Phase 11 |
-| NET-2 | `GET /api/contacts/matches` | user | none | Top matches that have contacts, closest closing date first | - | contacts, job_scores, jobs, companies | Phase 11 |
-| NET-3 | `POST /api/contacts/{id}/referral-draft` | user | none | Draft with the name added by NxtRole, not by the AI | `ai_unavailable` 503 | documents, contacts, background_jobs | Phase 11 |
-| NET-4 | `POST /api/contacts/{id}/asked` | user | `{note?}` | Asked date saved | `not_found` 404 | contacts | Phase 11 |
-| NET-5 | `DELETE /api/contacts` | user | `{confirm: true}` | 204; all contacts removed | `confirm_required` 422 | contacts | Phase 11 |
+| ID | Method and path | Request | Response and rules | Errors |
+|---|---|---|---|---|
+| NET-1 | `GET /api/contacts` | - | Count, import date, age (stale after 90 days), top matches with people there, companies with nobody | - |
+| NET-2 | `PUT /api/contacts/import?replace=` | the CSV's bytes, at most 2 MB | `{imported, skipped, duplicates}`; emails dropped; 5 a minute | `confirm_replace` 409, `bad_csv` 422, `too_large` 413 |
+| NET-3 | `POST /api/contacts/{id}/draft` | `{job_id, tone}` | The person with a message; the AI sees `{name}` only; 10 a minute | `other_company` 422, `claims_unchecked` 502, `profile_not_approved` 409 |
+| NET-4 | `POST /api/contacts/{id}/asked` | `{version, note?}` | `{event_id}`; can be undone | `conflict` 409 |
+| NET-5 | `DELETE /api/contacts?confirm=true` | - | `{removed}`; permanent | `confirm_required` 422 |
 
-### MCP tokens and server (Phase 11)
+### MCP tokens and server (Phase 11, built)
 
-The MCP server is one endpoint (`/mcp`, Streamable HTTP, stateless). Tokens start `nxr_live_` and carry scopes (D-035).
+| ID | Method and path | Request | Response and rules | Errors |
+|---|---|---|---|---|
+| MCP-1 | `GET /api/mcp` | - | Tokens (prefix only), tools, what is never shared, recent calls | - |
+| MCP-2 | `POST /api/mcp/tokens` | `{name, scopes}` | The token, **shown once** | `too_many` 409 (10), `validation_error` 422 |
+| MCP-3 | `DELETE /api/mcp/tokens/{id}` | - | `204`; stops at once | `not_found` 404 |
+| MCP-4 | `POST /mcp` | MCP messages (Streamable HTTP, stateless, JSON), `Authorization: Bearer nxr_live_…` | Tools below | `401` unauthorized, `429` (180 requests, 60 tool calls a minute) |
 
-| ID | Method and path | Auth | Request | Response | Errors | Tables | Phase |
-|---|---|---|---|---|---|---|---|
-| MCP-1 | `GET /api/mcp/tokens` | user | none | Tokens (prefix, name, scopes, last used) | - | mcp_tokens | Phase 11 |
-| MCP-2 | `POST /api/mcp/tokens` | user | `{name, scopes[]}` | The token, **shown once**; only its hash is stored | `validation_error` 422 | mcp_tokens | Phase 11 |
-| MCP-3 | `DELETE /api/mcp/tokens/{id}` | user | none | 204; stops working at once | `not_found` 404 | mcp_tokens | Phase 11 |
-| MCP-4 | `GET /api/mcp/calls` | user | none | Recent calls (tool, time, status; no payload) | - | mcp_calls | Phase 11 |
-| MCP-5 | `GET /api/mcp/tools` | user | none | Tools shared, and the list of what is never shared | - | mcp_tokens | Phase 11 |
-| MCP-6 | `POST /mcp` | mcp (bearer token + scope) | MCP messages; tools `list_jobs`, `get_job`, `get_brief`, `list_applications`, `get_prep_brief`, `search_notes`, `get_interview_log`, `save_draft_note` | MCP responses | `unauthorized` 401, `forbidden_scope` 403, `rate_limited` 429 | mcp_tokens, mcp_calls, jobs, applications, notes, interview_logs, research_briefs, briefs, documents | Phase 11 |
+| Tool | Scope | Does |
+|---|---|---|
+| `get_brief` | `read:brief` | What needs you, next interview, top matches |
+| `list_jobs` `{query?}`, `get_job` `{job_id}`, `get_prep_brief` `{company}` | `read:jobs` | Jobs and company knowledge |
+| `list_applications`, `follow_ups_due`, `get_interview_log` `{query?}` | `read:pipeline` | Pipeline and interviews |
+| `search_notes` `{query}` | `read:notes` | The owner's notes |
+| `save_draft_note` `{title, text}` | `write:draft` | A Studio draft; nothing else changes |
 
 ### Gmail script and Google Calendar (Phase 12)
 

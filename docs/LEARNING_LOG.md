@@ -648,3 +648,29 @@ when it fails.
   so they are **escaped** (written in a safe form).
 - **Interview question:** *Why one column?* Hiring software reads a PDF as plain text; columns and tables can scramble the order.
 
+## Entry 64 · Phase 11 · Tool calling
+- **Built:** Ask NxtRole's agent and tools.
+- **Key concept:** In **tool calling** the model only chooses which function to run and with what; our code runs it. The model never touches the
+  database, and the tool decides what it may see.
+- **Interview question:** *Why not let the model write SQL?* SQL can ask for anything, including changing the setting that separates users. Fixed
+  tools can only do what we wrote.
+
+## Entry 65 · Phase 11 · Streaming with server-sent events
+- **Built:** Answers that appear as they are written, with a Stop button.
+- **Key concept:** **Server-sent events** keep one response open and send small `data:` pieces. Closing the connection stops the work; the server
+  saves what exists.
+- **Interview question:** *What is tricky about hiding names in a stream?* A placeholder can be split between pieces, so we hold back an unfinished
+  one until it is whole.
+
+## Entry 66 · Phase 11 · RAG, retrieval augmented generation
+- **Built:** Search over notes by meaning, used by Ask.
+- **Key concept:** **RAG** first **retrieves** the few relevant pieces (by words and by vectors), then lets the model write only from them, with
+  sources.
+- **Interview question:** *Why cut notes into pieces?* A vector of a long text blurs its topics; small pieces find the exact part and save tokens.
+
+## Entry 67 · Phase 11 · MCP and scopes
+- **Built:** The server at `/mcp` and tokens in Settings.
+- **Key concept:** **MCP** is a standard way for AI apps to call tools. A **scope** limits what one token may do, and a **hash** lets us check a
+  token without storing it.
+- **Interview question:** *What should happen when a token leaks?* Revoke it, effective at the next request, and check the call log for its use.
+

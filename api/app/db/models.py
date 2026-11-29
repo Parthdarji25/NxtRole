@@ -4,7 +4,9 @@ from app.ai.usage import AiUsage
 from app.applications.models import Application
 from app.auth.models import RefreshToken
 from app.brief.models import Brief
+from app.chat.models import Chat, ChatMessage
 from app.companies.models import Company, CompanyWatch
+from app.connections.models import McpCall, McpToken
 from app.core.idempotency import IdempotencyKey
 from app.documents.models import Document, DocumentVersion
 from app.files.models import File
@@ -12,6 +14,8 @@ from app.followups.models import FollowUpDraft
 from app.history.models import Event, Proposal
 from app.jobs.models import Job, JobContactKey, JobSighting, UserJobState
 from app.matching.models import EvalLabel, EvalRun, JobScore, ProfileEmbedding
+from app.network.models import Contact
+from app.notes.models import NoteChunk
 from app.notify.models import Notification, PushSubscription
 from app.offers.models import OfferLetter
 from app.preferences.models import SearchPreferences
@@ -33,10 +37,13 @@ __all__ = [
     "Application",
     "BackgroundJob",
     "Brief",
+    "Chat",
+    "ChatMessage",
     "CoachAdvice",
     "Company",
     "CompanyBrief",
     "CompanyWatch",
+    "Contact",
     "Document",
     "DocumentVersion",
     "EvalLabel",
@@ -51,7 +58,10 @@ __all__ = [
     "JobContactKey",
     "JobScore",
     "JobSighting",
+    "McpCall",
+    "McpToken",
     "MockInterview",
+    "NoteChunk",
     "Notification",
     "OfferLetter",
     "PreparePlan",

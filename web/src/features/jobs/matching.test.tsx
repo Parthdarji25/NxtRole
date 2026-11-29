@@ -134,13 +134,27 @@ describe("search", () => {
       [SEARCH]: [
         ok({
           jobs: [found],
-          notes: [{ application_id: "a1", company: "Notes company", role: "UI", snippet: "react" }],
+          companies: [{ id: "c1", name: "React company", open_jobs: 2 }],
+          notes: [
+            {
+              kind: "card",
+              source_id: "a1",
+              company: "Notes company",
+              role: "UI",
+              snippet: "react",
+              href: "/pipeline?card=a1",
+            },
+          ],
           by_meaning: false,
         }),
       ],
     });
 
-    expect(await screen.findByText("2 results for “react”")).toBeVisible();
+    expect(await screen.findByText("3 results for “react”")).toBeVisible();
+    expect(screen.getByRole("link", { name: /React company/ })).toHaveAttribute(
+      "href",
+      "/companies/c1",
+    );
     expect(screen.getByRole("link", { name: /Notes company/ })).toHaveAttribute(
       "href",
       "/pipeline?card=a1",
@@ -151,7 +165,9 @@ describe("search", () => {
   });
 
   it("says when nothing is found", async () => {
-    await open("react", { [SEARCH]: [ok({ jobs: [], notes: [], by_meaning: true })] });
+    await open("react", {
+      [SEARCH]: [ok({ jobs: [], companies: [], notes: [], by_meaning: true })],
+    });
 
     expect(await screen.findByText(/Nothing found\./)).toBeVisible();
   });

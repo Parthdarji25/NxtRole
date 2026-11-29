@@ -19,6 +19,8 @@ from app.core.time import IST
 from app.documents.models import Document
 from app.followups.service import state_of
 from app.history.models import Proposal
+from app.network import service as network
+from app.network.schemas import Network
 from app.tasks import service as tasks
 
 # An offer this close to its reply-by date needs the owner.
@@ -43,7 +45,7 @@ class Day(BaseModel):
 
 
 class Need(BaseModel):
-    kind: Literal["follow_up", "offer", "suggestion", "pack"]
+    kind: Literal["follow_up", "offer", "suggestion", "pack", "referral", "network"]
     text: str
     action: str
     href: str
@@ -133,6 +135,7 @@ def _needs(
     suggestions: int,
     packs: int,
     today: date,
+    known: Sequence[Need] = (),
 ) -> list[Need]:
     found = []
     for card in cards:
@@ -188,8 +191,36 @@ def _needs(
             )
         )
     # Offers first: their dates cannot move.
-    order = {"offer": 0, "follow_up": 1, "pack": 2, "suggestion": 3}
-    return sorted(found, key=lambda need: order[need.kind])
+    order = {"offer": 0, "follow_up": 1, "pack": 2, "suggestion": 3, "referral": 4, "network": 5}
+    return sorted([*found, *known], key=lambda need: order[need.kind])
+
+
+def _referrals(found: Network) -> list[Need]:
+    """People to ask at top matches, and an export too old to trust (FR-171, FR-173)."""
+    needs = []
+    waiting = [match for match in found.matches if all(p.asked_at is None for p in match.people)]
+    if waiting:
+        first = waiting[0].company
+        others = len(waiting) - 1
+        also = f" and {others} more" if others else ""
+        needs.append(
+            Need(
+                kind="referral",
+                text=f"You know someone at {first}{also} among your top matches.",
+                action="See people",
+                href="/network",
+            )
+        )
+    if found.stale:
+        needs.append(
+            Need(
+                kind="network",
+                text=f"Your LinkedIn export is {found.days_old} days old.",
+                action="Import a new one",
+                href="/network",
+            )
+        )
+    return needs
 
 
 async def week(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> Week:
@@ -237,6 +268,13 @@ async def week(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> Week:
     return Week(
         days=days,
         next_week=f"Next week: {' · '.join(later)}" if later else "",
-        needs=_needs(cards, places, int(suggestions or 0), int(packs or 0), today),
+        needs=_needs(
+            cards,
+            places,
+            int(suggestions or 0),
+            int(packs or 0),
+            today,
+            _referrals(await network.network(db, user_id, now)),
+        ),
         next_interview=_next_interview(cards, places, now),
     )

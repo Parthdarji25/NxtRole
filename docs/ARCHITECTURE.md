@@ -453,6 +453,28 @@ flowchart LR
 - **Money and counting are code.** The AI writes text only, and each text is checked (quotes in the letter, numbers in the counts, no links in drafts).
 - The morning run drafts due follow-ups (at most 10), queues reminders for interviews, offers and follow-ups once each, and words the coach.
 
+## 10d. Ask, notes, Network and MCP (D-065; built in Phase 11)
+
+```mermaid
+flowchart LR
+  Q["Question"] --> P["Plan (small model): which tool?"]
+  P -->|tool| T["Tool: code reads the owner's rows, gives lines with sources"]
+  T --> P
+  P -->|change asked| S["Proposal (nothing changes)"]
+  P -->|enough| W["Answer (main model), streamed"]
+  S --> W
+  W --> C["Code: keep known citations, flag unknown numbers, save"]
+  S -.-> O["Owner approves or rejects: history row, Undo"]
+```
+
+- **Limits:** 6 tools an answer, never the same one twice, 10 questions a minute, one answer at a time per chat. Older messages are summarised so a
+  long chat still fits the free limit. Chats unused for 30 days are deleted.
+- **Notes search (RAG):** notes → pieces of 600 characters → vectors on this computer; search merges exact words with closest meaning
+  (reciprocal rank fusion). "RAG" means the answer is written from pieces found first.
+- **Network:** CSV read in memory → emails dropped → companies matched by name → a referral written with `{name}`, filled in by code.
+- **MCP:** a separate door for other AI apps. A bearer token → its owner and scopes (a database function that answers only for a hash) → the same
+  read tools as Ask → a call log without words.
+
 ## 11. Local and production
 
 ```mermaid

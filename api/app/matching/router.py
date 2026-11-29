@@ -8,7 +8,6 @@ from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
-from app.applications import notes
 from app.core.deps import CurrentUser
 from app.core.errors import AppError
 from app.core.rate_limit import enforce_rate_limit
@@ -18,7 +17,9 @@ from app.jobs.models import Job
 from app.jobs.schemas import Fit, Trust
 from app.matching.models import EvalLabel, EvalRun, JobScore
 from app.matching.score import example_labels
+from app.matching.search import companies_named
 from app.matching.search import search as find_jobs
+from app.notes import index as notes
 
 SEARCHES_A_MINUTE = 60
 
@@ -37,14 +38,24 @@ class SearchJob(BaseModel):
 
 
 class SearchNote(BaseModel):
-    application_id: uuid.UUID
+    # "card" (notes on a pipeline card) or "interview" (the interview log).
+    kind: str
+    source_id: uuid.UUID
     company: str
     role: str
     snippet: str
+    href: str
+
+
+class SearchCompany(BaseModel):
+    id: uuid.UUID
+    name: str
+    open_jobs: int
 
 
 class SearchResults(BaseModel):
     jobs: list[SearchJob]
+    companies: list[SearchCompany]
     notes: list[SearchNote]
     # False while the local model cannot be used: only the words were searched.
     by_meaning: bool
@@ -102,9 +113,13 @@ async def search(
             for job_id in found.ids
             if (row := rows.get(job_id)) is not None
         ],
+        companies=[
+            SearchCompany(id=company_id, name=name, open_jobs=count)
+            for company_id, name, count in await companies_named(current.db, current.user.id, words)
+        ],
         notes=[
-            SearchNote(**note.__dict__)
-            for note in await notes.search(current.db, current.user.id, words)
+            SearchNote(**note.__dict__, href=note.href)
+            for note in await notes.search(current.db, app.embedder, current.user.id, words)
         ],
         by_meaning=found.by_meaning,
     )

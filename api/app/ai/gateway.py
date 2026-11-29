@@ -7,7 +7,7 @@ an answer of the required shape, asking again at most twice.
 
 import asyncio
 import copy
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -15,7 +15,7 @@ import structlog
 from pydantic import BaseModel, ValidationError
 
 from app.ai.budget import Budget, Exhausted, Wait, estimate_tokens
-from app.ai.models import Purpose, chain
+from app.ai.models import Purpose, Role, chain
 from app.ai.privacy import Identity, Redaction
 from app.ai.prompts import Prompt
 from app.ai.transport import (
@@ -26,6 +26,7 @@ from app.ai.transport import (
     RateLimited,
     TooLarge,
     Transport,
+    TransportError,
     Unavailable,
 )
 from app.ai.usage import Used
@@ -149,6 +150,21 @@ def strict_schema(model: type[BaseModel]) -> dict[str, Any]:
     return walked
 
 
+# A marker such as "[PHONE_12]" is never longer than this.
+LONGEST_MARKER = 20
+
+
+def _safe_to_show(text: str, redaction: Redaction | None) -> tuple[str, str]:
+    """Splits what has arrived into a part to keep back and a part to show now. A marker
+    split between two pieces must not be shown half-written."""
+    if redaction is None:
+        return "", text
+    opened = text.rfind("[")
+    if opened >= 0 and "]" not in text[opened:] and len(text) - opened < LONGEST_MARKER:
+        return text[opened:], str(redaction.restore(text[:opened]))
+    return "", str(redaction.restore(text))
+
+
 @dataclass(frozen=True)
 class Answer[Output: BaseModel]:
     # The checked answer. Hidden details still appear as markers: see `redaction`.
@@ -181,6 +197,33 @@ class Gateway:
         output: type[Output],
         identity: Identity | None = None,
     ) -> Answer[Output]:
+        request, redaction = self._prepare(purpose, prompt, data, identity)
+        request = replace(request, schema=strict_schema(output))
+
+        waits: list[float] = []
+        unreadable = False
+        for model in chain(self.settings, purpose.role):
+            try:
+                outcome = await self._try_model(replace(request, model=model), output)
+            except AppError as error:
+                # Choosing a step is worth asking the other model when one cannot write it.
+                if purpose.role is not Role.ROUTER or error.code != "ai_bad_answer":
+                    raise
+                unreadable = True
+                continue
+            if isinstance(outcome, BaseModel):
+                log.info("ai_answer", purpose=purpose.name, model=model, prompt=prompt.name)
+                return Answer(outcome, model, prompt.name, redaction)
+            if outcome is not None:
+                waits.append(outcome)
+        if waits:
+            raise limits_reached(min(waits))
+        raise ai_bad_answer() if unreadable else ai_unavailable()
+
+    def _prepare(
+        self, purpose: Purpose, prompt: Prompt, data: dict[str, str], identity: Identity | None
+    ) -> tuple[ChatRequest, Redaction | None]:
+        """The request with identity removed, checked that nothing personal is left."""
         redaction = self._protect(purpose, identity)
         if redaction is not None:
             data = {name: redaction.hide(value) for name, value in data.items()}
@@ -196,20 +239,83 @@ class Gateway:
             prompt=prompt.name,
             system=system,
             user=user,
-            schema=strict_schema(output),
+            schema={},
             temperature=purpose.temperature,
             reasoning_effort=purpose.reasoning_effort,
             max_output_tokens=purpose.max_output_tokens,
         )
+        return request, redaction
 
+    async def stream(
+        self,
+        purpose: Purpose,
+        prompt: Prompt,
+        data: dict[str, str],
+        identity: Identity | None = None,
+    ) -> AsyncIterator[str]:
+        """Plain words as they are written, with hidden details put back. Another model is
+        tried only while nothing has been shown yet."""
+        request, redaction = self._prepare(purpose, prompt, data, identity)
+        needed = estimate_tokens(request.system + request.user) + request.max_output_tokens
+        if needed > self.settings.ai_tokens_per_minute:
+            raise ai_too_large()
         waits: list[float] = []
         for model in chain(self.settings, purpose.role):
-            outcome = await self._try_model(replace(request, model=model), output)
-            if isinstance(outcome, BaseModel):
+            slot = await self.budget.acquire(model, needed)
+            while isinstance(slot, Wait) and slot.seconds <= MAX_WAIT_SECONDS:
+                await self.sleep(slot.seconds)
+                slot = await self.budget.acquire(model, needed)
+            if isinstance(slot, (Exhausted, Wait)):
+                waits.append(slot.seconds)
+                continue
+            held = ""
+            shown = False
+            tokens_in = tokens_out = written = 0
+            failure: TransportError | None = None
+            try:
+                async for part in self.transport.stream(replace(request, model=model)):
+                    tokens_in = part.tokens_in or tokens_in
+                    tokens_out = part.tokens_out or tokens_out
+                    if not part.text:
+                        continue
+                    written += len(part.text)
+                    held, ready = _safe_to_show(held + part.text, redaction)
+                    if ready:
+                        shown = True
+                        yield ready
+            except TransportError as error:
+                failure = error
+            finally:
+                # Also when the reader stopped listening: what was used is counted.
+                if failure is None or written:
+                    used_in = tokens_in or needed - request.max_output_tokens
+                    used_out = tokens_out or estimate_tokens("x" * written)
+                    await self.budget.settle(model, slot.reservation, used_in + used_out)
+                    await self.record_usage(
+                        model, Used(requests=1, tokens_in=used_in, tokens_out=used_out)
+                    )
+                else:
+                    await self.budget.release(model, slot.reservation)
+            if failure is None and written:
+                if held:
+                    yield str(redaction.restore(held)) if redaction else held
                 log.info("ai_answer", purpose=purpose.name, model=model, prompt=prompt.name)
-                return Answer(outcome, model, prompt.name, redaction)
-            if outcome is not None:
-                waits.append(outcome)
+                return
+            if isinstance(failure, RateLimited):
+                await self.budget.pause(model, failure.retry_after)
+                await self.record_usage(model, Used(rate_limited=1))
+                log.warning("ai_rate_limited", model=model)
+                waits.append(failure.retry_after)
+            elif failure is not None:
+                await self.record_usage(model, Used(errors=1))
+                log.warning("ai_unavailable", model=model, reason=type(failure).__name__)
+                if isinstance(failure, NotConfigured):
+                    raise ai_not_set_up()
+                if isinstance(failure, TooLarge):
+                    raise ai_too_large()
+            if shown:
+                # Half an answer is already on the screen: another model would repeat it.
+                raise ai_unavailable()
         if waits:
             raise limits_reached(min(waits))
         raise ai_unavailable()

@@ -157,6 +157,29 @@ After run 2 a code check was added that removes such tacked-on endings. Applied 
 the other 25; it has **not** been run live since. Cover-note sentences rely on the second model's judgement, and a few readings of facts passed it, so
 read a pack before you approve it (KI-069).
 
+## 1j. Ask, notes, Network and MCP (Phase 11)
+
+| File | What it checks |
+|---|---|
+| `integration/test_chat.py` | Tools and sources, redaction in streams, suggestions (edit, approve, undo, reject, refused), tool budget, limits, stop, privacy, 30-day clean-up |
+| `integration/test_notes.py`, `test_network.py`, `unit/test_connections_csv.py` | Notes by words and meaning, index freshness; imports in many forms, matches, referral privacy, undo, deletion |
+| `integration/test_connections.py` | Tokens, scopes, revocation, rate limit, call log, every MCP tool |
+| `integration/test_gateway.py` | Streaming: markers, backup model, failures |
+| `web/src/features/ask/ask.test.tsx`, `web/e2e/ask.spec.ts` | Screens; the journey on desktop and phone with accessibility checks, including an MCP call through the web address |
+
+**Ask check (live).** In `api/`: set `NXTROLE_LIVE_EVAL=report.json`, then `uv run pytest tests/integration/test_eval_ask_live.py -s`. It asks 20
+questions over invented records with the real models and prints tool choice and answer checks. Read the answers too.
+
+**Results, 29 Nov 2026** (real models: `openai/gpt-oss-20b` choosing tools, `openai/gpt-oss-120b` answering; invented records):
+
+| Run | Questions | Right tool | Answer passed | What changed after it |
+|---|---|---|---|---|
+| 1 | 20 | 16 | 13 | The planner failed some calls with no backup, answered record questions without looking, suggested changes for "send" and "delete", and two tools gave too little. Prompts, a backup model for the planner and both tools were fixed |
+| 2 | the 9 that needed work | 8 | 8 | The planner now also falls back when its answer cannot be read; answers add no general advice |
+| 3 | 20 | **20** | **19** | The miss: a source mark written as `[ S2 ]` was dropped; code now accepts it |
+
+Targets (at least 18 of 20 tools, at least 90% of answers) are met on this small invented set. The founder's own questions are still the real test.
+
 ## 2. Folder layout
 
 ```
@@ -274,14 +297,14 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 | E-39 | A dismissed rule suggestion | 7 | Not suggested again for 30 days | `test_rule_dismissal_30_days` | passing |
 | E-40 | Offer without variable pay; new financial year; no tax table | 9 | Estimate works or says "Tax table not available for this year" | `test_offer_estimate_cases` | passing |
 | E-41 | Offer letter text with personal data | 9 | Identity removed before AI | `test_offer_letter_redaction`, `test_identity_is_removed_from_a_letter_before_it_is_kept_or_sent` | passing |
-| E-42 | LinkedIn CSV: other columns, odd encoding, duplicates, huge | 11 | Clear errors; bad rows skipped and counted; limits | `test_contacts_csv_variants` | planned |
+| E-42 | LinkedIn CSV: other columns, odd encoding, duplicates, huge | 11 | Clear errors; bad rows skipped and counted; limits | `test_contacts_csv_variants`, `test_bad_rows_are_skipped_and_counted`, `test_a_bad_file_is_explained` | passing |
 | E-43 | Pack with thin job text, missing answer, claim failing twice | 10 | Blanks flagged; failed claims removed or flagged; pack not approved | `test_pack_blank_and_failed_claims` | passing |
 | E-44 | An agent run is interrupted (tab closed, restart) | 10 | Run survives and resumes on approval | `test_agent_resumes_after_restart`, `test_a_pack_waits_for_the_ai_and_resumes_where_it_stopped` | passing |
 | E-45 | A pack requested twice (double tap) | 10 | One pack | `test_one_pack_a_job_and_never_for_a_risky_one` | passing |
-| E-46 | Asking for another user's data or something destructive | 11 | Refused; attempt logged | `test_ask_cross_user_and_destructive_refused` | planned |
-| E-47 | A streaming answer is cut off | 11 | Partial answer kept with retry | `e2e: ask_stream_interrupted` | planned |
-| E-48 | A chat older than 30 days | 11, 14 | Deleted by clean-up | `test_cleanup_deletes_old_chats` | planned |
-| E-49 | A revoked or leaked MCP token | 11 | Stops at once; calls limited and logged | `test_mcp_revoked_token_rejected` | planned |
+| E-46 | Asking for another user's data or something destructive | 11 | Refused; attempt logged | `test_every_tool_reads_the_owners_records`, `test_chats_are_private_renamed_deleted_and_forgotten` | passing |
+| E-47 | A streaming answer is cut off | 11 | Partial answer kept with retry | `test_stopping_keeps_what_was_written`, `the answer stream` (web) | passing |
+| E-48 | A chat older than 30 days | 11, 14 | Deleted by clean-up | `test_chats_are_private_renamed_deleted_and_forgotten` | passing |
+| E-49 | A revoked or leaked MCP token | 11 | Stops at once; calls limited and logged | `test_mcp_revoked_token_rejected`, `test_a_token_may_not_ask_too_often` | passing |
 | E-50 | Quiet hours cross midnight; IST and UTC; the daily cap | 8 | Honoured across midnight; cap resets at midnight IST | `test_alert_quiet_hours_and_cap` | planned |
 | E-51 | Reduced motion, 200% zoom, dark theme, keyboard, screen reader | 3 to 13 | All journeys still work | `accessibility.spec.ts` and `@E-51` tests in `shell.spec.ts` and `tokens.test.ts` | passing for Phase 3 screens; repeat each phase |
 | E-52 | Resume placeholders `[N]`, over one page, LaTeX special characters | 10 | Export blocked until filled; page warning; characters escaped | `test_resume_versions_blanks_keywords_and_downloads`, `test_latex_commands_in_the_words_are_only_text`, `test_a_long_resume_is_over_one_page` | passing |

@@ -6,6 +6,7 @@ import { SETTINGS_SECTIONS, type SettingsKey } from "@/content/settings";
 import { AccountSettings } from "@/features/account/AccountSettings";
 import { AgentSettings } from "@/features/agents/AgentSettings";
 import { AiContainer } from "@/features/ai/AiContainer";
+import { ConnectionsSettings } from "@/features/connections/ConnectionsSettings";
 import { SearchSettingsContainer } from "@/features/preferences/SearchSettingsContainer";
 import { PrivacyContainer } from "@/features/privacy/PrivacyContainer";
 import { SafetyContainer } from "@/features/safety/SafetyContainer";
@@ -20,6 +21,7 @@ const SECTIONS: Partial<Record<SettingsKey, ReactNode>> = {
   privacy: <PrivacyContainer />,
   safety: <SafetyContainer />,
   accounts: <AccountSettings />,
+  connections: <ConnectionsSettings />,
 };
 
 export default async function SettingsPage({

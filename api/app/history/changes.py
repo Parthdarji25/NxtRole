@@ -22,6 +22,7 @@ from app.documents.target import DocumentTarget, DocumentValues
 from app.evals.labels import LabelTarget, LabelValues
 from app.history.snapshot import Snapshot, not_found
 from app.jobs.state import JobStateTarget, JobStateValues
+from app.network.target import ContactTarget, ContactValues
 from app.notify.settings import AlertsTarget, AlertValues
 from app.preferences.schemas import PreferenceValues
 from app.preferences.target import PreferencesTarget
@@ -124,6 +125,7 @@ TARGETS: dict[str, Target] = {
     "task": TaskTarget(),
     "document": DocumentTarget(),
     "agents": AgentsTarget(),
+    "contact": ContactTarget(),
 }
 
 CHANGES: dict[str, Change] = {
@@ -148,4 +150,5 @@ CHANGES: dict[str, Change] = {
     "document": Change("document", "studio.changed", DocumentValues, partial=True),
     "agents": Change("agents", "settings.agents_changed", AgentValues),
     "alerts": Change("alerts", "settings.alerts_changed", AlertValues),
+    "contact_asked": Change("contact", "network.asked", ContactValues, partial=True),
 }

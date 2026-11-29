@@ -893,6 +893,29 @@ Verification sources for these records are listed in `docs/TECH_STACK.md`.
 
 ---
 
+## D-065 · Phase 11 build choices (uses D-008, D-017, D-034, D-035, D-038; changes one security design)
+- **Date:** 2026-11-29 · **Status:** Accepted under the founder's instruction to work without waiting for approval
+- **Decision:**
+  1. **No free SQL in Ask.** The design said a read-only database role running the model's SQL. The database's row security trusts a session
+     setting that any SQL could change, so model-written SQL could read another person's rows. Ask therefore has a **counting tool whose queries
+     are built by code** (applications by stage, company, month, reason, source or city), and every other tool is code too. FR-164 is met by
+     construction.
+  2. The assistant is a small LangGraph graph (choose a tool, look, choose again; at most 6 tools, never the same one twice). Its answer
+     **streams as server-sent events** from `POST /api/chats/{id}/messages`; closing the request stops it and keeps what was written.
+  3. A change is a **proposal** (mark applied, close, add a round, add a note, add a to-do). While one waits, the chat does not take new
+     questions. The owner can edit it, then approve (history row, Undo) or reject. Nothing else can be changed from a chat.
+  4. Citations point only at records the tools returned; numbers in an answer that nothing states are pointed out under it.
+  5. Notes are pipeline-card notes and the interview log, cut into pieces with vectors made on this computer, rebuilt just before a search.
+  6. Network: contacts are matched to companies by name in code; "closest closing date first" is not possible because job boards give no
+     closing date, so best match comes first. A re-import keeps who was asked. The AI never sees a contact.
+  7. MCP at `/mcp` (stateless, JSON): scopes as D-035; `save_draft_note` creates a Studio draft. The library's Host-header check is off
+     because every request needs a secret token a browser never sends by itself.
+  8. Chat streams stay in the API process (no queue); no voice (D-008).
+- **Why:** Safety first where the written design could not be kept; otherwise the Phase 11 prompt and mocks.
+- **Alternatives:** SQL checked by a parser (easy to get wrong); a second database login per person; polling for answers.
+
+---
+
 # Where earlier wording is superseded by Phase 1 decisions
 
 Phase 1 may only change `DECISIONS.md` and `ROADMAP.md`, so the PRD and the phase prompts carried the old wording below. **Applied on 27 Nov 2026 after the founder approved Phase 1** (PRD amended in place; phase prompts 02, 05, 07, 08, 09, 10, 11, 12 and 15 edited). The tables are kept as a record of what changed.

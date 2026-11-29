@@ -38,12 +38,6 @@ export const EMPTY_STATES = {
     body: "It may have been removed, or the link is wrong.",
     secondary: { label: "Back to Jobs", href: "/jobs" },
   },
-  ask: {
-    route: "/ask",
-    title: "What do you want to know?",
-    body: "Ask about your jobs, pipeline, offers, notes or interviews. NxtRole looks things up and shows its sources. There is nothing to look up yet.",
-    secondary: { label: "Browse jobs", href: "/jobs" },
-  },
   pipeline: {
     route: "/pipeline",
     title: "Your pipeline is empty",

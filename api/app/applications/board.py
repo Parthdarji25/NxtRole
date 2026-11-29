@@ -30,7 +30,7 @@ HISTORY_LINES = 100
 # An offer whose reply-by date is this close needs the owner.
 OFFER_SOON = timedelta(days=2)
 LIVE = ("scheduled", "rescheduled")
-ACTORS = {"you": "You", "gmail": "Gmail"}
+ACTORS = {"you": "You", "gmail": "Gmail", "agent:ask": "Ask, approved by you"}
 
 
 @dataclass(frozen=True)

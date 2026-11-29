@@ -55,7 +55,8 @@ Everything else in ROADMAP C is kept.
 | AI client | Groq official client | 1.7.0 | 3.10+ | Official, small, no routing layer | LiteLLM (D-025) |
 | Typed AI answers | Groq strict structured outputs checked with Pydantic (D-053) | part of the Groq client and Pydantic | - | The provider is made to answer in our shape; one library fewer | Instructor, hand parsing |
 | Agents | LangGraph + Postgres checkpointer | 1.2.24, langgraph-checkpoint-postgres 3.2.1 | 3.10+ | Agents that pause for approval and resume; state stored in our database | Hand-written loops |
-| MCP server | `mcp` (official Python SDK) | 2.3.0 | 3.10+ | Streamable HTTP, can run stateless (suits serverless) | |
+| MCP server | `mcp` (official Python SDK) | 2.3.0 | 3.10+ | Streamable HTTP, stateless, JSON answers | Writing the protocol by hand |
+| Name matching | `rapidfuzz` | 3.14.6 | 3.10+ | Matches company names in the LinkedIn export (D-065) | Exact names only |
 | Embeddings | fastembed (`BAAI/bge-small-en-v1.5`, 384 dimensions) | 0.9.1 | 3.10+ | Runs on the server, free, resume text stays private | Paid embedding APIs |
 | HTTP client | httpx | 0.29.0 | 3.10+ | Async, timeouts, used for every outgoing call | requests (sync) |
 | Redis client | redis-py | 8.2.0 | 3.11+ | Locks and rate limits | |
@@ -104,7 +105,7 @@ Notes:
 | Web and API hosting | Vercel Hobby | **4.5 MB body limit confirmed**; Python 3.13 supported; FastAPI supported; function time limit documents **conflict (10 to 300 s)**; Hobby is **non-commercial only**; cron once a day only | See D-029, D-030, D-038. Revisit before charging anyone |
 | Schedules and the worker | GitHub Actions | 2,000 free minutes a month for private repositories (Linux); scheduled runs can be **delayed under load** | Budget in `docs/ARCHITECTURE.md` section 9 |
 | AI | Groq free plan | gpt-oss-120b: 30 requests per minute, 1,000 a day, 8,000 tokens per minute, **200,000 tokens a day** (official table). Zero data retention can be enabled on any account | D-033. Models re-read in Phase 5 (D-053: gpt-oss-120b, gpt-oss-20b, qwen3.8-27b); limit numbers still to be read from the founder's console (KI-019). Whether the free plan trains on data: terms say no, **founder confirms in the console and Data Controls** |
-| Job sources | Greenhouse, Lever, Ashby public job boards | Official docs read 28 Nov 2026: public, no key, no published rate limit for reading. Adzuna not used, Arbeitnow left out (D-056) | One adapter per source; recorded fixtures; own small retry on `httpx`; Python's HTML reader (no tenacity, nh3 or rapidfuzz) |
+| Job sources | Greenhouse, Lever, Ashby public job boards | Official docs read 28 Nov 2026: public, no key, no published rate limit for reading. Adzuna not used, Arbeitnow left out (D-056) | One adapter per source; recorded fixtures; own small retry on `httpx`; Python's HTML reader (no tenacity or nh3) |
 | Calendar | Google Calendar API, scope `calendar.events.owned` | Scope exists and is the narrowest that can write events (official docs) | D-031; testing-mode tokens may expire (E-32) |
 | Push | Web Push (VAPID) | Works on Android and iOS 16.4+ for installed web apps | Install help in the app (FR-088) |
 | Errors, tracing | Sentry, Langfuse | Both have free plans | Optional; redacted data only |

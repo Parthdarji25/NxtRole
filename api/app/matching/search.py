@@ -22,6 +22,7 @@ from app.matching.index import stored_as
 from app.user_settings import safety
 
 MOST_RESULTS = 20
+MOST_COMPANIES = 5
 RRF_K = 60
 # Measured on recorded job posts with this model (29 Nov 2026): related searches scored
 # 0.58 and more against their best jobs, nonsense 0.54 and less.
@@ -91,6 +92,21 @@ async def by_meaning(
     # could leave out good jobs further away.
     await db.execute(text("SET LOCAL hnsw.iterative_scan = strict_order"))
     return list((await db.scalars(statement)).all())
+
+
+async def companies_named(
+    db: AsyncSession, user_id: uuid.UUID, words: str
+) -> list[tuple[uuid.UUID, str, int]]:
+    """Companies of the person's jobs whose name holds these words, with their open jobs."""
+    statement = (
+        (await _searchable(db, user_id))
+        .where(Company.name.ilike(_contains(words), escape="\\"))
+        .with_only_columns(Company.id, Company.name, func.count(), maintain_column_froms=True)
+        .group_by(Company.id, Company.name)
+        .order_by(func.count().desc(), Company.name)
+        .limit(MOST_COMPANIES)
+    )
+    return [(company_id, name, count) for company_id, name, count in await db.execute(statement)]
 
 
 @dataclass(frozen=True)

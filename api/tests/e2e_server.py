@@ -4,7 +4,9 @@ It builds a new, empty database of its own (never the development one), creates 
 accounts named in the E2E_* variables, and serves the API on port 8100. Accounts whose name
 starts with "pipeline-" get one application sent eight days ago, so that a follow-up is due.
 Accounts whose name starts with "studio-" get an approved profile and one job with an
-interview in two days, so that a pack and interview preparation can be made.
+interview in two days, so that a pack and interview preparation can be made. Accounts whose
+name starts with "ask-" get an application and a strong match at the same company, for Ask,
+Network and Connections.
 AI is a stand-in with scripted answers, and job boards answer with recorded responses, so no
 request leaves this computer. Uploads go to a temporary folder. Test code only.
 """
@@ -34,7 +36,17 @@ from app.auth import passwords
 from app.config import ConfigError, Settings, load_settings
 from app.core.loop import new_event_loop
 from app.core.redis import create_redis
-from app.db.models import Application, Company, File, Job, ProfileVersion, Source, User
+from app.db.models import (
+    Application,
+    Company,
+    File,
+    Job,
+    JobScore,
+    ProfileVersion,
+    Source,
+    TrustCheck,
+    User,
+)
 from app.db.roles import APP_ROLE
 from app.db.session import create_engine, create_session_factory
 from app.main import create_app
@@ -42,6 +54,7 @@ from app.setup_local import connect, ensure_login_role
 from app.sources import safe_fetch
 from app.sources.base import BoardNotFound
 from app.sources.safe_fetch import Page
+from app.trust.rules import RULES_VERSION
 from tests.ai_helpers import SYNTHETIC_ANSWER, FakeTransport
 from tests.matching_helpers import WordEmbedder
 from tests.source_helpers import recorded
@@ -130,6 +143,37 @@ ANSWERS: dict[str, dict[str, Any]] = {
     },
 }
 
+ANSWERS["referral"] = {
+    "message": "Hi {name},\n\nI build web pages with React and saw the role at your company. "
+    "Would you be open to referring me?\n\n[Your name]"
+}
+
+
+def ask_plan(user: str) -> dict[str, str]:
+    """Looks at the pipeline once; then suggests a note when asked for one; then answers."""
+    empty = {"query": "", "id": "", "change": "", "value": "", "date": "", "time": ""}
+    question = user.split("The question:")[1].split("Results so far:")[0]
+    if "Nothing has been looked up." in user:
+        return {"tool": "pipeline"} | empty
+    if "note" in question and "A change now waits" not in user:
+        return (
+            {"tool": "propose"}
+            | empty
+            | {
+                "change": "add_note",
+                "id": "A1",
+                "value": "Call back on Monday",
+            }
+        )
+    return {"tool": "answer"} | empty
+
+
+def ask_answer(user: str) -> str:
+    if "A change now waits" in user:
+        return "I suggest adding the note. Nothing changes until you approve it."
+    return "You have one application, and it is waiting for a reply [S2]."
+
+
 STUDIO_FACTS = [
     {"fact_id": "f1", "kind": "role", "value": "Frontend Developer", "source": "you"},
     {"fact_id": "f2", "kind": "skill", "value": "React", "source": "you"},
@@ -142,7 +186,10 @@ class ScriptedAI(FakeTransport):
     """Answers by prompt; anything else gets the answer about the synthetic resume."""
 
     async def complete(self, request: ChatRequest) -> ChatReply:
-        answer = ANSWERS.get(request.prompt.split("@")[0])
+        name = request.prompt.split("@")[0]
+        if name == "ask_answer":
+            return ChatReply(content=ask_answer(request.user), tokens_in=100, tokens_out=50)
+        answer = ask_plan(request.user) if name == "ask_plan" else ANSWERS.get(name)
         if answer is None:
             return await super().complete(request)
         return ChatReply(content=json.dumps(answer), tokens_in=100, tokens_out=50)
@@ -235,6 +282,74 @@ async def studio_account(session: AsyncSession, user_id: uuid.UUID, name: str) -
     )
 
 
+async def ask_account(session: AsyncSession, user_id: uuid.UUID, name: str) -> None:
+    """An application sent three days ago and a strong match at the same made-up company."""
+    resume = File(
+        user_id=user_id,
+        kind="resume",
+        storage_path=name,
+        original_name="resume.pdf",
+        content_type="application/pdf",
+        size_bytes=1,
+        hidden_identity={"name": "Test Person", "emails": [f"{name}@example.com"]},
+    )
+    session.add(resume)
+    await session.flush()
+    now = datetime.now(UTC)
+    profile = ProfileVersion(
+        user_id=user_id,
+        version_no=1,
+        status="approved",
+        facts=STUDIO_FACTS,
+        source_file_id=resume.id,
+        approved_at=now,
+    )
+    session.add(profile)
+    source = (await session.scalars(select(Source.id).where(Source.kind == "manual"))).one()
+    company = Company(name=f"Desk {name}", normalized_name=f"desk {name}")
+    session.add(company)
+    await session.flush()
+    jobs = [
+        Job(
+            company_id=company.id,
+            source_id=source,
+            external_id=f"{name}-{number}",
+            added_by_user_id=user_id,
+            title=title,
+            normalized_title=title.casefold(),
+            description_text="We build with React and TypeScript.",
+            content_hash=f"{name}-{number}",
+            fingerprint=f"{name}-{number}",
+        )
+        for number, title in enumerate(("Platform Developer", "React Developer"))
+    ]
+    session.add_all(jobs)
+    await session.flush()
+    applied, match = jobs
+    session.add(
+        Application(
+            user_id=user_id,
+            job_id=applied.id,
+            stage="applied",
+            applied_at=now - timedelta(days=3),
+            stage_at=now - timedelta(days=3),
+        )
+    )
+    session.add(TrustCheck(job_id=match.id, rules_version=RULES_VERSION, level="high", signals=[]))
+    session.add(
+        JobScore(
+            user_id=user_id,
+            job_id=match.id,
+            profile_version_id=profile.id,
+            prompt_version="job_score@v1",
+            input_hash="e2e",
+            score=90,
+            reasons=[],
+            scored_at=now,
+        )
+    )
+
+
 def prepare(storage: Path) -> Settings:
     base = load_settings()
     if base.test_database_url is None or base.test_redis_url is None:
@@ -307,6 +422,9 @@ async def seed(settings: Settings) -> None:
             if email.startswith("studio-"):
                 await session.flush()
                 await studio_account(session, user.id, email.split("@")[0])
+            if email.startswith("ask-"):
+                await session.flush()
+                await ask_account(session, user.id, email.split("@")[0])
     await engine.dispose()
 
 

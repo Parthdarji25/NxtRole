@@ -30,6 +30,7 @@ from app.ai.gateway import Gateway
 from app.ai.transport import Transport
 from app.ai.usage import UsageLog
 from app.brief import build as brief
+from app.chat import service as chats
 from app.companies.detect import FetchPage
 from app.companies.models import CompanyWatch
 from app.config import Settings
@@ -294,6 +295,10 @@ async def _for_user(
                 now,
             )
     if kind == "morning":
+        # Chats are kept for 30 days (FR-162).
+        async with parts.sessions.begin() as db:
+            await set_current_user(db, user_id)
+            await chats.forget_old(db, user_id, now)
         gateway = _gateway(parts, user_id) if parts.ai else None
         pipeline = await reminders.run(parts.sessions, gateway, user_id, now)
         counts["drafts"] = pipeline.drafts

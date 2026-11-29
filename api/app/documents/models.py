@@ -15,6 +15,8 @@ KINDS = (
     "recruiter_reply",
     "manager_note",
     "negotiation",
+    # Saved by another AI app through MCP, for the owner to read (FR-180).
+    "note",
 )
 
 
@@ -25,7 +27,7 @@ class Document(Record, Base):
     __table_args__ = (
         CheckConstraint(
             "kind IN ('pack', 'resume', 'cover_letter', 'referral', 'recruiter_reply', "
-            "'manager_note', 'negotiation')",
+            "'manager_note', 'negotiation', 'note')",
             name="kind",
         ),
         CheckConstraint(

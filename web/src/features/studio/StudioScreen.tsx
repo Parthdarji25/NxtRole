@@ -188,13 +188,18 @@ function Editor({ detail }: { detail: Detail<Message> }) {
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-[13px] text-ink-2">Rewrite in a tone:</span>
-        <Segmented
-          label="Tone"
-          value={detail.tone}
-          onChange={(tone) => void actions.rewrite(detail.version, tone)}
-          options={TONES}
-        />
+        {/* A note another app saved was not written from the facts, so it is not rewritten. */}
+        {detail.kind !== "note" && (
+          <>
+            <span className="text-[13px] text-ink-2">Rewrite in a tone:</span>
+            <Segmented
+              label="Tone"
+              value={detail.tone}
+              onChange={(tone) => void actions.rewrite(detail.version, tone)}
+              options={TONES}
+            />
+          </>
+        )}
         <button
           type="button"
           className="hit-target ml-auto text-[13px] text-ink-3 underline"
@@ -206,8 +211,10 @@ function Editor({ detail }: { detail: Detail<Message> }) {
         </button>
       </div>
       <p className="text-[13px] text-ink-3">
-        Written by AI from your facts; your name and contacts were hidden from it. NxtRole never
-        sends anything.
+        {detail.kind === "note"
+          ? "Saved by an AI app you connected. Check it before you use it."
+          : "Written by AI from your facts; your name and contacts were hidden from it."}{" "}
+        NxtRole never sends anything.
       </p>
       <Dialog open={actions.confirming !== null} onOpenChange={(open) => !open && actions.cancel()}>
         {actions.confirming && (

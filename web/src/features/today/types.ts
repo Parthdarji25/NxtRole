@@ -22,7 +22,7 @@ export type WeekItem = {
 export type Day = { on: string; items: WeekItem[] };
 
 export type Need = {
-  kind: "follow_up" | "offer" | "suggestion" | "pack";
+  kind: "follow_up" | "offer" | "suggestion" | "pack" | "referral" | "network";
   text: string;
   action: string;
   href: string;

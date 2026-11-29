@@ -288,7 +288,8 @@ async def test_search_finds_the_words_of_a_note(flow: Pipeline) -> None:
     other = await flow.me.get("/api/search", q="on-callXrota")
 
     [note] = found["notes"]
-    assert (note["application_id"], note["company"]) == (application_id, "Notes Co")
+    assert (note["source_id"], note["company"]) == (application_id, "Notes Co")
+    assert note["href"] == f"/pipeline?card={application_id}"
     assert "platform team" in note["snippet"]
     assert other["notes"] == []
 

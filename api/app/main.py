@@ -5,6 +5,9 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from starlette.responses import PlainTextResponse
+from starlette.routing import Route
+from starlette.types import Receive, Scope, Send
 
 from app.ai.factory import create_transport
 from app.ai.router import router as ai_router
@@ -12,9 +15,12 @@ from app.ai.transport import GroqTransport, Transport
 from app.applications.router import router as applications_router
 from app.auth.router import router as auth_router
 from app.brief.router import router as brief_router
+from app.chat.router import router as chat_router
 from app.companies.detect import FetchPage
 from app.companies.router import router as companies_router
 from app.config import Settings, get_settings
+from app.connections import server as connections
+from app.connections.router import router as connections_router
 from app.core.body_limit import Allowance, BodyLimitMiddleware
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
@@ -31,6 +37,8 @@ from app.history.router import router as history_router
 from app.jobs.router import router as jobs_router
 from app.matching.embed import Embedder, LocalEmbedder
 from app.matching.router import router as matching_router
+from app.network.router import UPLOADS as CONTACT_UPLOADS
+from app.network.router import router as network_router
 from app.notify.router import router as notify_router
 from app.offers.router import UPLOADS as LETTER_UPLOADS
 from app.offers.router import router as offers_router
@@ -58,6 +66,11 @@ UPLOADS = Allowance(
     MAX_BYTES + 1_000,
     "That file is over 5 MB.",
 )
+
+
+class _NotStarted:
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        await PlainTextResponse("NxtRole is starting.", 503)(scope, receive, send)
 
 
 def create_app(
@@ -93,8 +106,13 @@ def create_app(
         app.state.fetch_page = fetch_page or safe_fetch.fetch_page
         # Loads its model only when first needed.
         app.state.embedder = embedder or LocalEmbedder(settings.embedding_cache_dir)
+        # Built here, because an MCP server can only be started once.
+        mcp = connections.build(app.state)
+        mcp_route.endpoint = connections.Guard(app.state, connections.http_app(mcp))
+        mcp_route.app = mcp_route.endpoint
         try:
-            yield
+            async with connections.running(mcp):
+                yield
         finally:
             if boards is not None:
                 await boards.close()
@@ -114,9 +132,15 @@ def create_app(
         redoc_url=None,
     )
     # The last one added runs first, so the size check sits inside the request log.
-    app.add_middleware(BodyLimitMiddleware, larger=(UPLOADS, LETTER_UPLOADS, PARSE_UPLOADS))
+    app.add_middleware(
+        BodyLimitMiddleware,
+        larger=(UPLOADS, LETTER_UPLOADS, PARSE_UPLOADS, CONTACT_UPLOADS),
+    )
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)
+    # Filled in when the app starts, because the MCP server can only be started once.
+    mcp_route = Route(connections.PATH, endpoint=_NotStarted())
+    app.router.routes.append(mcp_route)
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(account_router)
@@ -141,5 +165,8 @@ def create_app(
     app.include_router(resume_router)
     app.include_router(prepare_router)
     app.include_router(agent_settings_router)
+    app.include_router(chat_router)
+    app.include_router(network_router)
+    app.include_router(connections_router)
     app.include_router(safety_router)
     return app

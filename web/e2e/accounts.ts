@@ -25,6 +25,9 @@ export const EMAILS = {
   /** Each makes a pack and a resume, and prepares for an interview. */
   "studio-desktop": "studio-desktop@example.com",
   "studio-phone": "studio-phone@example.com",
+  /** Each asks questions, imports contacts and makes an MCP token. */
+  "ask-desktop": "ask-desktop@example.com",
+  "ask-phone": "ask-phone@example.com",
   /** One each for the account screen's pictures, so that each shows one device. */
   "desktop-light": "desktop-light@example.com",
   "desktop-dark": "desktop-dark@example.com",

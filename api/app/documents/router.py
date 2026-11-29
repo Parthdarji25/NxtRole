@@ -133,7 +133,7 @@ async def rewrite(
     state, user_id = request.app.state, current.user.id
     found = await service.document(current.db, user_id, document_id)
     shown = await service.version_of(current.db, found)
-    if shown is None or found.kind == "resume":
+    if shown is None or found.kind in ("resume", "note"):
         raise AppError("not_ready", "This draft cannot be rewritten.", 409)
     if shown.made_by == "you" and not body.replace_edits:
         raise AppError(

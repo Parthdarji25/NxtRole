@@ -29,7 +29,7 @@ Phase numbers refer to `docs/ROADMAP.md`. "UI" = the shell and states are built 
 | 5 | Fresh jobs (from an alert) | `/today/fresh` | none (desktop: a block on Today, D-016) | MFresh | none | 3 | 8 | Built in Phase 8; Make pack in 10 |
 | 6 | Jobs list + add a job | `/jobs` | Jobs | MJobs | 06-Jobs, 06-MJobs | 3 | 6, 7 | Built in Phase 6 (matching in 7) |
 | 7 | Job detail: fit, trust, duplicates | `/jobs/[id]` | JobCheck | MJobCheck | none | 3 | 6, 7 | Built in Phase 6 (fit in 7) |
-| 8 | Ask NxtRole | `/ask` | Ask | MAsk | 05-Ask, 05-MAsk | 3 | 11 | Shell, header and empty state |
+| 8 | Ask NxtRole | `/ask` | Ask | MAsk | 05-Ask, 05-MAsk | 3 | 11 | Built in Phase 11 (text only) |
 | 9 | Pipeline: rounds, offers, history | `/pipeline` | Pipeline | MPipeline | 07-Pipeline, 07-MPipeline | 3 | 9 | Built in Phase 9 |
 | 10 | Follow-ups | `/follow-ups` | Nudges | MNudges | none | 3 | 9 | Built in Phase 9 |
 | 11 | Offer check | `/pipeline/offers/[id]` | OfferCheck | MOfferCheck | none | 3 | 9 | Built in Phase 9 |
@@ -40,8 +40,8 @@ Phase numbers refer to `docs/ROADMAP.md`. "UI" = the shell and states are built 
 | 16 | Resume builder: LaTeX, ATS, keywords | `/resume` | ResumeBuilder | MResume | 10-ResumeBuilder, 10-MResume | 3 | 10 | Built in Phase 10 (`.docx` not built, D-064) |
 | 17 | Progress: overview, interview log, learn | `/progress` | Progress | MProgress | 11-Progress, 11-MProgress | 3 | 9, 10 | Built in Phase 9 (mock interviews in 10) |
 | 18 | Weekly coach | `/progress/coach` | Coach | MCoach | none | 3 | 9 | Built in Phase 9 |
-| 19 | Network (referral finder) | `/network` | Network | MNetwork | none | 3 | 11 | Shell, header and empty state |
-| 20 | Settings: nine sections (search, agents, AI models, sources and memory, privacy, safety rules, notifications, accounts, connections, D-017) | `/settings` | Settings | MSettings | 12-Settings, 13-MSettings | 3 | 4-8, 11, 12, 14 | Search, privacy, accounts, safety rules, agents built |
+| 19 | Network (referral finder) | `/network` | Network | MNetwork | none | 3 | 11 | Built in Phase 11 |
+| 20 | Settings: nine sections (search, agents, AI models, sources and memory, privacy, safety rules, notifications, accounts, connections, D-017) | `/settings` | Settings | MSettings | 12-Settings, 13-MSettings | 3 | 4-8, 11, 12, 14 | Search, privacy, accounts, safety rules, agents, connections built |
 | 21 | Settings: sources, alerts and memory | `/settings/sources` | Memory | MMemory | none | 3 | 6, 7, 8 | Rules and watched companies built |
 | 22 | More (phone menu) | `/more` | none | MMore | 12-MMore | 3 | 3 | Built |
 

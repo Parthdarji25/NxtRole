@@ -7,11 +7,12 @@ exactly the same request; a changed prompt must be recorded again.
 
 import hashlib
 import json
+from collections.abc import AsyncIterator
 from dataclasses import asdict
 from datetime import date
 from pathlib import Path
 
-from app.ai.transport import ChatReply, ChatRequest, Transport
+from app.ai.transport import ChatReply, ChatRequest, StreamPart, Transport
 
 
 def fingerprint(request: ChatRequest) -> str:
@@ -42,6 +43,10 @@ class Recorder:
         self.written.append(path)
         return reply
 
+    def stream(self, request: ChatRequest) -> AsyncIterator[StreamPart]:
+        """Streamed answers are passed on and not recorded."""
+        return self.inner.stream(request)
+
 
 class NoRecording(LookupError):
     pass
@@ -62,3 +67,7 @@ class Replay:
             )
         saved = json.loads(found[-1].read_text(encoding="utf-8"))
         return ChatReply(**saved["reply"])
+
+    async def stream(self, request: ChatRequest) -> AsyncIterator[StreamPart]:
+        raise NoRecording("Streamed answers are not recorded.")
+        yield StreamPart()  # pragma: no cover - makes this an async generator

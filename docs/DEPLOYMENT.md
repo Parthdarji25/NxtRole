@@ -151,3 +151,10 @@ Every setting comes from environment variables through **one module** (`api/app/
 - Production (Phase 15): agent runs happen in the API process after the answer is sent, and the checkpointer connects with the app's database login.
   Check both on the chosen host and database pooler (KI-066).
 
+## Phase 11: after updating
+
+- In `api/`: `uv sync` (adds the MCP library and rapidfuzz), `uv run alembic upgrade head` (migration `0012`), restart the API and the web app.
+- Nothing new to configure.
+- Production (Phase 15): the web app forwards `/mcp` to the API; check that the host streams server-sent events and allows answers of up to a
+  few minutes (KI-071).
+

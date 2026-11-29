@@ -17,6 +17,8 @@ class Role(StrEnum):
     # A second opinion on a score: the judge, or else the main model again. The small model
     # is not used: in a real run it scored far higher than the others (D-061).
     SECOND = "second"
+    # Choosing the next step in a chat: the small model, or else the main one.
+    ROUTER = "router"
 
 
 # The roles with a model of their own; "second" only chooses between them.
@@ -167,6 +169,43 @@ RESUME_REVIEW = Purpose(
 )
 
 
+# Ask NxtRole: choosing the next tool is light work; the answer is written with care.
+ASK_PLAN = Purpose(
+    name="ask_plan",
+    role=Role.ROUTER,
+    personal=True,
+    max_output_tokens=500,
+    temperature=0.0,
+    reasoning_effort="low",
+)
+ASK_ANSWER = Purpose(
+    name="ask_answer",
+    role=Role.MAIN,
+    personal=True,
+    max_output_tokens=900,
+    temperature=0.3,
+    reasoning_effort="low",
+)
+ASK_SUMMARY = Purpose(
+    name="ask_summary",
+    role=Role.SMALL,
+    personal=True,
+    max_output_tokens=300,
+    reasoning_effort="low",
+)
+
+
+# A referral message. The contact's name is never part of it (FR-177).
+REFERRAL = Purpose(
+    name="referral",
+    role=Role.SMALL,
+    personal=True,
+    max_output_tokens=500,
+    temperature=0.4,
+    reasoning_effort="low",
+)
+
+
 def chain(settings: Settings, role: Role) -> list[str]:
     """The models to try, in order."""
     names = {
@@ -174,5 +213,6 @@ def chain(settings: Settings, role: Role) -> list[str]:
         Role.SMALL: [settings.ai_small_model],
         Role.JUDGE: [settings.ai_judge_model, settings.ai_small_model],
         Role.SECOND: [settings.ai_judge_model, settings.ai_main_model],
+        Role.ROUTER: [settings.ai_small_model, settings.ai_main_model],
     }[role]
     return list(dict.fromkeys(names))

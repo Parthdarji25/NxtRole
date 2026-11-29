@@ -11,7 +11,7 @@ from redis.asyncio import Redis
 
 from app.ai.budget import Budget
 from app.ai.gateway import Gateway
-from app.ai.models import PROFILE_EXTRACT, Purpose, Role
+from app.ai.models import ASK_PLAN, PROFILE_EXTRACT, Purpose, Role
 from app.ai.privacy import Identity
 from app.ai.prompts import Prompt
 from app.ai.transport import BadAnswer, NotConfigured, RateLimited, TooLarge, Unavailable
@@ -327,3 +327,55 @@ async def test_a_judge_purpose_uses_the_judge_then_the_small_model(
     await test.run(purpose=judge)
 
     assert test.transport.models() == ["qwen/qwen3.8-27b", BACKUP]
+
+
+async def streamed(made: Rig, note: str = NOTE) -> list[str]:
+    parts = made.gateway.stream(PROFILE_EXTRACT, PROMPT, {"note": note}, IDENTITY)
+    return [part async for part in parts]
+
+
+async def test_a_streamed_answer_never_shows_half_a_marker(
+    redis: Redis, test_settings: Settings
+) -> None:
+    made = rig(redis, ready(test_settings), "Dear [NAME_1], your [list] is ready [S1].")
+
+    parts = await streamed(made)
+
+    assert "".join(parts) == "Dear Meera Iyer, your [list] is ready [S1]."
+    assert not any("[NAME" in part for part in parts)
+    # Identity never left.
+    assert "Meera" not in made.transport.everything_sent()
+    assert [used.requests for _, used in made.used] == [1]
+
+
+async def test_a_streamed_answer_moves_to_the_backup_before_anything_is_shown(
+    redis: Redis, test_settings: Settings
+) -> None:
+    made = rig(redis, ready(test_settings), RateLimited(3600), "Done.")
+
+    parts = await streamed(made)
+
+    assert "".join(parts) == "Done."
+    assert made.transport.models() == [MAIN, BACKUP]
+
+
+async def test_a_streamed_answer_says_when_no_model_can_write_it(
+    redis: Redis, test_settings: Settings
+) -> None:
+    made = rig(redis, ready(test_settings), Unavailable("down"), Unavailable("down"))
+
+    with pytest.raises(AppError) as caught:
+        await streamed(made)
+
+    assert caught.value.code == "ai_unavailable"
+
+
+async def test_choosing_a_step_asks_the_other_model_when_one_cannot_write_it(
+    redis: Redis, test_settings: Settings
+) -> None:
+    made = rig(redis, ready(test_settings), "nonsense", "nonsense", "nonsense", GOOD)
+
+    answer = await made.run(ASK_PLAN)
+
+    assert answer.model == MAIN
+    assert made.transport.models() == [BACKUP, BACKUP, BACKUP, MAIN]

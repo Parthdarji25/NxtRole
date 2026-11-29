@@ -9,7 +9,9 @@ export type Kind =
   | "referral"
   | "recruiter_reply"
   | "manager_note"
-  | "negotiation";
+  | "negotiation"
+  // Saved by another AI app through MCP.
+  | "note";
 
 export const KIND_NAMES: Record<Kind, string> = {
   pack: "Application pack",
@@ -19,6 +21,7 @@ export const KIND_NAMES: Record<Kind, string> = {
   recruiter_reply: "Reply to a recruiter",
   manager_note: "Note to your manager",
   negotiation: "Negotiation email",
+  note: "Note from an AI app",
 };
 
 export const STATUS_NAMES: Record<Status, string> = {

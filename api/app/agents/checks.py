@@ -37,7 +37,7 @@ def facts_text(facts: Iterable[Mapping[str, Any]]) -> str:
     )
 
 
-def _numbers(text: str) -> set[str]:
+def numbers(text: str) -> set[str]:
     return {found.rstrip("%").replace(",", "") for found in NUMBER.findall(text)}
 
 
@@ -46,7 +46,7 @@ def problems(claim: str, facts: Iterable[str]) -> list[str]:
     known = "\n".join(facts)
     words = MARKER.sub(" ", BLANK.sub(" ", claim))
     found = []
-    extra = _numbers(words) - _numbers(known)
+    extra = numbers(words) - numbers(known)
     if extra:
         found.append(f"a number not in your facts: {', '.join(sorted(extra))}")
     new = set(skills.found_in(words)) - set(skills.found_in(known))

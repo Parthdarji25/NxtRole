@@ -25,8 +25,8 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      // Pages only: not the API forwarding, static files or the icon.
-      source: "/((?!api|_next/static|_next/image|favicon.ico).*)",
+      // Pages only: not the API or MCP forwarding, static files or the icon.
+      source: "/((?!api|mcp|_next/static|_next/image|favicon.ico).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

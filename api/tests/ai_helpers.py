@@ -1,10 +1,10 @@
 """A stand-in AI provider for tests. Test code only."""
 
 import json
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 from typing import Any
 
-from app.ai.transport import ChatReply, ChatRequest, TransportError
+from app.ai.transport import ChatReply, ChatRequest, StreamPart, TransportError
 
 Step = TransportError | str | dict[str, Any]
 
@@ -26,6 +26,13 @@ class FakeTransport:
             raise step
         content = step if isinstance(step, str) else json.dumps(step)
         return ChatReply(content=content, tokens_in=100, tokens_out=50)
+
+    async def stream(self, request: ChatRequest) -> AsyncIterator[StreamPart]:
+        """The same answer, a few characters at a time, as a provider streams it."""
+        reply = await self.complete(request)
+        for start in range(0, len(reply.content), 7):
+            yield StreamPart(text=reply.content[start : start + 7])
+        yield StreamPart(tokens_in=reply.tokens_in, tokens_out=reply.tokens_out)
 
     def models(self) -> Sequence[str]:
         return [request.model for request in self.sent]

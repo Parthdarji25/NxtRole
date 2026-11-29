@@ -1,12 +1,20 @@
 """Builds the gateway for one user's work from what the running app holds."""
 
 import uuid
+from collections.abc import AsyncIterator
 
 from starlette.datastructures import State
 
 from app.ai.budget import Budget
 from app.ai.gateway import Gateway
-from app.ai.transport import ChatReply, ChatRequest, GroqTransport, NotConfigured, Transport
+from app.ai.transport import (
+    ChatReply,
+    ChatRequest,
+    GroqTransport,
+    NotConfigured,
+    StreamPart,
+    Transport,
+)
 from app.ai.usage import UsageLog
 from app.config import Settings
 
@@ -16,6 +24,10 @@ class NoProvider:
 
     async def complete(self, request: ChatRequest) -> ChatReply:
         raise NotConfigured("no key")
+
+    async def stream(self, request: ChatRequest) -> AsyncIterator[StreamPart]:
+        raise NotConfigured("no key")
+        yield StreamPart()  # pragma: no cover - makes this an async generator
 
 
 def create_transport(settings: Settings) -> Transport:
