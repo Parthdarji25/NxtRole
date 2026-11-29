@@ -98,6 +98,15 @@ extra Search fields with one Save; Privacy without switches; "Change" on a rule 
 | Sources and memory | "+ Add a rule" form; Edit changes a word or city in place; company-type rules say "not checked yet" |
 | Settings, AI models | Groq only; today's use, seven days of calls and the AI tests; no provider banners or traces |
 
+## Differences from the mocks after Phase 8 (D-062)
+
+| Screen | Difference |
+|---|---|
+| Today | "This week" shows the dates until rounds exist; no interview card; "Needs you" lists profile suggestions; Apply opens the posting, then asks "Did you apply?"; Not today asks an optional reason |
+| Fresh jobs | "Open the job" instead of "Make pack"; alert rules show 10 PM to 7 AM |
+| Setup | Step 5 holds the alert switches; no Telegram or email choices; a "Finish these first" screen when something is missing |
+| Sources and memory | Alerts panel with times and cap; each source's last run |
+
 ## New screens (decisions, no mock yet)
 
 Designed in the mock style in the stated phase and **shown to the founder before they are built** (D-015).

@@ -38,7 +38,7 @@ function Waiting({ status }: { status: Exclude<Fit["status"], "scored"> }) {
       {status === "no_profile" && (
         <>
           {" "}
-          <Link href="/onboarding" className="font-semibold">
+          <Link href="/onboarding?step=1" className="font-semibold">
             Set up your profile
           </Link>
         </>

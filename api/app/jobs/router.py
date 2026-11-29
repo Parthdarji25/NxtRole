@@ -12,6 +12,7 @@ from app.jobs import listing, manual, service, state
 from app.jobs.schemas import (
     AddedJob,
     AddJob,
+    Applied,
     ChangeState,
     FromLink,
     HiddenSimilar,
@@ -83,6 +84,13 @@ async def change_state(job_id: uuid.UUID, body: ChangeState, current: CurrentUse
         state=await state.of(current.db, current.user.id, job_id),
         event_id=event.id if event else None,
     )
+
+
+@router.post("/{job_id}/applied", response_model=Applied)
+async def applied(job_id: uuid.UUID, current: CurrentUser) -> Applied:
+    """ "I applied": records an application the owner sent themselves (FR-080)."""
+    event = await service.applied(current.db, current.user.id, job_id)
+    return Applied(event_id=event.id if event else None)
 
 
 @router.put("/{job_id}/label", response_model=LabelSaved)

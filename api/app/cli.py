@@ -22,7 +22,9 @@ from app.health.service import CHECK_TIMEOUT_SECONDS, ping_redis
 from app.jobs.command import fetch_jobs
 from app.jobs.fetch import ADAPTERS
 from app.matching.command import score_now
+from app.notify.push import new_keys
 from app.setup_local import setup_local
+from app.worker.command import run_scheduled
 
 CONTAINER_HINT = (
     "Are the containers running? From the repository root run:  wsl docker compose up -d\n"
@@ -163,11 +165,23 @@ def run_check_ai(env_file: Path = ENV_FILE) -> int:
     return asyncio.run(check_ai(settings), loop_factory=new_event_loop)
 
 
+def print_new_keys() -> int:
+    """Shown once in this terminal; nothing is saved or sent."""
+    public, private = new_keys()
+    print("Put these two lines in api/.env, then restart the API:")
+    print(f"VAPID_PUBLIC_KEY={public}")
+    print(f"VAPID_PRIVATE_KEY={private}")
+    print("Keep the private key secret. New keys switch off alerts on devices already set up.")
+    return 0
+
+
 def run_database_command(
     command: str,
     session_id: str | None = None,
     source: str | None = None,
     limit: int | None = None,
+    kind: str | None = None,
+    production: bool = False,
 ) -> int:
     """The commands that work on the database, with one set of plain error messages."""
     try:
@@ -180,6 +194,9 @@ def run_database_command(
             "revoke-sessions": lambda: admin.revoke_sessions(settings, terminal, session_id),
             "fetch-jobs": lambda: fetch_jobs(settings, source),
             "score": lambda: score_now(settings, limit),
+            "run": lambda: run_scheduled(
+                settings, "radar" if kind == "radar" else "morning", production=production
+            ),
         }
         outcome = asyncio.run(actions[command](), loop_factory=new_event_loop)
     except (ConfigError, admin.CommandError) as error:
@@ -217,6 +234,12 @@ def main(argv: list[str] | None = None) -> int:
     score.add_argument(
         "--limit", type=int, choices=range(1, 101), metavar="1-100", help="the most jobs to score"
     )
+    scheduled = commands.add_parser("run", help="one scheduled run: morning brief or radar")
+    scheduled.add_argument("kind", choices=["morning", "radar"])
+    scheduled.add_argument(
+        "--production", action="store_true", help="allow running against production"
+    )
+    commands.add_parser("generate-vapid", help="make new phone alert keys to put in api/.env")
     args = parser.parse_args(argv)
 
     if args.command == "check-config":
@@ -225,11 +248,15 @@ def main(argv: list[str] | None = None) -> int:
         return run_setup_local()
     if args.command == "check-ai":
         return run_check_ai()
+    if args.command == "generate-vapid":
+        return print_new_keys()
     return run_database_command(
         args.command,
         getattr(args, "session", None),
         getattr(args, "source", None),
         getattr(args, "limit", None),
+        getattr(args, "kind", None),
+        getattr(args, "production", False),
     )
 
 

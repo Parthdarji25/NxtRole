@@ -529,3 +529,37 @@ how it was recorded so the trade-off stays visible.
 **Key concepts.** An **eval** is a repeatable test of AI quality. Examples shown to the model are left out of the test (**no data leakage**). Under 20 compared answers it refuses to say pass or fail.
 
 **Interview question.** "What is data leakage in an eval?" **Answer.** Test items influencing the model's input, which makes results look better than real use.
+
+## Entry 49 · Phase 8 · Scheduled runs that are safe to repeat
+
+**What was built.** A morning run and an hourly radar as one command each.
+
+**Key concepts.** **Idempotent**: running twice leaves the same result (unique keys, upserts). A **distributed lock** in Redis with an expiry stops two runs at
+once and frees itself if a run dies. **Cron** times in GitHub are **UTC**: 00:00 UTC is 05:30 IST.
+
+**Interview question.** "Why release a lock only if you still own it?" **Answer.** Your lock may have expired and another run taken it; deleting blindly would remove theirs.
+
+## Entry 50 · Phase 8 · A queue of notifications
+
+**What was built.** Alerts are saved first, then sent when your settings allow.
+
+**Key concepts.** A **deduplication key** makes one event notify once. Writing before sending (an **outbox**) means nothing is lost or doubled if sending fails.
+
+**Interview question.** "How do you avoid sending the same notification twice?" **Answer.** A unique key per event in the database, checked on insert.
+
+## Entry 51 · Phase 8 · Web push and service workers
+
+**What was built.** Phone alerts through the browser's push service.
+
+**Key concepts.** A **service worker** is a small script the browser runs even when the page is closed. **VAPID** keys prove the message comes from your server.
+Messages are encrypted for the one device. Allowing only known push services blocks **SSRF**.
+
+**Interview question.** "Why must the server check push subscription addresses?" **Answer.** The address comes from the client; the server calls it, so anything could be targeted.
+
+## Entry 52 · Phase 8 · Today, from stored data
+
+**What was built.** The brief is made ahead of time and only read when you open the app.
+
+**Key concepts.** **Precomputing** makes the screen fast. A **stale** label tells the truth when the latest run did not happen.
+
+**Interview question.** "Why store the brief instead of computing it on each visit?" **Answer.** Speed, history of earlier days, and the same list for the alert and the screen.

@@ -128,3 +128,12 @@ Every setting comes from environment variables through **one module** (`api/app/
 - `EMBEDDING_CACHE_DIR` (optional): where the local search model (about 200 MB) is kept; the first fetch downloads it once.
 - `SCORE_LIMIT` (optional, default 30): the most jobs the AI scores in one run.
 - Run `uv run python -m app.cli score` after fetching (Phase 8 schedules both).
+
+## Phase 8: schedule and phone alerts
+
+1. **Alert keys:** `uv run python -m app.cli generate-vapid`, copy the two lines into `api/.env` (and later into Vercel and GitHub secrets). Optionally set
+   `VAPID_SUBJECT` (`mailto:` with an address you choose). Restart the API, then "Turn on alerts" on each device (iPhone: add to the home screen first).
+2. **Run by hand:** `uv run python -m app.cli run morning` or `run radar`.
+3. **Schedule (after production exists, Phase 15):** in the GitHub repository add the secrets `DATABASE_URL`, `REDIS_URL`, `GROQ_API_KEY`,
+   `GROQ_ZDR_CONFIRMED_ON`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, then the repository variable `NXTROLE_SCHEDULE` = `on`.
+   GitHub may start runs late; every run is safe to repeat. Watch the minutes used (KI-055).

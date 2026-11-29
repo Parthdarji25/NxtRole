@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 
 import { Icon } from "@/components/ui/icons";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { QUIET_EMPTY } from "@/content/emptyStates";
+import { AgentLog } from "@/features/runs/AgentLog";
 import { SearchResults } from "@/features/search/SearchResults";
 
 type Shell = { openSearch: () => void; openAgentLog: () => void };
@@ -50,7 +50,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
           description="What ran while you were away. Everything can be undone."
           className="w-[min(440px,100vw)]"
         >
-          <p className="border-t border-rule pt-5 text-sm text-ink-3">{QUIET_EMPTY.agentLog}</p>
+          <AgentLog />
         </SheetContent>
       </Sheet>
     </ShellContext.Provider>

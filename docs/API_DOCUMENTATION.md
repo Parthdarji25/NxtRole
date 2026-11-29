@@ -275,21 +275,24 @@ Rules run before any AI. Suggested rules wait for the owner.
 | RULES-4 | `DELETE /api/rules/{id}` | user | none | 200 `{rule: null, event_id}` (can be undone). Rules from the search settings are changed there | `not_found` 404, `change_in_search` 409 | rules, events | Phase 7 (built) |
 | EVAL-1 | `GET /api/settings/evals` | user | none | `{labels, examples, needed, passing_percent, last: {ran_at, compared, agreed, passed} \| null, scored, waiting}` | - | eval_labels, eval_runs, job_scores | Phase 7 (built) |
 
-### Today and alerts (Phase 8)
+### Today and alerts (Phase 8, built)
 
-The brief is a stored row built before the owner opens the app.
+The brief is a stored row made by the morning run before the owner opens the app.
 
 | ID | Method and path | Auth | Request | Response | Errors | Tables | Phase |
 |---|---|---|---|---|---|---|---|
-| TODAY-1 | `GET /api/today` | user | none | Greeting data, top matches (up to 5), "This week", "Needs you", AI state, stale flag, hidden counts, fresh block | - | briefs, job_scores, jobs, trust_checks, rounds, applications, follow_ups, documents, user_job_states | Phase 8 |
-| TODAY-2 | `GET /api/today/fresh` | user | none | Jobs posted within the last hour that meet the alert rule | - | jobs, job_scores, trust_checks, user_job_states | Phase 8 |
-| TODAY-3 | `GET /api/briefs` | user | `date` | An earlier brief | `not_found` 404 | briefs | Phase 8 |
-| TODAY-4 | `POST /api/today/jobs/{id}/not-today` | user | `{reason?}` | Hidden for the day; undo token | `not_found` 404 | user_job_states, events | Phase 8 |
-| TODAY-5 | `GET /api/week` | user | `filter` (interview, deadline, todo) | Items for "This week" | - | rounds, applications, offers, follow_ups | Phase 8 |
-| TODAY-6 | `GET /api/push/vapid-key` | user | none | Public key for web push | - | push_subscriptions | Phase 8 |
-| TODAY-7 | `POST /api/push/subscriptions` | user | `{endpoint, keys}` | 201 | `validation_error` 422 | push_subscriptions | Phase 8 |
-| TODAY-8 | `DELETE /api/push/subscriptions/{id}` | user | none | 204 | `not_found` 404 | push_subscriptions | Phase 8 |
-| TODAY-9 | `GET /api/notifications` | user | `cursor` | Recent notifications and their status (sent, held for quiet hours, capped) | - | notifications | Phase 8 |
+| TODAY-1 | `GET /api/brief/today` | user | none | `{day, made_at, stale, matches, dismissed, stats: {new_jobs, strong, hidden_by_safety, hidden_by_rules, scores_waiting}, needs_you, has_profile, watches, fresh}`; the newest earlier brief, marked stale, when today's is not made | - | briefs, job_scores, jobs, trust_checks, user_job_states, applications, proposals | Phase 8 (built) |
+| TODAY-2 | `fresh` in TODAY-1 | user | none | Strong matches first seen in the last hour (the Fresh screen) | - | as above | Phase 8 (built) |
+| TODAY-3 | `GET /api/brief/{date}` | user | none | The brief of that day | `not_found` 404 | briefs | Phase 8 (built) |
+| TODAY-4 | `POST /api/brief/today/dismiss` | user | `{job_id, reason?}` | `{event_id}` ("Not today", can be undone) | `not_found` 404 | briefs, events | Phase 8 (built) |
+| TODAY-5 | "This week" | - | - | The week's dates; interviews and deadlines arrive with the Pipeline | - | - | Phase 9 |
+| TODAY-6 | `GET /api/push/key` | user | none | `{public_key}` (null when alerts are not set up) | - | - | Phase 8 (built) |
+| TODAY-7 | `POST /api/push/subscribe` | user (10 a minute) | `{endpoint, keys: {p256dh, auth}}`; only browser push services | 204 | `validation_error` 422, `too_many_devices` 409, `conflict` 409, `rate_limited` 429 | push_subscriptions | Phase 8 (built) |
+| TODAY-8 | `DELETE /api/push/subscribe` | user | `{endpoint}` | 204 | - | push_subscriptions | Phase 8 (built) |
+| TODAY-9 | `GET /api/settings/alerts`, `PUT` | user | `{new_job, brief, quiet, quiet_start, quiet_end, max_per_day, version}` | `{alerts, event_id}` (can be undone); `devices`, `set_up` | `conflict` 409, `validation_error` 422 | user_settings, events | Phase 8 (built) |
+| RUNS-1 | `GET /api/runs`, `GET /api/runs/{id}` | user | none | `{items: [{id, kind, status, started_at, finished_at, counts, problem}], next: {kind, at}}` | `not_found` 404 | agent_runs | Phase 8 (built) |
+| RUNS-2 | `GET /api/settings/ai-status` | user | none | `{status, waiting}` | - | job_scores | Phase 8 (built) |
+| APPLY-1 | `POST /api/jobs/{id}/applied` | user | none | `{event_id}`; records an application the owner sent themselves (can be undone) | `not_found` 404 | applications, events | Phase 8 (built) |
 
 ### Pipeline, rounds, notes and history (Phase 9)
 
@@ -457,7 +460,7 @@ The webhook is signed; no sign-in token is involved.
 
 | ID | Job | Detail | Tables | Phase |
 |---|---|---|---|---|
-| JOB-MORNING | Morning run (J1) | Section 6 of `docs/ARCHITECTURE.md` | jobs, job_sightings, trust_checks, job_scores, briefs, rules, run_logs, ai_usage, documents, notifications | Phase 8 |
+| JOB-MORNING | Morning run (J1), `run morning` | Fetch, clean, trust, AI description check, score the top jobs, make today's brief, queue the brief alert (held until 07:00 IST) | jobs, job_sightings, trust_checks, job_scores, briefs, rules, agent_runs, ai_usage, notifications | Phase 8 (built) |
 | JOB-DISCOVERY | Hourly discovery and fresh-job radar (J2) | Fetch, clean, de-duplicate, trust, fresh alerts, retry Drafts pending | sources, companies, jobs, job_sightings, trust_checks, job_scores, notifications, run_logs, background_jobs | Phase 6, 8 |
 | JOB-TRUST | Trust check engine (J3) | Runs on every listed job at each fetch, and on a job when it is added by hand | trust_checks, job_contact_keys, jobs | Phase 6 (built) |
 | JOB-FOLLOWUP | Follow-up check (J4) | Day 7, 14, 21 | follow_ups, applications, documents, notifications | Phase 9 |
@@ -465,7 +468,7 @@ The webhook is signed; no sign-in token is involved.
 | JOB-RESEARCH | Interview research agent (J6) | When a round is booked | research_briefs, agent_runs, rounds | Phase 10 |
 | JOB-PACK | Application pack agent (J7) | On request and pre-draft for the top 3 High-trust jobs | documents, document_versions, agent_runs, proposals, job_scores | Phase 10 |
 | JOB-EMAIL | Gmail email processing (J8) | Classify and move or propose | inbound_emails, applications, rounds, proposals, events, jobs | Phase 12 |
-| JOB-NOTIFY | Notification dispatcher (J9) | Quiet hours, caps, de-duplication | notifications, push_subscriptions, user_settings | Phase 8 |
+| JOB-NOTIFY | Notification dispatch (J9), inside each run | Once per event, quiet hours, daily cap, expiry, gone devices removed | notifications, push_subscriptions, user_settings | Phase 8 (built) |
 | JOB-CLEANUP | Retention clean-up (J10) | Chats, emails, exports, old text | chats, inbound_emails, files, jobs, idempotency_keys, mcp_calls, run_logs | Phase 14 |
 | JOB-BACKUP | Daily backup (J11) | Dump, store, check | run_logs | Phase 15 |
 | JOB-AIRETRY | AI retry queue (J12) | Drafts pending, retried at every discovery run (D-040) | background_jobs, documents, ai_usage | Phase 5, 8 |
@@ -476,6 +479,8 @@ The webhook is signed; no sign-in token is involved.
 | CLI-FETCH | `fetch-jobs [--source greenhouse\|lever\|ashby]` | Reads every watched board once, checks hand-added jobs again, then the AI description check (at most 50 jobs; skipped without a key). Run by hand until Phase 8 schedules it | sources, companies, jobs, job_sightings, trust_checks, job_contact_keys, ai_usage | Phase 6 (built) |
 | CLI-SCORE | `score [--limit N]` | Scores the best jobs (default `SCORE_LIMIT` 30) and up to 3 close ones outside the rules, for each approved profile. Run by hand until Phase 8 | job_scores, jobs, rules, ai_usage, profile_embeddings | Phase 7 (built) |
 | CLI-EVAL | `python -m app.evals scoring` | Compares scores (70 or more = good fit) with the owner's labels; saves the result; exits 1 under 85% once 20 labels are compared | eval_labels, eval_runs, job_scores | Phase 7 (built) |
+| CLI-RUN | `run morning\|radar [--production]` | One scheduled run; only one at a time (Redis lock); refuses production without the flag | as JOB-MORNING | Phase 8 (built) |
+| CLI-VAPID | `generate-vapid` | Prints new alert keys to put in `api/.env`; saves nothing | - | Phase 8 (built) |
 
 ## 6. Traceability: every functional requirement to tables, endpoints or jobs, screens and phase
 

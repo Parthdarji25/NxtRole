@@ -26,6 +26,14 @@ for (const [device, viewport] of [
               .evaluate((line) => (line.textContent = "Last used today · signed in today"));
           }
 
+          if (route.path === "/settings/sources") {
+            // Other tests read job boards first, so each source's last run gets fixed words.
+            await page
+              .getByRole("list", { name: "Source runs" })
+              .locator("li span:last-child")
+              .evaluateAll((lines) => lines.forEach((line) => (line.textContent = "Not read yet")));
+          }
+
           if (route.path === "/today") {
             // Today's date changes every day, so the picture gets fixed words instead.
             await page

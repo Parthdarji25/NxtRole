@@ -13,11 +13,14 @@ from typing import Any, Protocol
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.applications.target import ApplicationTarget, ApplicationValues
+from app.brief.target import DismissalTarget, DismissalValues
 from app.companies.schemas import WatchValues
 from app.companies.target import WatchTarget
 from app.evals.labels import LabelTarget, LabelValues
 from app.history.snapshot import Snapshot, not_found
 from app.jobs.state import JobStateTarget, JobStateValues
+from app.notify.settings import AlertsTarget, AlertValues
 from app.preferences.schemas import PreferenceValues
 from app.preferences.target import PreferencesTarget
 from app.profile.schemas import ProfileFacts
@@ -96,6 +99,9 @@ TARGETS: dict[str, Target] = {
     "safety_rules": SafetyTarget(),
     "rule": RuleTarget(),
     "job_label": LabelTarget(),
+    "brief_dismissal": DismissalTarget(),
+    "application": ApplicationTarget(),
+    "alerts": AlertsTarget(),
 }
 
 CHANGES: dict[str, Change] = {
@@ -107,4 +113,7 @@ CHANGES: dict[str, Change] = {
     "safety_rules": Change("safety_rules", "settings.safety_changed", SafetyValues),
     "rule": Change("rule", "rules.changed", RuleValues),
     "job_label": Change("job_label", "jobs.label_changed", LabelValues),
+    "brief_dismissal": Change("brief_dismissal", "brief.not_today", DismissalValues),
+    "application": Change("application", "applications.changed", ApplicationValues),
+    "alerts": Change("alerts", "settings.alerts_changed", AlertValues),
 }

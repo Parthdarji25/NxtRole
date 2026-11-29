@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { Logo } from "./logo";
 import { activeNavKey, SETTINGS_ITEM, SIDE_NAV, type NavCounts, type NavItem } from "./nav";
 import { ThemeSwitch } from "./theme-switch";
+import { NavStatus } from "@/features/runs/NavStatus";
 
 function NavLink({
   item,
@@ -66,10 +67,7 @@ export function SideNav({ counts = {} }: { counts?: NavCounts }) {
         </nav>
         <div className="mt-auto flex flex-col gap-3">
           <NavLink item={SETTINGS_ITEM} active={active === "settings"} />
-          <p className="flex items-center gap-2.5 border-t border-rule px-3 py-2.5 text-xs text-ink-3 md:justify-center lg:justify-start">
-            <span aria-hidden="true" className="size-[7px] shrink-0 rounded-full bg-rule-2" />
-            <span className="md:sr-only lg:not-sr-only">Agents are not set up yet</span>
-          </p>
+          <NavStatus />
           <ThemeSwitch className="md:grid-flow-row lg:grid-flow-col" />
         </div>
       </div>

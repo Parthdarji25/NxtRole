@@ -133,9 +133,8 @@ class World:
     async def call(
         self, method: str, path: str, body: object = None, **options: Any
     ) -> httpx.Response:
-        return await self.client.request(
-            method, path, json=body, headers=self.device.headers, **options
-        )
+        headers = self.device.headers | options.pop("headers", {})
+        return await self.client.request(method, path, json=body, headers=headers, **options)
 
     async def get(self, path: str, **params: Any) -> dict[str, Any]:
         response = await self.call("GET", path, params=params)

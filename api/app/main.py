@@ -10,6 +10,7 @@ from app.ai.factory import create_transport
 from app.ai.router import router as ai_router
 from app.ai.transport import GroqTransport, Transport
 from app.auth.router import router as auth_router
+from app.brief.router import router as brief_router
 from app.companies.detect import FetchPage
 from app.companies.router import router as companies_router
 from app.config import Settings, get_settings
@@ -27,6 +28,7 @@ from app.history.router import router as history_router
 from app.jobs.router import router as jobs_router
 from app.matching.embed import Embedder, LocalEmbedder
 from app.matching.router import router as matching_router
+from app.notify.router import router as notify_router
 from app.preferences.router import router as preferences_router
 from app.profile.router import router as profile_router
 from app.rules.router import router as rules_router
@@ -36,6 +38,7 @@ from app.sources.http import SourceClient
 from app.sources.router import router as sources_router
 from app.user_settings.router import router as safety_router
 from app.users.router import router as account_router
+from app.worker.router import router as runs_router
 
 # The one address that receives files. A little room is left so that an oversized file is
 # explained by the file rules.
@@ -115,6 +118,9 @@ def create_app(
     app.include_router(ai_router)
     app.include_router(jobs_router)
     app.include_router(matching_router)
+    app.include_router(brief_router)
+    app.include_router(notify_router)
+    app.include_router(runs_router)
     app.include_router(companies_router)
     app.include_router(sources_router)
     app.include_router(safety_router)

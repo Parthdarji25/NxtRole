@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.auth.models import RefreshToken
+from app.notify.models import PushSubscription
 
 
 @dataclass(frozen=True)
@@ -55,7 +56,12 @@ async def is_signed_in(session: AsyncSession, user_id: UUID, family_id: UUID) ->
 
 
 async def revoke_family(session: AsyncSession, user_id: UUID, family_id: UUID) -> int:
-    """Ends one sign-in. Returns how many tokens were still alive."""
+    """Ends one sign-in and its alerts. Returns how many tokens were still alive."""
+    await session.execute(
+        delete(PushSubscription).where(
+            PushSubscription.user_id == user_id, PushSubscription.session_family == family_id
+        )
+    )
     result = await session.scalars(
         update(RefreshToken)
         .where(
@@ -78,6 +84,10 @@ async def revoke_all(
     if keep_family is not None:
         statement = statement.where(RefreshToken.family_id != keep_family)
     await session.execute(statement.values(revoked_at=func.now()))
+    devices = delete(PushSubscription).where(PushSubscription.user_id == user_id)
+    if keep_family is not None:
+        devices = devices.where(PushSubscription.session_family.is_distinct_from(keep_family))
+    await session.execute(devices)
 
 
 async def delete_old(session: AsyncSession, user_id: UUID) -> None:

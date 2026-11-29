@@ -179,7 +179,7 @@ export function SearchSettings({
       </Row>
       <Row title="Experience" hint="From your resume">
         {resumeExperience === undefined ? (
-          <Link href="/onboarding" className="text-sm font-semibold">
+          <Link href="/onboarding?step=1" className="text-sm font-semibold">
             Approve your profile first
           </Link>
         ) : (

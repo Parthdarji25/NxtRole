@@ -19,6 +19,7 @@ dependencies = [
     "pypdf>=7.1.1",
     "python-docx>=1.2.0",
     "python-dotenv>=1.2.4",
+    "pywebpush>=2.5.0",
     "redis>=8.1.0",
     "sqlalchemy[asyncio]>=2.1.9",
     "structlog>=26.1.0",
@@ -68,3 +69,8 @@ allowed-confusables = ["–", "’"]
 python_version = "3.13"
 strict = true
 plugins = ["pydantic.mypy"]
+
+# The web push libraries publish no type information.
+[[tool.mypy.overrides]]
+module = ["pywebpush", "py_vapid"]
+ignore_missing_imports = true

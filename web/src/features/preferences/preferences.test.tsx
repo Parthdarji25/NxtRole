@@ -148,7 +148,7 @@ describe("Settings > Search with the API", () => {
 
     expect(within(row).getByRole("link", { name: "Approve your profile first" })).toHaveAttribute(
       "href",
-      "/onboarding",
+      "/onboarding?step=1",
     );
   });
 });

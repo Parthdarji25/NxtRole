@@ -32,7 +32,12 @@ async function readResume(page: Page, where: string) {
   await expect(page.getByText("meera.iyer@example.com")).toBeVisible();
   await accessibleAndNotWide(page, `${where}: hidden details`);
   await press(page, "Hide these and read my resume");
-  await expect(heading(page, "Check what was found")).toBeVisible();
+  await readingDone(page);
+}
+
+/** Reading is a background job the screen asks about, so it gets more time than a click. */
+async function readingDone(page: Page) {
+  await expect(heading(page, "Check what was found")).toBeVisible({ timeout: 20_000 });
 }
 
 test.describe("on a desktop", () => {
@@ -94,12 +99,12 @@ test.describe("on a desktop", () => {
     await expect(heading(page, "Your facts are approved")).toBeVisible();
 
     // The same file again: nothing is stored twice, and approving makes version 2.
-    await open(page, "/onboarding");
+    await open(page, "/onboarding?step=1");
     await press(page, "Replace");
     await chooser(page).setInputFiles(upload("again.pdf", resumePdf()));
     await expect(page.getByText("You uploaded this file earlier")).toBeVisible();
     await press(page, "Hide these and read my resume");
-    await expect(heading(page, "Check what was found")).toBeVisible();
+    await readingDone(page);
     // Git was removed last time, so it counts as new now.
     await expect(page.getByText("New", { exact: true })).toBeVisible();
     await press(page, "Approve 6 facts");
@@ -111,7 +116,7 @@ test.describe("on a desktop", () => {
 
   test("files that cannot be used are explained", async ({ page }) => {
     await signIn(page, "resume-files");
-    await open(page, "/onboarding");
+    await open(page, "/onboarding?step=1");
 
     await chooser(page).setInputFiles(upload("notes.pdf", Buffer.from("just some text")));
     await expect(problem(page)).toContainText("Upload a PDF or a Word");
@@ -132,7 +137,7 @@ test.describe("on a phone", () => {
 
   test("resume to approved profile and both parts of step 2", async ({ page }) => {
     await signIn(page, "resume-phone");
-    await open(page, "/onboarding");
+    await open(page, "/onboarding?step=1");
 
     await readResume(page, "phone");
     await accessibleAndNotWide(page, "phone review");

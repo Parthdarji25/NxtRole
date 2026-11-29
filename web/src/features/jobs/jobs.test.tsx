@@ -96,6 +96,7 @@ const detail = (part: Partial<JobDetail> = {}): JobDetail => ({
   },
   label: null,
   hidden_by_rules: [],
+  applied_at: null,
   ...part,
 });
 

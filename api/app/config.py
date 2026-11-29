@@ -77,6 +77,11 @@ class Settings(BaseSettings):
     embedding_cache_dir: Path = DEFAULT_EMBEDDING_CACHE_DIR
     # The most jobs scored by AI in one run (D-033).
     score_limit: int = Field(default=30, ge=1, le=100)
+    # Web push keys, made by "app.cli generate-vapid". Alerts are off without them.
+    vapid_public_key: str | None = None
+    vapid_private_key: SecretStr | None = None
+    # A contact for the push services: "mailto:..." or a web address.
+    vapid_subject: str | None = None
 
     # Used only by the automated tests (the owner of the test database).
     test_database_url: SecretStr | None = None

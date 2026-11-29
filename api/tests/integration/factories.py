@@ -12,8 +12,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
 from app.db.models import (
+    AgentRun,
     AiUsage,
+    Application,
     BackgroundJob,
+    Brief,
     Company,
     CompanyWatch,
     EvalLabel,
@@ -25,9 +28,11 @@ from app.db.models import (
     JobContactKey,
     JobScore,
     JobSighting,
+    Notification,
     ProfileEmbedding,
     ProfileVersion,
     Proposal,
+    PushSubscription,
     RefreshToken,
     Rule,
     SearchPreferences,
@@ -149,6 +154,18 @@ async def one_row_in_every_table(settings: Settings, email: str) -> uuid.UUID:
                 UserJobState(user_id=user.id, job_id=job.id),
                 TrustReport(user_id=user.id, job_id=job.id, rule="test"),
                 UserSettings(user_id=user.id),
+                AgentRun(user_id=user.id, kind="morning"),
+                Brief(user_id=user.id, day=date(2026, 11, 29)),
+                Application(user_id=user.id, job_id=job.id),
+                PushSubscription(
+                    user_id=user.id,
+                    endpoint=f"https://fcm.googleapis.com/{secrets.token_hex(8)}",
+                    p256dh="x",
+                    auth="x",
+                ),
+                Notification(
+                    user_id=user.id, kind="brief", dedupe_key="x", title="x", body="x", url="/"
+                ),
             ]
         )
         await session.flush()

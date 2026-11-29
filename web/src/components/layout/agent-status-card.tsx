@@ -1,16 +1,22 @@
 "use client";
 
 import { Panel } from "@/components/ui/layout";
+import { useAgentStatus } from "@/features/runs/NavStatus";
+import { cn } from "@/lib/cn";
 
 import { useShell } from "./shell-context";
 
 export function AgentStatusCard() {
   const { openAgentLog } = useShell();
+  const { words, running } = useAgentStatus();
   return (
     <Panel className="flex max-w-md flex-col gap-2 p-4">
       <span className="flex items-center gap-2 font-semibold">
-        <span aria-hidden="true" className="size-2 rounded-full bg-rule-2" />
-        Agents are not set up yet
+        <span
+          aria-hidden="true"
+          className={cn("size-2 rounded-full", running ? "bg-green" : "bg-rule-2")}
+        />
+        {words}
       </span>
       <span className="text-sm text-ink-2">
         Searching will run in the cloud, so your phone can stay asleep.

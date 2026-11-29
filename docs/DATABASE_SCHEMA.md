@@ -379,7 +379,7 @@ Also `outside_rules` boolean (scored although a rule hides it). Index: `unique(u
 | note | text | |
 | status | text default `open` | `open`, `test_added` |
 
-**briefs** (FR-076 to FR-087)
+**briefs** (FR-076 to FR-087; built in Phase 8, migration `0009`: `day`, `items [{job_id, score}]`, `stats`, `dismissed [{job_id, reason}]`, `made_at`, `version`, unique per user and day)
 | Column | Type | Null / default | Notes |
 |---|---|---|---|
 | brief_date | date | not null | `unique(user_id, brief_date)`; IST date |
@@ -712,6 +712,7 @@ Each has row-level security on `user_id`. `background_jobs` rows with no user (s
 
 ### Built in Phase 6 (migration `0005`)
 
+
 | Table | The app user may | Which rows |
 |---|---|---|
 | `sources` | read, change | all (shared) |
@@ -753,3 +754,11 @@ The fetch signs in as nobody. Three functions (the third added by migration `000
 | 12 | inbound_emails, integration_keys, oauth_connections |
 
 Total: 9 + 4 + 9 + 3 + 3 + 8 + 6 + 5 + 3 = **50 tables** (8 global, 42 per-user or system), plus the LangGraph checkpoint tables the library creates in its own schema.
+
+### Built in Phase 8 (migration `0009`)
+
+- `agent_runs` (one per scheduled run and user: `kind`, `status`, `counts`, `problem`, `finished_at`). The planned `run_logs` table was not needed.
+- `briefs`, `applications` (minimal: `stage`, `applied_at`, one per job; Phase 9 adds the rest), `push_subscriptions` (with the sign-in `session_family`),
+  `notifications` (unique `dedupe_key`; `new_job`, `brief`, `ai_limits`, `run_failed`).
+- `user_settings.alerts`; `sources.last_run_jobs`, `last_run_errors`; function `active_user_ids()` (ids only).
+- All new tables have row-level security: each person's own rows.

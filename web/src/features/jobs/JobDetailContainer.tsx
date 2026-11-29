@@ -17,6 +17,7 @@ import {
   jobKey,
   keepJob,
   labelJob,
+  markApplied,
   refreshJobs,
   reportTrust,
 } from "./api";
@@ -99,6 +100,10 @@ export function JobDetailContainer({ id }: { id: string }) {
     },
     report: async (rule, note) => {
       await reportTrust(id, rule, note);
+    },
+    applied: async () => {
+      const done = await markApplied(id);
+      await changed(done.event_id, "Marked as applied");
     },
     label: async (label) => {
       const done = await labelJob(id, label);

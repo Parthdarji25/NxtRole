@@ -199,6 +199,15 @@ flowchart TD
 
 If the run fails, Today shows the previous brief with a "stale" label and one push says so (E-22).
 
+### 6.1 As built (Phase 8, D-062)
+
+- A run is a command (`app.cli run morning|radar`), started by `.github/workflows/schedule.yml` or by hand. It takes a Redis lock with an expiry; a second
+  run is skipped. A run left "running" by a crash is closed by the next one.
+- The morning run: fetch → trust → AI description check → per person: waiting resume reading → score → brief → alerts → dispatch. The radar scores only new
+  and waiting jobs and rebuilds an existing brief. One person's failure does not stop the others; a failed morning run queues one alert.
+- Alerts are rows first (`notifications`, unique key), then sent when settings allow (quiet hours, cap, expiry). The service worker (`web/public/sw.js`)
+  shows them and opens the app's page only.
+
 ## 7. Application pack agent (pause, approve, resume)
 
 ```mermaid

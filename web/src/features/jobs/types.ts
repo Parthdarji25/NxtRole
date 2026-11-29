@@ -84,6 +84,8 @@ export type JobDetail = JobItem & {
   label: Label | null;
   /** Why the list does not show it. */
   hidden_by_rules: { rule_id: string; text: string }[];
+  /** When the owner said they applied. */
+  applied_at: string | null;
 };
 
 export type Label = "good" | "not_for_me";
@@ -118,6 +120,9 @@ export type SourceHealth = {
   problem: string | null;
   last_run_at: string | null;
   next_retry_at: string | null;
+  /** Jobs read and boards that failed at the last run. */
+  last_run_jobs: number | null;
+  last_run_errors: number | null;
 };
 
 export type JobFields = {

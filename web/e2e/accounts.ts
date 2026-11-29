@@ -16,6 +16,9 @@ export const EMAILS = {
   /** Each watches a company and changes its jobs. */
   "jobs-desktop": "jobs-desktop@example.com",
   "jobs-phone": "jobs-phone@example.com",
+  /** Today, alerts and the end of setup. */
+  "today-desktop": "today-desktop@example.com",
+  "today-phone": "today-phone@example.com",
   /** One each for the account screen's pictures, so that each shows one device. */
   "desktop-light": "desktop-light@example.com",
   "desktop-dark": "desktop-dark@example.com",

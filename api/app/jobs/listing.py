@@ -259,6 +259,13 @@ async def count_hidden_by(
     return await _count(db, statement)
 
 
+async def count_new(db: AsyncSession, user_id: uuid.UUID, since: datetime) -> int:
+    """Open jobs first seen since then."""
+    return await _count(
+        db, base(user_id).where(Job.closed_at.is_(None), Job.first_seen_at >= since)
+    )
+
+
 async def outside_rules(
     db: AsyncSession,
     user_id: uuid.UUID,

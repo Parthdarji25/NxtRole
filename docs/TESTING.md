@@ -109,6 +109,15 @@ Tests and browser tests answer from these files and never call a job board.
 | `integration/test_recorded_ai.py` | Replays a real Groq scoring made with the invented profile (`tests/record_scores.py`) |
 | `web/src/features/jobs/matching.test.tsx`, `web/e2e/jobs.spec.ts` | Scores, "Why it fits" states, labels, search, rules and AI settings on screen |
 
+## 1g. Background runs, Today and alerts (Phase 8)
+
+| File | What it checks |
+|---|---|
+| `integration/test_worker.py` | Morning and radar runs end to end, lock, safe repeats, crashed runs, AI limits, push timing, caps, quiet hours, gone devices, failures, the schedule and India dates |
+| `integration/test_today.py` | Brief contents, "Not today" and "I applied" with undo, earlier days, devices and sign-out, push address checks, alert settings, agent log |
+| `unit/test_push.py` | Keys, allowed push services, failure kinds, message contents, quiet hours |
+| `web/src/features/today/today.test.tsx`, `web/e2e/today.spec.ts` | Today states, Apply and Not today, Fresh, alerts, agent log, setup steps, install files |
+
 ## 2. Folder layout
 
 ```
@@ -185,13 +194,13 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 
 | ID | Edge case | Phase | Expected behaviour | Planned test | Status |
 |---|---|---|---|---|---|
-| E-01 | First run with no data | 3, 8 | Every screen shows a "what to do next" empty state; no example data | `@E-01 empty-state wording` (component); `e2e: uj-1_first_run_empty_states` (Phase 8) | wording passing; journey planned |
+| E-01 | First run with no data | 3, 8 | Every screen shows a "what to do next" empty state; no example data | `@E-01 empty-state wording` (component); `today.spec.ts` on a new account | passing |
 | E-02 | No approved profile | 5 | Scoring, packs, drafts, tailoring blocked with "Approve your profile" | `test_profile_unapproved_blocks_scoring_and_packs` | passing for Resume and Studio (`preferences.test.tsx`, `profile.spec.ts`); scoring and packs in Phases 7 and 10 |
-| E-03 | No sources and no watched companies | 6 | Today and Jobs say how to add one | `jobs.test.tsx`: says what to do when no company is watched | passing for Jobs; Today in Phase 8 |
+| E-03 | No sources and no watched companies | 6 | Today and Jobs say how to add one | `jobs.test.tsx`: says what to do when no company is watched | passing: Jobs; Today `guides a new owner to set up` |
 | E-04 | No rules yet | 7 | Nothing hidden; Memory invites a first rule | `preferences.test.tsx`: says how to make the first rule; `test_before_saving_nothing_is_filtered` | passing |
 | E-05 | Push not allowed or app not installed | 8 | Settings explain why and how; app still works | `e2e: alerts_permission_denied` | planned |
-| E-06 | All AI limits used | 5, 8 | Banner "All limits used"; non-AI work continues; drafts "pending", retried at discovery runs; one push | `test_ai_all_limits_queue_and_banner` | passing for Phase 5: `test_ai_all_limits_queue_and_banner`, `test_when_all_limits_are_used_the_work_waits_and_nothing_is_lost`; banner and automatic retry in Phase 8 |
-| E-07 | One AI model in the chain fails or is slow | 5 | Next model answers; banner "Using backup" | `test_gateway_falls_back_down_chain` | passing: `test_gateway_falls_back_down_chain`; banner in Phase 8 |
+| E-06 | All AI limits used | 5, 8 | Banner "All limits used"; non-AI work continues; drafts "pending", retried at discovery runs; one push | `test_ai_all_limits_queue_and_banner` | passing: `test_ai_all_limits_queue_and_banner`, `test_when_all_limits_are_used_the_work_waits_and_nothing_is_lost`, `test_ai_limits_leave_scores_pending_and_still_make_the_brief`; banner `marks an old brief and shows the AI banner` |
+| E-07 | One AI model in the chain fails or is slow | 5 | Next model answers; banner "Using backup" | `test_gateway_falls_back_down_chain` | passing: `test_gateway_falls_back_down_chain`; Today shows “Using backup” |
 | E-08 | AI returns invalid or unparseable output | 5, 7 | Schema validation, 2 retries, then "unsure" or "pending" | `test_gateway_malformed_output_retries_then_pending` | passing: `test_gateway_malformed_output_retries_then_pending`; scoring in Phase 7 |
 | E-09 | AI quotes text not in the post | 7 | Reason dropped; with none left the job is "unsure" | `test_scoring_drops_unverified_quotes`, `test_with_no_real_quote_the_score_is_unsure` | passing |
 | E-10 | The same job on several sites | 6 | One job with sightings and "also found on" | `test_ingest_dedupes_same_job_listed_twice` | passing for one job listed twice on a board; the same job from several sources cannot merge until alert emails (Phase 12) and hand-added jobs are not merged (KI-039) |
@@ -205,8 +214,8 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 | E-18 | Pasted link: invalid, http, private, redirect, huge, timeout, login wall | 6 | Clear message; by-hand form opens with the link kept | `test_fetcher_ssrf_and_limits_table`, `test_an_unusable_link_is_explained` | passing |
 | E-19 | A job added by hand already exists | 6 | Duplicate found; owner offered the existing job | `test_add_job_duplicate_offered` | passing |
 | E-20 | A source changes format or hits a rate limit (429) | 6 | That source "paused"; others continue; error logged | `test_one_failing_board_never_stops_the_others`, `test_when_a_source_asks_for_quiet_its_other_boards_wait` | passing |
-| E-21 | Two runs overlap, or the free database is paused | 8, 15 | Lock stops overlap; health alert says what failed | `test_two_runs_cannot_save_one_board_together` | passing for a board; database pause in Phase 15 |
-| E-22 | The morning run fails | 8 | Today shows the last brief with "stale" and one push | `e2e: today_stale_after_failed_run` | planned |
+| E-21 | Two runs overlap, or the free database is paused | 8, 15 | Lock stops overlap; a paused database is retried, then reported | `test_a_second_run_at_the_same_time_is_skipped`, `test_a_run_cut_off_earlier_is_closed_by_the_next` | passing (database retry untested against a real paused database) |
+| E-22 | The morning run fails | 8 | Today shows the last brief with "stale" and one push | `test_a_failed_morning_run_says_so_once`, `today.test.tsx`: marks an old brief | passing |
 | E-23 | Two tabs refresh the session together | 4 | One refresh succeeds; both tabs continue | `test_two_tabs_racing_both_continue`, `test_simultaneous_refreshes_create_one_new_token`, `@E-23 two tabs` (browser) | passing |
 | E-24 | A used refresh token is presented again | 4 | Whole family revoked; sign-in needed | `test_auth_reused_refresh_token_revokes_family` | passing |
 | E-25 | Forgotten password | 4 | Recovery code works; no email needed; new code issued | `test_recover_with_code_rotates_code`, `@E-25` (browser) | passing |
@@ -217,7 +226,7 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 | E-30 | Interview times in other time zones or unclear | 9, 12 | Zone shown; unclear times become proposals | `test_round_timezone_and_unclear_time_proposal` | planned |
 | E-31 | Gmail: same email twice, unclear email, unknown company, burst, script stopped | 12 | Idempotent; proposals; status shows last run | `test_webhook_replay_is_noop`; `test_email_unclear_makes_proposal` | planned |
 | E-32 | Calendar: token expired or revoked, event deleted outside, round cancelled | 12 | "Reconnect" state; no crash; event removed on cancel | `test_calendar_needs_reconnect_state` | planned |
-| E-33 | Offline phone | 8 | Read-only last screens with an offline notice; nothing queued silently | `e2e: offline_readonly_shell` | planned |
+| E-33 | Offline phone | 8 | Read-only last screens with an offline notice; nothing queued silently | `e2e: offline_readonly_shell` | planned (KI-056) |
 | E-34 | Slow network and repeated taps | 3, 4 | Loading states; retry; a repeated create makes one record | `@E-34` slow screen and double click (browser), `test_idempotency_key_replays_response` | passing; used by create actions from Phase 9 |
 | E-35 | Data export | 14 | Contains every module's records and nobody else's | `test_export_contains_all_user_tables_only` | planned |
 | E-36 | Delete my account and data | 14 | Rows, files, tokens, subscriptions removed; confirmation; resumable; verified | `test_delete_account_leaves_no_rows_or_files` | planned |
@@ -246,7 +255,7 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 | E-59 | **Wrong or changed board token** for a company feed | 6 | Source marked paused with a plain message; finder asks again | `test_feed_wrong_board_token` | passing |
 | E-60 | **Missing posted date** | 6 | `posted_at` null; shown as "Found … ago"; the "posted within" filter uses the day it was first seen | `test_a_missing_date_stays_missing_and_a_future_one_is_corrected` | passing |
 | E-61 | **Agent tool loop or step overrun** | 10, 11 | Step limit stops the run; clear message; no repeated charges | `test_agent_step_limit` | planned |
-| E-62 | **Redis down** | 4, 8 | Sign-in falls back to database-based limits; scheduled work refuses to start; health shows it | `test_redis_down_behaviour_still_signs_in_and_still_locks` (sign-in); scheduled work in Phase 8 | sign-in passing; schedules planned |
+| E-62 | **Redis down** | 4, 8 | Sign-in falls back to database-based limits; scheduled work refuses to start; health shows it | `test_redis_down_behaviour_still_signs_in_and_still_locks` (sign-in); scheduled work in Phase 8 | passing: sign-in `test_redis_down_behaviour_still_signs_in_and_still_locks`; scheduled run `test_without_redis_nothing_runs` |
 | E-63 | **Cron in UTC** (07:00 IST = 01:30 UTC; morning run 00:00 UTC) | 8 | Times shown in IST; push after 07:00 IST; no run on the wrong day near midnight | `test_schedule_utc_to_ist` | planned |
 | E-64 | **Hosting time limit hit mid-request** | 4, 10 | Request ends cleanly; slow work already a job; no half-written data | `test_long_work_is_a_job` | planned |
 | E-65 | **Push subscription expired** | 8 | Marked expired and pruned; no repeated failures | `test_push_expired_subscription_pruned` | planned |

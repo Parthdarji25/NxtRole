@@ -67,6 +67,9 @@ export const reportTrust = (id: string, rule: string, note: string) =>
     body: { rule, note: note || null },
   });
 
+export const markApplied = (id: string) =>
+  api<{ event_id: string | null }>(`/api/jobs/${id}/applied`, { method: "POST" });
+
 export const labelJob = (id: string, label: Label | null) =>
   api<{ label: Label | null; event_id: string | null }>(`/api/jobs/${id}/label`, {
     method: "PUT",

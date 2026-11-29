@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, Text
+from sqlalchemy import CheckConstraint, Integer, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, Record
@@ -32,3 +32,6 @@ class Source(Record, Base):
     # A short reason, never a secret or a response body.
     last_error: Mapped[str | None] = mapped_column(Text)
     next_retry_at: Mapped[datetime | None]
+    # What the last reading brought (FR-032).
+    last_run_jobs: Mapped[int | None] = mapped_column(Integer)
+    last_run_errors: Mapped[int | None] = mapped_column(Integer)

@@ -25,6 +25,8 @@ export type JobActions = {
   show: () => Promise<void>;
   report: (rule: string, note: string) => Promise<void>;
   label: (label: Label | null) => Promise<void>;
+  /** The owner applied on the company's own page. */
+  applied: () => Promise<void>;
 };
 
 const LEVEL_NOTES = {
@@ -49,9 +51,10 @@ export function JobDetailView({
   const keep = useAction(actions.keep);
   const hide = useAction(actions.hideSimilar);
   const show = useAction(actions.show);
+  const applied = useAction(actions.applied);
   // A post with red flags, or one added by hand, has no page known to be the company's.
   const known = level !== "risky" && !job.added_by_you;
-  const problem = save.problem ?? keep.problem ?? hide.problem ?? show.problem;
+  const problem = save.problem ?? keep.problem ?? hide.problem ?? show.problem ?? applied.problem;
   const link = job.apply_url ?? job.url;
   const others = job.sightings.length - 1;
 
@@ -165,6 +168,16 @@ export function JobDetailView({
                 I know this company, keep it
               </Button>
             )}
+            {!risky &&
+              (job.applied_at ? (
+                <p role="status" className="text-sm font-semibold">
+                  ✓ Applied on {mediumDate(new Date(job.applied_at))}.
+                </p>
+              ) : (
+                <Button loading={applied.busy} onClick={() => void applied.run()}>
+                  I applied
+                </Button>
+              ))}
             <Button
               loading={save.busy}
               aria-pressed={job.state.saved}

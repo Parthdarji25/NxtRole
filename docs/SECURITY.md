@@ -177,6 +177,14 @@ Tests: `test_fetcher_ssrf_and_limits_table`, `test_safe_fetch.py`, `test_source_
 - Job text is fenced as untrusted data; a post cannot close its fence, and code verifies quotes, so invented proof is dropped.
 - Search is limited to 60 a minute per person and only reads the owner's visible jobs. New tables have row-level security; the new database function returns user ids only.
 
+### Phase 8: runs and push as built
+
+- Push is sent only to the browsers' own push services over https; other addresses are refused when saved and again before sending (no SSRF through a stored address).
+- A push holds a title, a short line (job title and company at most) and an app page. No personal data. The service worker opens only pages of this app.
+- Alert private keys live only in environment variables; signing a device out removes its subscription.
+- Scheduled runs sign in as nobody, get user ids from a database function and do each person's work under that person's row-level security. Run records hold counts
+  and plain messages only. The command refuses production without `--production`; the workflow is off until the owner switches it on.
+
 ## 5. Provider checklist (to complete in Phase 5; D-012, D-024)
 
 | Item | Status |

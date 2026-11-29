@@ -1,0 +1,60 @@
+# The scheduled work (D-030, D-040): the morning run at 05:30 IST and an hourly radar from
+# 07:00 to 21:00 IST. GitHub may start a run late; every run is safe to repeat and only one
+# runs at a time.
+#
+# It does nothing until you switch it on: set the repository variable NXTROLE_SCHEDULE to
+# "on" and add the secrets listed in docs/DEPLOYMENT.md. Actions are pinned to commit hashes.
+name: Scheduled runs
+
+on:
+  schedule:
+    - cron: "0 0 * * *" # 05:30 IST: the morning run
+    - cron: "30 1-15 * * *" # 07:00 to 21:00 IST: the radar
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: Which run
+        type: choice
+        options: [radar, morning]
+        default: radar
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduled-run
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: Scheduled run
+    if: vars.NXTROLE_SCHEDULE == 'on'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: api
+    env:
+      APP_ENV: production
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      REDIS_URL: ${{ secrets.REDIS_URL }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GROQ_ZDR_CONFIRMED_ON: ${{ secrets.GROQ_ZDR_CONFIRMED_ON }}
+      VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+      VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+      VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+      # Passed to the command as a value, never written into the script.
+      RUN_KIND: ${{ github.event_name == 'workflow_dispatch' && inputs.kind || (github.event.schedule == '0 0 * * *' && 'morning' || 'radar') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.6"
+          enable-cache: true
+          cache-dependency-glob: api/uv.lock
+      - name: Install from the lockfile
+        run: uv sync --frozen --no-dev
+      - name: Run
+        run: uv run python -m app.cli run "$RUN_KIND" --production

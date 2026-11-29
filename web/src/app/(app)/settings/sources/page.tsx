@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 
 import { Screen } from "@/components/layout/screen";
 import { SettingsMenu } from "@/components/layout/settings-menu";
+import { AlertsContainer } from "@/features/alerts/AlertsContainer";
 import { CompaniesContainer } from "@/features/companies/CompaniesContainer";
+import { SourceHealthList } from "@/features/companies/SourceHealth";
 import { RulesContainer } from "@/features/rules/RulesContainer";
 
 export const metadata: Metadata = { title: "Sources and memory" };
@@ -24,6 +26,7 @@ export default function SourcesPage() {
         <div className="flex min-w-0 flex-1 flex-col gap-8">
           <RulesContainer />
           <CompaniesContainer />
+          <AlertsContainer />
           <section aria-labelledby="where" className="flex flex-col gap-2 text-sm">
             <h2 id="where" className="heading text-xl">
               Where jobs come from
@@ -38,6 +41,7 @@ export default function SourcesPage() {
             <p className="font-semibold">
               Never: logging in to job sites or scraping pages behind a login.
             </p>
+            <SourceHealthList />
           </section>
         </div>
       </div>

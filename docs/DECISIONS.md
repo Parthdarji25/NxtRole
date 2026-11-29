@@ -72,6 +72,7 @@ Status values: **Accepted** (agreed by the founder) · **Superseded by D-xxx**.
 | D-059 | A company's name can be corrected before it is added | after Phase 6 |
 | D-060 | Phase 7 plan: rules, scoring, suggestions and eval choices | Phase 7 |
 | D-061 | Phase 7 build choices: second pass, thresholds, search floor | Phase 7 |
+| D-062 | Phase 8 build choices: runs, brief, alerts and schedule | Phase 8 |
 
 All 13 questions in ROADMAP section I and all conflicts M1 to M22 are covered. Q1 = D-003, Q2 = D-010, Q3 = D-020,
 Q4 = D-011, Q5 = D-012, Q6 = D-014, Q7 = D-015, Q8 = D-009, Q9 = D-008, Q10 = D-016, Q11 and Q12 = D-002, Q13 = D-004.
@@ -816,6 +817,22 @@ Verification sources for these records are listed in `docs/TECH_STACK.md`.
   6. Screens the mocks do not draw (label buttons, adding a rule, waiting states, AI tests) were built in the mock style without a separate picture approval.
 - **Why:** Each follows from a measurement or from keeping Undo working.
 - **Alternatives:** Keep the small model as backup (many false "unsure" or high scores); one pass only; a lower search floor (nonsense appears).
+
+---
+
+## D-062 · Phase 8 build choices (uses D-013, D-030, D-040)
+- **Date:** 2026-11-29 · **Status:** Accepted under the founder's instruction to work without waiting for approval
+- **Decision:**
+  1. Quiet hours default to **10 PM to 7 AM** (D-013); the Phase 8 prompt and mock say 11 PM, and the recorded decision wins.
+  2. The brief's alert is **held until 07:00 IST** although the run starts at 05:30.
+  3. A job alert needs a score of **80 or more, High trust, first seen in 24 hours**, and a company whose alerts are on; at most the daily cap. Old alerts
+     **expire** (job alerts after 12 hours) instead of arriving late.
+  4. Resume reading still starts at once in the API; each run also retries readings that wait for the AI limit.
+  5. The **schedule is off** until the repository variable `NXTROLE_SCHEDULE` is `on` and the secrets exist, so it cannot fail every hour unconfigured.
+  6. Push goes only to the browsers' own push services (Google, Mozilla, Apple, Microsoft).
+  7. Fresh jobs show "Open the job"; "Make pack" arrives with the application pack (Phase 10). The company hiring-signal radar (FR-034) is not built.
+- **Why:** Keeps to recorded decisions, avoids late or noisy alerts and keeps the server from calling arbitrary addresses.
+- **Alternatives:** 11 PM quiet hours; push at 05:30; a schedule that runs and fails until configured.
 
 ---
 

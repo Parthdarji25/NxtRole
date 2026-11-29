@@ -19,5 +19,7 @@ class UserSettings(Base):
     )
     # Per trust rule: "hide" or "warn" (FR-060). Missing rules use their default.
     safety_rules: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    # Which alerts, and when (FR-091). Missing values use their default.
+    alerts: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     version: Mapped[int] = mapped_column(server_default=text("1"))
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())

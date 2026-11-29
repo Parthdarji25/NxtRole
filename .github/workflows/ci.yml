@@ -29,7 +29,8 @@ jobs:
   api:
     name: API lint, types, tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # The tests use a real database and take most of ten minutes.
+    timeout-minutes: 20
     services:
       postgres:
         image: pgvector/pgvector:pg17

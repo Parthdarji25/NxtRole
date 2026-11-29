@@ -30,6 +30,9 @@ class SourceOut(BaseModel):
     # Why it is paused, in words.
     problem: str | None
     next_retry_at: datetime | None
+    # Jobs read and boards that failed at the last run.
+    last_run_jobs: int | None
+    last_run_errors: int | None
 
 
 class Sources(BaseModel):
@@ -50,6 +53,8 @@ async def sources(current: CurrentUser) -> Sources:
                 last_ok_at=source.last_ok_at,
                 problem=source.last_error,
                 next_retry_at=source.next_retry_at,
+                last_run_jobs=source.last_run_jobs,
+                last_run_errors=source.last_run_errors,
             )
             for source in await current.db.scalars(statement)
         ]

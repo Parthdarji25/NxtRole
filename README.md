@@ -222,3 +222,8 @@ Every setting comes from an environment variable. The real files are never commi
 2. `uv run python -m app.cli fetch-jobs` reads your companies. The first time it also downloads the local search model (about 200 MB).
 3. Approve your profile, then `uv run python -m app.cli score` (start with `--limit 5`).
 4. Mark jobs "Good fit" or "Not a fit"; after about 26 answers, `uv run python -m app.evals scoring` says how well the scores agree with you.
+
+## Daily runs and alerts (Phase 8)
+
+- `uv run python -m app.cli run morning` reads your companies, scores jobs and makes today's brief; `run radar` checks for new jobs.
+- Phone alerts: see "Phase 8: schedule and phone alerts" in `docs/DEPLOYMENT.md`.

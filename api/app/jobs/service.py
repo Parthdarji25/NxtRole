@@ -8,6 +8,7 @@ from typing import Any
 from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.applications import target as applications
 from app.companies import repository as companies
 from app.core.errors import AppError
 from app.evals import labels
@@ -79,7 +80,7 @@ def trust_of(check: TrustCheck | None) -> Trust | None:
     return Trust.model_validate({"level": check.level, "reason": reason})
 
 
-def _item(row: listing.Row, sources: list[str], user_id: uuid.UUID) -> dict[str, Any]:
+def item_of(row: listing.Row, sources: list[str], user_id: uuid.UUID) -> dict[str, Any]:
     job = row.job
     return {
         "id": job.id,
@@ -135,7 +136,7 @@ async def jobs(
     watched = await companies.watched(db, user_id)
 
     def items(found: list[listing.Row]) -> list[JobItem]:
-        return [JobItem(**_item(row, sources.get(row.job.id, []), user_id)) for row in found]
+        return [JobItem(**item_of(row, sources.get(row.job.id, []), user_id)) for row in found]
 
     return JobList(
         items=items(rows),
@@ -246,8 +247,9 @@ async def detail(db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID) -> Job
     assert company is not None  # noqa: S101  (every job has a company)
     watch = await companies.watch_of(db, user_id, company.id)
     end = job.closed_at or datetime.now(UTC)
+    done = await applications.of(db, user_id, job.id)
     return JobDetail(
-        **_item(row, list(dict.fromkeys(name for name, _, _ in seen)), user_id),
+        **item_of(row, list(dict.fromkeys(name for name, _, _ in seen)), user_id),
         description=job.description_text,
         apply_url=job.apply_url,
         notice_requirement=job.notice_requirement,
@@ -267,6 +269,7 @@ async def detail(db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID) -> Job
         fit=await _fit(db, user_id, row),
         label=(chosen.label if (chosen := await labels.of(db, user_id, job.id)) else None),
         hidden_by_rules=await _hiding_rules(db, user_id, job.id),
+        applied_at=done.applied_at if done else None,
     )
 
 
@@ -297,6 +300,22 @@ async def change_state(
         # Similar reasons may now suggest a rule; it hides nothing until confirmed.
         await learn.suggest(db, user_id)
     return event
+
+
+async def applied(db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID) -> Event | None:
+    """The owner says they applied, on the company's own page. NxtRole never applies."""
+    await _row(db, user_id, job_id)
+    done = await applications.of(db, user_id, job_id)
+    if done is not None and done.stage != "saved":
+        return None
+    return await history.apply_change(
+        db,
+        user_id,
+        "application",
+        job_id,
+        {"exists": True, "stage": "applied", "applied_at": datetime.now(UTC).isoformat()},
+        expected_version=None,
+    )
 
 
 async def label(

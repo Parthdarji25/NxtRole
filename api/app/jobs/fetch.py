@@ -128,7 +128,10 @@ async def run_fetch(
                 worked = True
             elif problem is not None and not isinstance(problem, BoardNotFound):
                 outage = problem
-        await _record_source(sessions, source_kind, outage, worked, now)
+        results = [r for r in report.boards if r.board.kind == source_kind]
+        read = sum(r.shown for r in results if r.error is None)
+        errors = sum(r.error is not None for r in results)
+        await _record_source(sessions, source_kind, outage, worked, now, read, errors)
     # A run for everything also checks the jobs that are on no board.
     if kind is None and company_id is None:
         await _check_added_jobs(sessions, now)
@@ -224,12 +227,16 @@ async def _record_source(
     outage: SourceError | None,
     worked: bool,
     now: datetime,
+    jobs_read: int,
+    errors: int,
 ) -> None:
     """A source is "paused" when it fails and none of its boards could be read. One wrong
     board name is the company's problem, not the source's."""
     async with sessions.begin() as db:
         source = (await db.scalars(select(Source).where(Source.kind == kind))).one()
         source.last_run_at = now
+        source.last_run_jobs = jobs_read
+        source.last_run_errors = errors
         if worked:
             source.status = "ok"
             source.last_ok_at = now

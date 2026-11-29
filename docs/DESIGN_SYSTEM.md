@@ -235,3 +235,8 @@ Loading, empty, error and success states use the shared parts of section 4. Whil
 - `ScoreMark`, `FitSection`, `FitSummary`, `LabelButtons`, `RuleNotice` (`features/jobs/Fit.tsx`): scores are text with "unsure" in amber, never colour alone.
 - Rule rows with Confirm/Dismiss, Edit/Delete or Change; the add-rule form uses the shared field controls.
 - Search results inside the Ctrl K dialog; AI settings use the shared progress bar, with numbers as text beside every bar.
+
+## Added in Phase 8
+
+- Today rows (`features/today/MatchRow.tsx`), the week strip, "Needs you", the fresh block; the agent log list; the alerts panel with the shared switch.
+- App icons in `web/public/icons` are drawn from the logo mark (blue on paper).

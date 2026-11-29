@@ -172,6 +172,10 @@ class LabelSaved(BaseModel):
     event_id: uuid.UUID | None
 
 
+class Applied(BaseModel):
+    event_id: uuid.UUID | None
+
+
 class JobDetail(JobItem):
     description: str
     apply_url: str | None
@@ -189,6 +193,8 @@ class JobDetail(JobItem):
     label: Label | None
     # Why the list does not show it.
     hidden_by_rules: list[HidingRule]
+    # When the owner said they applied.
+    applied_at: datetime | None
 
 
 class ChangeState(BaseModel):

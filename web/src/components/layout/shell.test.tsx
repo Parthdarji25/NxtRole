@@ -110,11 +110,11 @@ describe("search and agent log", () => {
     expect(screen.getByRole("searchbox")).toHaveValue("");
   });
 
-  it("opens the agent log, which says nothing has run", async () => {
+  it("opens the agent log, which waits until the owner is signed in", async () => {
     renderBar();
     await userEvent.click(screen.getByRole("button", { name: "Agent log" }));
     const dialog = screen.getByRole("dialog", { name: "Agent log" });
-    expect(dialog).toHaveTextContent("Nothing has run yet.");
+    expect(dialog).toHaveTextContent("Loading the log");
   });
 });
 
