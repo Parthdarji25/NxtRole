@@ -1,21 +1,15 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { DESKTOP, open, PHONE, settled, sideScroll, signIn } from "./helpers";
-
-async function accessibleAndNotWide(page: Page, where: string) {
-  await settled(page);
-  const result = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-    // Messages fade in and out; their colours are checked on the screens that show them.
-    .exclude("[data-sonner-toaster]")
-    .analyze();
-  expect(
-    result.violations.map((violation) => `${violation.id} ${violation.nodes[0]?.target}`),
-    where,
-  ).toEqual([]);
-  expect(await sideScroll(page), where).toBe(0);
-}
+import { nameFor } from "./accounts";
+import {
+  CLIPBOARD,
+  expectCopied,
+  DESKTOP,
+  open,
+  PHONE,
+  signIn,
+  accessibleAndNotWide,
+} from "./helpers";
 
 const press = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name }).filter({ visible: true }).click();
@@ -25,12 +19,12 @@ for (const [device, viewport, account] of [
   ["phone", PHONE, "studio-phone"],
 ] as const) {
   test.describe(`on a ${device}`, () => {
-    test.use({ viewport, permissions: ["clipboard-read", "clipboard-write"] });
+    test.use({ viewport, permissions: CLIPBOARD });
 
     test("prepare, make a pack, write drafts, build a resume", async ({ page }) => {
       // A long journey: nine screens with accessibility checks.
       test.setTimeout(240_000);
-      const company = `Desk ${account}`;
+      const company = `Desk ${nameFor(account)}`;
       await signIn(page, account);
 
       // From the interview list to the preparation.
@@ -80,7 +74,7 @@ for (const [device, viewport, account] of [
       await expect(page.getByText("Approved. Saved to Studio", { exact: false })).toBeVisible();
       await press(page, "Copy all answers");
       await expect(page.getByText("Copied. Paste it", { exact: false })).toBeVisible();
-      expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("30 days");
+      await expectCopied(page, "30 days");
       await accessibleAndNotWide(page, "approved pack");
 
       // A message draft: finished by the owner, approved, and only then marked sent.

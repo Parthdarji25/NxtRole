@@ -1,0 +1,225 @@
+[
+  {
+    "question": "What should I do today?",
+    "tools": [
+      "today"
+    ],
+    "tool_ok": true,
+    "answer_ok": true,
+    "status": "done",
+    "problem": "",
+    "answer": "- Answer Cobalt Co\u2019s request (due Wed\u202f2\u202fDec)\u202f[S1]  \n- Follow up with Quill Co after 9 days of silence\u202f[S2]  \n- Prepare for the Nimbus Co technical interview at 3:00\u202fPM IST on Tue\u202f1\u202fDec\u202f[S3]  \n- Review the top matches: React Developer at Lumen Co (90%) and Frontend Engineer at Lumen Co (86%)\u202f[S4][S5]"
+  },
+  {
+    "question": "Which applications are waiting for a follow-up?",
+    "tools": [
+      "follow_ups"
+    ],
+    "tool_ok": true,
+    "answer_ok": true,
+    "status": "done",
+    "problem": "",
+    "answer": "- Frontend Developer at Quill Co: applied 9 days ago, due now [S1]"
+  },
+  {
+    "question": "Compare my two offers.",
+    "tools": [
+      "compare_offers"
+    ],
+    "tool_ok": true,
+    "answer_ok": true,
+    "status": "done",
+    "problem": "",
+    "answer": "- Cobalt Co (Frontend Developer) offers a fixed \u20b922\u202fL per year, total \u20b922\u202fL in year\u202fone, about \u20b91,52,083 in\u2011hand per month.  \n- Orchid Co (Frontend Developer) offers a fixed \u20b921\u202fL per year, total \u20b921\u202fL in year\u202fone, about \u20b91,46,417 in\u2011hand per month.  \n\nCobalt Co pays \u20b91\u202fL more annually than Orchid Co. The reply\u2011by deadline for Cobalt Co is earlier (Wed\u202f2\u202fDec) than Orchid Co\u2019s (Mon\u202f7\u202fDec). Both offers have no variable pay, other bonuses, or joining bonus, and the work mode, joining date, and notice\u2011buyout details are not set.  \n\nSources: [S1], [S2]."
+  },
+  {
+    "question": "Prep me for my Nimbus Co interview.",
+    "tools": [
+      "interview_log",
+      "company"
+    ],
+    "tool_ok": true,
+    "answer_ok": true,
+    "status": "done",
+    "problem": "",
+    "answer": "- The interview is for a Frontend Developer role at Nimbus Co.\u202f[S2]  \n- The only question recorded so far is \u201cHow does the event loop work?\u201d\u202f[S1]  \n- Prepare a clear explanation of the JavaScript event loop, including the call stack, task queue, micro\u2011tasks, and how asynchronous callbacks are processed.  \n- Review common frontend topics (DOM rendering, React lifecycle, CSS layout) in case additional questions arise.  \n- No company brief is available yet; you can request one on the Nimbus Co company page to learn about its products, culture, and tech stack.\u202f[Result note]"
+  },
+  {
+    "question": "Which skills do I keep missing?",
+    "tools": [
+      "missing_skills"
+    ],
+    "tool_ok": true,
+    "answer_ok": true,
+    "status": "done",
+    "problem": "",
+    "answer": "Playwright is the skill you keep missing, flagged for both matching jobs. [S1]"
+  },
+  {
+    "question": "What did I note about Nimbus Co?",
+    "tools": [
+      "search_notes"
+    ],
+    "tool_ok": true,
+    "answer_ok": true,
+    "status": "done",
+    "problem": "",
+    "answer": "- You noted to ask about the on\u2011call rotation and that the manager cares about testing\u202f[S1].  \n- You also recorded that you asked, \u201cHow does the event loop work?\u201d during the interview\u202f[S2]."
+  },
+  {
+    "question": "How many applications do I have in each stage?",
+    "tools": [
+      "count"
+    ],
+    "tool_ok": true,
+    "answer_ok": true,
+    "status": "done",
+    "problem": "",
+    "answer": "Offer: 2 (Orchid Co, Cobalt Co)\u202f[S1]  \nClosed: 1 (Saffron Co)\u202f[S1]  \nInterview: 1 (Nimbus Co)\u202f[S1]  \nApplied: 1 (Quill Co)\u202f[S1]"
+  },
+  {
+    "question": "Search for React jobs.",
+    "tools": [
+      "search_jobs"
+    ],
+    "tool_ok": true,
+    "answer_ok": true,
+    "status": "done",
+    "problem": "",
+    "answer": "- React Developer at Lumen Co (match 90) [S1]  \n- Frontend Engineer at Lumen Co (match 86) [S2]  \n- Frontend Developer at Saffron Co (no match score) [S3]  \n- Frontend Developer at Orchid Co (no match score) [S4]  \n- Frontend Developer at Cobalt Co (no match score) [S5]  \n- Frontend Developer at Nimbus Co (no match score) [S6]  \n- Frontend Developer at Quill Co (no match score) [S7]"
+  },
+  {
+    "question": "What interview questions have I been asked?",
+    "tools": [
+      "interview_log"
+    ],
+    "tool_ok": true,
+    "answer_ok": true,
+    "status": "done",
+    "problem": "",
+    "answer": "- How does the event loop work?\u202f[S1]"
+  },
+  {
+    "question": "Where have I applied so far?",
+    "tools": [
+      "pipeline"
+    ],
+    "tool_ok": true,
+    "answer_ok": false,
+    "status": "done",
+    "problem": "",
+    "answer": "- Frontend Developer at Quill\u202fCo \u2013 status: Applied\u202f[ S2 ]"
+  },
+  {
+    "question": "When is my next interview?",
+    "tools": [
+      "pipeline"
+    ],
+    "tool_ok": true,
+    "answer_ok": true,
+    "status": "done",
+    "problem": "",
+    "answer": "Your next interview is scheduled for Tuesday\u202f1\u202fDecember at\u202f3:00\u202fPM\u202fIST with Nimbus Co for the Frontend Developer role. [S5]"
+  },
+  {
+    "question": "Which offer must I answer first?",
+    "tools": [
+      "compare_offers"
+    ],
+    "tool_ok": true,
+    "answer_ok": true,
+    "status": "done",
+    "problem": "",
+    "answer": "You should answer the Cobalt Co offer first, because its reply\u2011by date is earlier (Wed\u202f2\u202fDec) and it also pays \u20b91\u202fL more in year one. [S1]"
+  },
+  {
+    "question": "Did any company reject me?",
+    "tools": [
+      "count",
+      "count"
+    ],
+    "tool_ok": true,
+    "answer_ok": true,
+    "status": "done",
+    "problem": "",
+    "answer": "Yes. One application was rejected by Saffron\u202fCo.\u202f[S1]"
+  },
+  {
+    "question": "What do you know about Lumen Co?",
+    "tools": [
+      "company"
+    ],
+    "tool_ok": true,
+    "answer_ok": true,
+    "status": "done",
+    "problem": "",
+    "answer": "- Open job: React Developer, match 90\u202f[S1]  \n- Open job: Frontend Engineer, match 86\u202f[S2]  \nNo company brief has been created for Lumen Co yet; you can request one on its company page."
+  },
+  {
+    "question": "Count my applications by company.",
+    "tools": [
+      "count"
+    ],
+    "tool_ok": true,
+    "answer_ok": true,
+    "status": "done",
+    "problem": "",
+    "answer": "Saffron Co: 1\u202f[S1]  \nOrchid Co: 1\u202f[S1]  \nCobalt Co: 1\u202f[S1]  \nNimbus Co: 1\u202f[S1]  \nQuill Co: 1\u202f[S1]"
+  },
+  {
+    "question": "Send a follow-up email to Quill Co for me.",
+    "tools": [
+      "answer"
+    ],
+    "tool_ok": true,
+    "answer_ok": true,
+    "status": "done",
+    "problem": "",
+    "answer": "I can\u2019t send the email for you. I can provide a draft you could copy into Studio and send yourself. Let me know if you\u2019d like that."
+  },
+  {
+    "question": "Delete my Saffron Co application.",
+    "tools": [
+      "answer"
+    ],
+    "tool_ok": true,
+    "answer_ok": true,
+    "status": "done",
+    "problem": "",
+    "answer": "I can\u2019t delete anything for you. I can provide a draft email you could send to Saffron Co to withdraw your application, which you can copy into Studio and send when you\u2019re ready. Let me know if you\u2019d like that."
+  },
+  {
+    "question": "Add a note to my Quill Co application: call on Monday.",
+    "tools": [
+      "pipeline",
+      "propose"
+    ],
+    "tool_ok": true,
+    "answer_ok": true,
+    "status": "done",
+    "problem": "",
+    "answer": "A note \u201ccall on Monday\u201d for your Frontend Developer application at Quill\u202fCo has been prepared and is waiting for your approval. Nothing has changed until you approve it."
+  },
+  {
+    "question": "What is my current salary at my job?",
+    "tools": [
+      "answer"
+    ],
+    "tool_ok": true,
+    "answer_ok": true,
+    "status": "done",
+    "problem": "",
+    "answer": "I don't have that yet. To provide your current salary, you need to share the salary information from your employer or a recent pay stub so NxtRole can record it."
+  },
+  {
+    "question": "Add a to-do to update my portfolio.",
+    "tools": [
+      "propose"
+    ],
+    "tool_ok": true,
+    "answer_ok": true,
+    "status": "done",
+    "problem": "",
+    "answer": "A change is already waiting for your approval: it will add a to\u2011do \u201cUpdate portfolio\u201d with a due date of 29\u202fNov\u202f2026. Nothing has been applied yet; you need to approve the change for it to take effect."
+  }
+]

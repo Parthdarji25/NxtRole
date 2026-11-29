@@ -1,14 +1,26 @@
-import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
 
 import { ErrorReports } from "@/components/ErrorReports";
+import { OfflineSupport } from "@/components/OfflineSupport";
 import { Toaster } from "@/components/ui/toast";
 import { THEME_SCRIPT } from "@/lib/theme";
 
 import "./globals.css";
+
+// The mono face is used for small labels only: it is not fetched ahead of the page, so that
+// the first screen arrives sooner on a slow phone.
+const GeistMono = localFont({
+  src: "../../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2",
+  variable: "--font-geist-mono",
+  adjustFontFallback: false,
+  preload: false,
+  fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
+  weight: "100 900",
+});
 
 export const metadata: Metadata = {
   title: { default: "NxtRole", template: "%s · NxtRole" },
@@ -47,6 +59,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {children}
         <Toaster />
         <ErrorReports />
+        <OfflineSupport />
       </body>
     </html>
   );

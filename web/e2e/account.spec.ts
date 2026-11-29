@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { EMAILS, password, recoveryCode } from "./accounts";
+import { emailFor, password, recoveryCode } from "./accounts";
 import { DESKTOP, open, signIn } from "./helpers";
 
 const NEW_PASSWORD = "a different long sentence 42";
@@ -73,7 +73,7 @@ test.describe.serial("passwords and devices", () => {
 
   test("sign out everywhere ends this device too", async ({ page }) => {
     await page.goto("/login?next=/settings?section=accounts");
-    await page.getByLabel("Email").fill(EMAILS.careful);
+    await page.getByLabel("Email").fill(emailFor("careful"));
     await page.getByLabel("Password", { exact: true }).fill(NEW_PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page.getByText("This device")).toBeVisible();
@@ -88,7 +88,7 @@ test.describe.serial("passwords and devices", () => {
 
   test("@E-25 the recovery code sets a new password and gives a new code", async ({ page }) => {
     await open(page, "/login/recover");
-    await page.getByLabel("Email").fill(EMAILS.careful);
+    await page.getByLabel("Email").fill(emailFor("careful"));
     await page.getByLabel("Recovery code").fill(recoveryCode().toLowerCase());
     await page.getByLabel("New password", { exact: true }).fill(RECOVERED_PASSWORD);
     await page.getByLabel("New password again", { exact: true }).fill(RECOVERED_PASSWORD);
@@ -99,7 +99,7 @@ test.describe.serial("passwords and devices", () => {
     await expect(code).not.toHaveText(recoveryCode());
 
     await page.getByRole("link", { name: /sign in/i }).click();
-    await page.getByLabel("Email").fill(EMAILS.careful);
+    await page.getByLabel("Email").fill(emailFor("careful"));
     await page.getByLabel("Password", { exact: true }).fill(RECOVERED_PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/today$/);

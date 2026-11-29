@@ -64,3 +64,6 @@ export const saveNotes = (id: string, notes: string, version: number) =>
 
 export const deleteCard = (id: string, version: number) =>
   api<Changed>(`/api/applications/${id}?version=${version}`, { method: "DELETE" });
+
+export const seenEmail = (id: string) =>
+  api<void>(`/api/integrations/gmail/emails/${id}/done`, { method: "POST" });

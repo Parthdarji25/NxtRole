@@ -1,7 +1,7 @@
 """The shapes of jobs as the screens send and receive them."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -127,12 +127,44 @@ class Sighting(BaseModel):
     seen_at: datetime
 
 
+class SignalNews(BaseModel):
+    """The newest hiring signal of a company (FR-034)."""
+
+    kind: str
+    title: str
+    url: str | None
+    on: date
+
+
+class Role(BaseModel):
+    """Another open role at the company that fits the owner."""
+
+    id: uuid.UUID
+    title: str
+    score: int
+
+
 class CompanyInfo(BaseModel):
     name: str
     watch_id: uuid.UUID | None
     feed_kind: str | None
     open_jobs: int | None
     careers_url: str | None
+    # Set while the company is watched (FR-040, FR-094).
+    watching_since: datetime | None = None
+    alerts_on: bool = False
+    signal: SignalNews | None = None
+    roles: list[Role] = []
+
+
+class Known(BaseModel):
+    """Someone from the owner's own connections at this company (FR-041)."""
+
+    id: uuid.UUID
+    name: str
+    title: str | None
+    connected_on: date | None
+    asked_at: datetime | None
 
 
 class Reason(BaseModel):
@@ -186,6 +218,7 @@ class JobDetail(JobItem):
     sightings: list[Sighting]
     state: JobStateValues
     company_info: CompanyInfo
+    people: list[Known] = []
     # Other jobs that share a personal contact with this one.
     similar: int
     fit: Fit

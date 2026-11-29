@@ -16,11 +16,11 @@ from app.evals import labels
 from app.history import service as history
 from app.history.models import Event
 from app.history.snapshot import not_found
+from app.jobs import company as about_company
 from app.jobs import listing, state
 from app.jobs.models import Job, JobContactKey, JobSighting
 from app.jobs.schemas import (
     ChangeState,
-    CompanyInfo,
     Counts,
     Fit,
     HiddenCounts,
@@ -246,7 +246,6 @@ async def detail(db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID) -> Job
     ).all()
     company = await companies.company(db, job.company_id)
     assert company is not None  # noqa: S101  (every job has a company)
-    watch = await companies.watch_of(db, user_id, company.id)
     end = job.closed_at or datetime.now(UTC)
     done = await applications.of_job(db, user_id, job.id)
     return JobDetail(
@@ -259,13 +258,8 @@ async def detail(db: AsyncSession, user_id: uuid.UUID, job_id: uuid.UUID) -> Job
         checked_at=row.check.checked_at if row.check else None,
         sightings=[Sighting(source=name, url=url, seen_at=at) for name, url, at in seen],
         state=await state.of(db, user_id, job.id),
-        company_info=CompanyInfo(
-            name=company.name,
-            watch_id=watch.id if watch else None,
-            feed_kind=company.feed_kind,
-            open_jobs=company.open_jobs,
-            careers_url=company.careers_url,
-        ),
+        company_info=await about_company.info(db, user_id, company, job.id),
+        people=await about_company.people(db, user_id, company.name),
         similar=len(await _similar(db, user_id, job.id)),
         fit=await _fit(db, user_id, row),
         label=(chosen.label if (chosen := await labels.of(db, user_id, job.id)) else None),

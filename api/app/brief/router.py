@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select
 
 from app.applications.models import Application
-from app.brief import build
+from app.brief import build, counts
 from app.brief import week as weeks
 from app.brief.models import Brief
 from app.companies.models import CompanyWatch
@@ -25,6 +25,7 @@ from app.profile import repository as profiles
 from app.user_settings import safety
 
 router = APIRouter(prefix="/api/brief", tags=["brief"])
+counts_router = APIRouter(tags=["brief"])
 
 CHANGE = "brief_dismissal"
 # "Fresh": posted or first seen this recently.
@@ -184,3 +185,8 @@ async def dismiss(body: Dismiss, current: CurrentUser) -> Dismissed:
         db, user_id, CHANGE, made.id, {"dismissed": wanted}, expected_version=None
     )
     return Dismissed(event_id=event.id if event else None)
+
+
+@counts_router.get("/api/counts", response_model=counts.Counts)
+async def menu_counts(current: CurrentUser) -> counts.Counts:
+    return await counts.counts(current.db, current.user.id, datetime.now(UTC))

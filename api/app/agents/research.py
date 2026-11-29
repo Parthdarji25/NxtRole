@@ -96,6 +96,77 @@ def _source(label: str, url: str) -> dict[str, Any]:
     return {"label": label, "url": url, "on": datetime.now(UTC).date().isoformat()}
 
 
+def blog_link(home: web.Reading, domain: str | None) -> str | None:
+    """The company's own blog or news page, when its careers page links to one."""
+    return next(
+        (
+            link.url
+            for link in home.links
+            if domain
+            and web.same_site(link.url, domain)
+            and any(word in f"{link.text} {urlsplit(link.url).path}".lower() for word in BLOG_WORDS)
+        ),
+        None,
+    )
+
+
+def github_address(domain: str) -> str:
+    return f"https://api.github.com/orgs/{quote(domain.split('.')[0], safe='')}"
+
+
+def is_theirs(organisation: Any, domain: str) -> bool:
+    """Two companies may share a name: only one that links to this web address is theirs."""
+    return isinstance(organisation, dict) and domain in str(organisation.get("blog", "")).lower()
+
+
+def repos_address(about: str) -> str:
+    return f"{about}/repos?sort=pushed&per_page={REPOS_SHOWN}&type=public"
+
+
+def repos_of(rows: Any) -> list[dict[str, Any]]:
+    if not isinstance(rows, list):
+        return []
+    return [
+        {
+            "name": str(row.get("name", ""))[:100],
+            "description": str(row.get("description") or "")[:200],
+            "language": row.get("language"),
+            "pushed": str(row.get("pushed_at", ""))[:10],
+            "url": str(row.get("html_url", "")),
+        }
+        for row in rows
+        if str(row.get("html_url", "")).startswith("https://github.com/")
+    ]
+
+
+def stories_address(domain: str) -> str:
+    return (
+        "https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=20"
+        f"&restrictSearchableAttributes=url&query={quote(domain)}"
+    )
+
+
+def stories_of(found: Any, domain: str) -> list[dict[str, Any]]:
+    """Hacker News stories that link to the company's own site."""
+    if not isinstance(found, dict):
+        return []
+    mine = [
+        hit
+        for hit in found.get("hits", [])
+        if str(hit.get("url", "")).startswith("https://") and web.same_site(str(hit["url"]), domain)
+    ][:RECENT_SHOWN]
+    return [
+        {
+            "title": str(hit.get("title", ""))[:200],
+            "date": str(hit.get("created_at", ""))[:10],
+            "url": f"https://news.ycombinator.com/item?id={int(hit['objectID'])}",
+            "source": "Hacker News",
+        }
+        for hit in mine
+        if str(hit.get("objectID", "")).isdigit()
+    ]
+
+
 def graph(tools: Tools, fetch_page: FetchPage) -> Any:
     meter = tools.meter
 
@@ -158,19 +229,7 @@ def graph(tools: Tools, fetch_page: FetchPage) -> Any:
         if home is None:
             return state
         sources.append(_source("Careers page", url))
-        domain = state.get("domain")
-        blog = next(
-            (
-                link.url
-                for link in home.links
-                if domain
-                and web.same_site(link.url, domain)
-                and any(
-                    word in f"{link.text} {urlsplit(link.url).path}".lower() for word in BLOG_WORDS
-                )
-            ),
-            None,
-        )
+        blog = blog_link(home, state.get("domain"))
         recent: list[dict[str, Any]] = []
         if blog:
             news = await meter.tool(
@@ -204,64 +263,34 @@ def graph(tools: Tools, fetch_page: FetchPage) -> Any:
         sources = list(state.get("sources", []))
         recent = list(state.get("recent", []))
         repos: list[dict[str, Any]] = []
-        organisation = quote(domain.split(".")[0], safe="")
-        about = f"https://api.github.com/orgs/{organisation}"
+        about = github_address(domain)
+        organisation = about.rsplit("/", 1)[1]
         found = await meter.tool(
             "github_organisation",
             lambda: json_of(about),
             lambda data: f"Found “{data.get('login', organisation)}” on GitHub",
         )
-        # Two companies may share a name: only one that links to this web address is theirs.
-        if isinstance(found, dict) and domain in str(found.get("blog", "")).lower():
-            listing = f"{about}/repos?sort=pushed&per_page={REPOS_SHOWN}&type=public"
+        if is_theirs(found, domain):
             rows = await meter.tool(
                 "github_repositories",
-                lambda: json_of(listing),
+                lambda: json_of(repos_address(about)),
                 lambda data: f"Read {len(data)} repositories",
             )
             if isinstance(rows, list):
-                repos = [
-                    {
-                        "name": str(row.get("name", ""))[:100],
-                        "description": str(row.get("description") or "")[:200],
-                        "language": row.get("language"),
-                        "pushed": str(row.get("pushed_at", ""))[:10],
-                        "url": str(row.get("html_url", "")),
-                    }
-                    for row in rows
-                    if str(row.get("html_url", "")).startswith("https://github.com/")
-                ]
+                repos = repos_of(rows)
                 sources.append(_source("GitHub", f"https://github.com/{organisation}"))
         elif found is not None:
             meter.note("github_match", False, "That GitHub account does not link to this site.")
-        search = (
-            "https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=20"
-            f"&restrictSearchableAttributes=url&query={quote(domain)}"
-        )
+        search = stories_address(domain)
         stories = await meter.tool(
             "hacker_news",
             lambda: json_of(search),
             lambda data: f"Searched Hacker News: {len(data.get('hits', []))} results",
         )
-        if isinstance(stories, dict):
-            mine = [
-                hit
-                for hit in stories.get("hits", [])
-                if str(hit.get("url", "")).startswith("https://")
-                and web.same_site(str(hit["url"]), domain)
-            ][:RECENT_SHOWN]
-            recent += [
-                {
-                    "title": str(hit.get("title", ""))[:200],
-                    "date": str(hit.get("created_at", ""))[:10],
-                    "url": f"https://news.ycombinator.com/item?id={int(hit['objectID'])}",
-                    "source": "Hacker News",
-                }
-                for hit in mine
-                if str(hit.get("objectID", "")).isdigit()
-            ]
-            if mine:
-                sources.append(_source("Hacker News", search))
+        mine = stories_of(stories, domain)
+        if mine:
+            recent += mine
+            sources.append(_source("Hacker News", search))
         return {**state, "recent": recent, "open_source": repos, "sources": sources}
 
     async def summarise(state: State) -> State:

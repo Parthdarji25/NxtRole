@@ -20,6 +20,33 @@ from app.trust.service import check_jobs
 SOURCE = "email_alert"
 
 
+async def _seen_again(
+    db: AsyncSession, job: Job, source: uuid.UUID, link: str | None, now: datetime
+) -> None:
+    """The job NxtRole already has is also listed in an alert (FR-044). One line for each
+    job and source, however many alerts repeat it."""
+    seen = (
+        await db.scalars(
+            select(JobSighting)
+            .where(JobSighting.job_id == job.id, JobSighting.source_id == source)
+            .limit(1)
+        )
+    ).first()
+    if seen is None:
+        db.add(
+            JobSighting(
+                job_id=job.id,
+                source_id=source,
+                external_id=f"alert:{job.id}",
+                url=link,
+                seen_at=now,
+            )
+        )
+        await db.flush()
+    else:
+        seen.seen_at = now
+
+
 async def _add_one(
     db: AsyncSession, user_id: uuid.UUID, wanted: AlertJob, source: uuid.UUID, now: datetime
 ) -> bool:
@@ -33,8 +60,17 @@ async def _add_one(
     except ValidationError:
         return False
     draft = draft_of(asked, now)
-    known = await db.scalar(select(Job.id).where(Job.fingerprint == draft.fingerprint).limit(1))
+    # Row-level security limits this to shared jobs and the owner's own.
+    known = (
+        await db.scalars(
+            select(Job)
+            .where(Job.fingerprint == draft.fingerprint)
+            .order_by(Job.added_by_user_id.is_not(None), Job.first_seen_at)
+            .limit(1)
+        )
+    ).first()
     if known is not None:
+        await _seen_again(db, known, source, wanted.link, now)
         return False
     company = await companies.named(db, asked.company)
     values = {

@@ -16,6 +16,7 @@ from app.applications.schemas import (
     Card,
     CardDetail,
     CardRound,
+    GmailMove,
     HistoryLine,
     StageCount,
 )
@@ -200,6 +201,37 @@ async def from_gmail(db: AsyncSession, user_id: uuid.UUID, ids: Sequence[uuid.UU
     return FromGmail(moved, {card: count for card, count in waiting if card is not None})
 
 
+async def gmail_moves(
+    db: AsyncSession, user_id: uuid.UUID, cards: Sequence[Card]
+) -> list[GmailMove]:
+    """Moves still standing that the owner has not seen yet, newest first."""
+    standing = {card.id: card for card in cards if card.moved_by_gmail}
+    if not standing:
+        return []
+    rows = (
+        await db.execute(
+            select(InboundEmail.id, InboundEmail.application_id)
+            .where(
+                InboundEmail.user_id == user_id,
+                InboundEmail.action == "auto_moved",
+                InboundEmail.handled.is_(False),
+                InboundEmail.application_id.in_(list(standing)),
+            )
+            .order_by(InboundEmail.received_at.desc(), InboundEmail.id)
+        )
+    ).all()
+    return [
+        GmailMove(
+            email_id=email_id,
+            application_id=application_id,
+            company=standing[application_id].company,
+            stage=standing[application_id].stage,
+        )
+        for email_id, application_id in rows
+        if application_id is not None
+    ]
+
+
 def card_out(
     card: Application,
     place: Place,
@@ -269,6 +301,7 @@ async def board(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> Board:
         ],
         summary=_summary(out) if out else "",
         offers=sum(card.stage == "offer" and card.offer is not None for card in out),
+        gmail_moves=await gmail_moves(db, user_id, out),
     )
 
 

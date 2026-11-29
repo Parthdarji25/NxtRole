@@ -44,3 +44,6 @@ Thumbs.db
 
 # Generated mock screenshots (scripts/mock-viewer)
 docs/visual-review/
+
+# Test coverage
+coverage/

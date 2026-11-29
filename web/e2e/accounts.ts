@@ -1,3 +1,5 @@
+import { test } from "@playwright/test";
+
 /**
  * The accounts of the browser tests. They exist only in the throw-away test database, which
  * is built again for every run, and their password is new every time.
@@ -39,6 +41,27 @@ export const EMAILS = {
 } as const;
 
 export type Account = keyof typeof EMAILS;
+
+/** Run as well as Chromium when ALL_BROWSERS is set. */
+export const OTHER_BROWSERS = ["firefox", "webkit"] as const;
+
+/** Journeys change data, so each other browser has accounts of its own. */
+export function nameFor(account: Account): string {
+  const browser = test.info().project.name;
+  return browser === "chromium" ? account : `${account}-${browser}`;
+}
+
+export const emailFor = (account: Account): string => `${nameFor(account)}@example.com`;
+
+/** Every account the test server must make. */
+export function allEmails(browsers: readonly string[]): string[] {
+  return [
+    ...Object.values(EMAILS),
+    ...browsers.flatMap((browser) =>
+      Object.keys(EMAILS).map((account) => `${account}-${browser}@example.com`),
+    ),
+  ];
+}
 
 export const password = (): string => process.env.E2E_PASSWORD!;
 export const recoveryCode = (): string => process.env.E2E_RECOVERY_CODE!;

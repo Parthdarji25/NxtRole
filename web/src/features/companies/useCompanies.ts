@@ -7,7 +7,7 @@ import { refreshJobs } from "@/features/jobs/api";
 import { offerUndo } from "@/lib/undo";
 import { reasonFor } from "@/lib/useAction";
 
-import { addWatch, findCompany, pauseWatch, removeWatch, useWatches } from "./api";
+import { addWatch, findCompany, pauseWatch, removeWatch, setAlerts, useWatches } from "./api";
 import type { NewWatch, Watch } from "./types";
 import type { WatchList } from "./WatchedCompanies";
 
@@ -54,6 +54,13 @@ export function useCompanies() {
         change(
           () => pauseWatch(watch.id, paused),
           () => (paused ? `${watch.name} paused` : `${watch.name} is checked again`),
+        ),
+      ),
+    alerts: (watch: Watch, on: boolean) =>
+      quietly(
+        change(
+          () => setAlerts(watch.id, on),
+          () => `Alerts ${on ? "on" : "off"} for ${watch.name}`,
         ),
       ),
     remove: (watch: Watch) =>

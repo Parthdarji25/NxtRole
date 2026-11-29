@@ -51,7 +51,11 @@ test("phones get the tab bar, and More reaches the other screens", async ({ page
   await expect(tabs.getByRole("link", { name: "More" })).toHaveAttribute("aria-current", "page");
 });
 
-test("every control on a screen can be reached with the keyboard", async ({ page }) => {
+test("every control on a screen can be reached with the keyboard", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === "webkit", "Safari tabs to links only with Option held");
   await page.setViewportSize(DESKTOP);
   for (const path of ["/today", "/settings?section=accounts", "/login", "/"]) {
     await visit(

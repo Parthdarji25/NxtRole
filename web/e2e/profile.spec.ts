@@ -1,7 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { DESKTOP, open, PHONE, sideScroll, signIn } from "./helpers";
+import { DESKTOP, open, PHONE, signIn, accessibleAndNotWide } from "./helpers";
 import { MEBIBYTE, resumePdf, upload } from "./resume";
 
 const chooser = (page: Page) => page.locator('input[type="file"]');
@@ -10,19 +9,6 @@ const problem = (page: Page) => page.getByRole("main").getByRole("alert");
 const heading = (page: Page, name: string) => page.getByRole("heading", { name });
 const press = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name }).filter({ visible: true }).click();
-
-async function accessibleAndNotWide(page: Page, where: string) {
-  const result = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-    // Messages fade in and out; their colours are checked on the screens that show them.
-    .exclude("[data-sonner-toaster]")
-    .analyze();
-  expect(
-    result.violations.map((violation) => `${violation.id} ${violation.nodes[0]?.target}`),
-    where,
-  ).toEqual([]);
-  expect(await sideScroll(page), where).toBe(0);
-}
 
 /** Uploads the resume, confirms what is hidden and waits for the facts. */
 async function readResume(page: Page, where: string) {

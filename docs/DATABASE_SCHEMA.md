@@ -765,6 +765,7 @@ The fetch signs in as nobody. Three functions (the third added by migration `000
 | 10 | documents, document_versions, agent_runs, research_briefs, mock_interviews, learning_items |
 | 11 | chats, chat_messages, contacts, mcp_tokens, mcp_calls |
 | 12 | inbound_emails, integration_keys, oauth_connections, calendar_events (migration `0013`) |
+| 13 | companies: `signal_kind`, `signal_title`, `signal_url`, `signal_on`, `signals_checked_at`, `careers_hash` (migration `0014`) |
 
 Total: 9 + 4 + 9 + 3 + 3 + 8 + 6 + 5 + 3 = **50 tables** (8 global, 42 per-user or system), plus the LangGraph checkpoint tables the library creates in its own schema.
 

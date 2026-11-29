@@ -1,20 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-import { DESKTOP, open, PHONE, sideScroll, signIn } from "./helpers";
-
-async function accessibleAndNotWide(page: Page, where: string) {
-  const result = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-    // Messages fade in and out; their colours are checked on the screens that show them.
-    .exclude("[data-sonner-toaster]")
-    .analyze();
-  expect(
-    result.violations.map((violation) => `${violation.id} ${violation.nodes[0]?.target}`),
-    where,
-  ).toEqual([]);
-  expect(await sideScroll(page), where).toBe(0);
-}
+import { DESKTOP, open, PHONE, signIn, accessibleAndNotWide } from "./helpers";
 
 for (const [device, viewport, account] of [
   ["desktop", DESKTOP, "today-desktop"],

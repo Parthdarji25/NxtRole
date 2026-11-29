@@ -1,21 +1,15 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { DESKTOP, open, PHONE, settled, sideScroll, signIn } from "./helpers";
-
-async function accessibleAndNotWide(page: Page, where: string) {
-  await settled(page);
-  const result = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-    // Messages fade in and out; their colours are checked on the screens that show them.
-    .exclude("[data-sonner-toaster]")
-    .analyze();
-  expect(
-    result.violations.map((violation) => `${violation.id} ${violation.nodes[0]?.target}`),
-    where,
-  ).toEqual([]);
-  expect(await sideScroll(page), where).toBe(0);
-}
+import { nameFor } from "./accounts";
+import {
+  CLIPBOARD,
+  expectCopied,
+  DESKTOP,
+  open,
+  PHONE,
+  signIn,
+  accessibleAndNotWide,
+} from "./helpers";
 
 const press = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name }).filter({ visible: true }).click();
@@ -31,12 +25,12 @@ for (const [device, viewport, account] of [
   ["phone", PHONE, "pipeline-phone"],
 ] as const) {
   test.describe(`on a ${device}`, () => {
-    test.use({ viewport, permissions: ["clipboard-read", "clipboard-write"] });
+    test.use({ viewport, permissions: CLIPBOARD });
 
     test("follow up, interview, offer, offer check and progress", async ({ page }) => {
       // The longest journey: nine screens with accessibility checks.
       test.setTimeout(240_000);
-      const company = `Quiet pipeline-${device}`;
+      const company = `Quiet ${nameFor(account)}`;
       await signIn(page, account);
 
       // The application was sent eight days ago, so the first nudge is due.
@@ -46,7 +40,7 @@ for (const [device, viewport, account] of [
       await accessibleAndNotWide(page, "follow-ups");
       await press(page, "Copy and mark sent");
       await expect(page.getByText("Next check in 7 days", { exact: false })).toBeVisible();
-      expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("[Your name]");
+      await expectCopied(page, "[Your name]");
 
       await open(page, "/pipeline");
       if (device === "phone") await press(page, /^Applied/);

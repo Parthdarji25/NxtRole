@@ -59,10 +59,21 @@ class StageCount(BaseModel):
     count: int
 
 
+class GmailMove(BaseModel):
+    """A card Gmail moved that the owner has not acknowledged."""
+
+    email_id: uuid.UUID
+    application_id: uuid.UUID
+    company: str
+    # The stage the card is in now.
+    stage: str
+
+
 class Board(BaseModel):
     cards: list[Card]
     counts: list[StageCount]
     summary: str
+    gmail_moves: list[GmailMove] = []
     # Recorded offers still open: two or more can be compared.
     offers: int
 

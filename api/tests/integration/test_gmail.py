@@ -26,6 +26,7 @@ from tests.integration.pipeline_helpers import (
     with_ai,
     with_integrations,
 )
+from tests.integration.test_worker import no_page
 from tests.matching_helpers import WordEmbedder
 
 ALERT = """Frontend Developer
@@ -351,6 +352,7 @@ async def test_old_email_facts_are_deleted_and_others_see_nothing(
         transport=ByPrompt(),
         embedder=WordEmbedder(),
         say=lambda _: None,
+        fetch_page=no_page,
     )
 
     assert (await status(flow))["emails"] == []

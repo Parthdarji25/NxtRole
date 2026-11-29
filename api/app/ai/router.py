@@ -36,6 +36,8 @@ class Ai(BaseModel):
     tokens_per_day: int
     # The last seven days.
     usage: list[Day]
+    # Where the call traces can be read; null while tracing is off.
+    traces_url: str | None = None
 
 
 class Privacy(BaseModel):
@@ -58,6 +60,11 @@ async def ai(request: Request, current: CurrentUser) -> Ai:
         requests_per_day=settings.ai_requests_per_day,
         tokens_per_day=settings.ai_tokens_per_day,
         usage=[Day.model_validate(row, from_attributes=True) for row in rows],
+        traces_url=(
+            settings.langfuse_host
+            if settings.langfuse_public_key and settings.langfuse_secret_key
+            else None
+        ),
     )
 
 

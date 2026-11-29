@@ -18,6 +18,8 @@ export type Ai = {
     tokens_in: number;
     tokens_out: number;
   }[];
+  /** Where call traces can be read; null while tracing is off. */
+  traces_url?: string | null;
 };
 
 export type Evals = {
@@ -128,6 +130,26 @@ export function AiSettings({ ai, evals, now }: { ai: Ai; evals: Evals; now: Date
             </li>
           ))}
         </ol>
+      </section>
+
+      <section aria-labelledby="limits-title" className="flex flex-col gap-2 text-sm">
+        <Kicker>
+          <span id="limits-title">If the AI limit runs out</span>
+        </Kicker>
+        <p>
+          Job search, clean-up, your rules, trust checks and the morning brief keep working. New
+          scores and drafts wait as “Drafts pending” and are retried at every hourly run.
+        </p>
+        {ai.traces_url && (
+          <a
+            href={ai.traces_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center self-start font-semibold"
+          >
+            Open the call traces <span aria-hidden="true">↗</span>
+          </a>
+        )}
       </section>
 
       <section aria-labelledby="tests-title" className="flex flex-col">

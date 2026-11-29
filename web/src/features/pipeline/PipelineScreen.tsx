@@ -11,11 +11,12 @@ import { showToast } from "@/components/ui/toast";
 import { EMPTY_STATES } from "@/content/emptyStates";
 import { ApiError } from "@/lib/http";
 import { offerUndo } from "@/lib/undo";
-import { reasonFor } from "@/lib/useAction";
+import { reasonFor, useAction } from "@/lib/useAction";
 
 import * as calls from "./api";
 import { CardPanel, type CardActions, type Panel } from "./CardPanel";
 import { CompareDialog } from "./CompareDialog";
+import { GmailMoves } from "./GmailMoves";
 import { CompareButton, PipelineView } from "./PipelineView";
 import { clockTime } from "./time";
 import { REASONS, stageLabel, type Board, type Card, type Changed, type Stage } from "./types";
@@ -195,6 +196,11 @@ export function PipelineScreen({ initialCard = null }: { initialCard?: string | 
   }
 
   const opened = board.data?.cards.find((card) => card.id === openId);
+  const seen = useAction(async () => {
+    const moves = board.data?.gmail_moves ?? [];
+    await Promise.all(moves.map((move) => calls.seenEmail(move.email_id)));
+    await refresh();
+  });
 
   return (
     <Screen
@@ -204,6 +210,11 @@ export function PipelineScreen({ initialCard = null }: { initialCard?: string | 
         <CompareButton offers={board.data?.offers ?? 0} onClick={() => setComparing(true)} />
       }
     >
+      <GmailMoves
+        moves={board.data?.gmail_moves ?? []}
+        busy={seen.busy}
+        onSeen={() => void seen.run()}
+      />
       {board.data ? (
         board.data.cards.length === 0 ? (
           <EmptyScreenState content={EMPTY_STATES.pipeline} />

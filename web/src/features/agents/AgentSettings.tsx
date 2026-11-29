@@ -10,28 +10,78 @@ import { api } from "@/lib/api";
 import { offerUndo } from "@/lib/undo";
 import { reasonFor, useAction } from "@/lib/useAction";
 
-export type Agents = { overnight_packs: boolean; version: number };
+const SWITCHES = [
+  [
+    "discovery",
+    "Job discovery",
+    "Reads your watched companies’ job boards and tells you about strong new jobs.",
+  ],
+  [
+    "radar",
+    "Company radar",
+    "Once a day, looks for hiring signals of watched companies in public pages.",
+  ],
+  [
+    "inbox",
+    "Inbox",
+    "Takes in job emails from your Gmail script. Off: they are left unread by NxtRole.",
+  ],
+  ["research", "Interview research", "Researches a company when an interview with it is coming."],
+  [
+    "follow_ups",
+    "Follow-up reminders",
+    "Drafts reminders on day 7 and day 14. You send them: NxtRole never sends.",
+  ],
+  [
+    "overnight_packs",
+    "Overnight application packs",
+    "The morning run drafts packs for the 3 best High-trust matches. Nothing is approved or sent without you.",
+  ],
+] as const;
+
+type Name = (typeof SWITCHES)[number][0];
+
+export type Agents = Record<Name, boolean> & { version: number };
 
 const KEY = ["agent-settings"];
 
-/** What the agents do in the scheduled runs, and what can be switched off (FR-137). */
-const ALWAYS: [string, string][] = [
-  ["Job discovery", "Reads your watched companies’ job boards and checks each job for scams."],
-  ["Morning brief", "Scores new jobs and builds Today before you wake."],
-  ["Follow-ups", "Drafts reminders on day 7 and day 14. You send them."],
-  ["Company research", "Reads public pages when you ask, and before a pack is written."],
-];
+function AgentRow({
+  name,
+  about,
+  checked,
+  disabled,
+  onChange,
+}: {
+  name: string;
+  about: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex items-start justify-between gap-4 border-t border-rule py-4">
+      <span className="flex flex-col gap-0.5">
+        <label htmlFor={id} className="font-semibold">
+          {name}
+        </label>
+        <span className="text-sm text-ink-2">{about}</span>
+      </span>
+      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
+    </div>
+  );
+}
 
+/** What the agents do while you are away, each of which can be switched off (FR-196). */
 export function AgentSettings() {
   const queries = useQueryClient();
-  const id = useId();
   const agents = useQuery({ queryKey: KEY, queryFn: () => api<Agents>("/api/settings/agents") });
   const refresh = () => queries.invalidateQueries({ queryKey: KEY });
-  const change = useAction(async (current: Agents, on: boolean) => {
+  const change = useAction(async (current: Agents, name: Name, on: boolean) => {
     try {
       const done = await api<{ agents: Agents; event_id: string | null }>("/api/settings/agents", {
         method: "PUT",
-        body: { overnight_packs: on, version: current.version },
+        body: { ...current, [name]: on },
       });
       queries.setQueryData(KEY, done.agents);
       offerUndo({ eventId: done.event_id, saved: "Saved", undone: "Change undone", refresh });
@@ -50,28 +100,15 @@ export function AgentSettings() {
   const current = agents.data;
   return (
     <div className="flex flex-col">
-      <div className="flex items-start justify-between gap-4 border-t border-rule py-4">
-        <span className="flex flex-col gap-0.5">
-          <label htmlFor={id} className="font-semibold">
-            Overnight application packs
-          </label>
-          <span className="text-sm text-ink-2">
-            The morning run drafts packs for the 3 best High-trust matches. Nothing is approved or
-            sent without you.
-          </span>
-        </span>
-        <Switch
-          id={id}
-          checked={current.overnight_packs}
+      {SWITCHES.map(([key, name, about]) => (
+        <AgentRow
+          key={key}
+          name={name}
+          about={about}
+          checked={current[key]}
           disabled={change.busy}
-          onCheckedChange={(on) => void change.run(current, on)}
+          onChange={(on) => void change.run(current, key, on)}
         />
-      </div>
-      {ALWAYS.map(([name, about]) => (
-        <div key={name} className="flex flex-col gap-0.5 border-t border-rule py-4">
-          <span className="font-semibold">{name}</span>
-          <span className="text-sm text-ink-2">{about}</span>
-        </div>
       ))}
     </div>
   );

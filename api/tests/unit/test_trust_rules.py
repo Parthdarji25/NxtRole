@@ -255,3 +255,33 @@ def test_shared_contacts_are_kept_only_as_fingerprints() -> None:
 
 def test_the_rules_have_a_version() -> None:
     assert rules.RULES_VERSION
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Call HR on 98765 43210 to confirm your interview.",
+        "Contact Priya at +91 9876543210.",
+        "SMS your name to 09876543210.",
+    ],
+)
+def test_contact_only_on_a_personal_number_is_risky_without_other_contact(sentence: str) -> None:
+    unverified = by_rule(facts(sentence, from_board=False))["messaging_only"]
+    on_board = by_rule(facts(sentence))["messaging_only"]
+
+    assert (unverified.status, on_board.status) == ("fail", "warn")
+    assert unverified.quote
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "We serve 98765 customers and 43210 stores.",
+        "Our helpline for customers is 1800 123 4567.",
+        "Contact our team at careers@acme.example.",
+        "Reference number 9876543210 is shown on your application.",
+        "Never call 9876543210: it is not ours.",
+    ],
+)
+def test_ordinary_numbers_are_not_a_personal_contact(sentence: str) -> None:
+    assert by_rule(facts(sentence, from_board=False))["messaging_only"].status == "pass"

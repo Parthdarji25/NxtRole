@@ -70,6 +70,9 @@ class Week:
     next_week: str
     needs: list[Need]
     next_interview: NextInterview | None
+    # What was read to make it, so that the menu counts do not read it again.
+    network: Network
+    cards: Sequence[Application]
 
 
 @dataclass(frozen=True)
@@ -332,7 +335,10 @@ async def week(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> Week:
             Document.removed.is_(False),
         )
     )
+    known = await network.network(db, user_id, now, cards)
     return Week(
+        network=known,
+        cards=cards,
         days=days,
         next_week=f"Next week: {' · '.join(later)}" if later else "",
         needs=_needs(
@@ -343,7 +349,7 @@ async def week(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> Week:
             today,
             [
                 *await _integrations(db, user_id, cards, places),
-                *_referrals(await network.network(db, user_id, now)),
+                *_referrals(known),
             ],
         ),
         next_interview=_next_interview(cards, places, now),

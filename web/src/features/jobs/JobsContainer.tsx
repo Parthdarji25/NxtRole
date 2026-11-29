@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { ErrorState, ListSkeleton } from "@/components/states/states";
 import { showToast } from "@/components/ui/toast";
-import { useWatches } from "@/features/companies/api";
+import { setAlerts, useWatches } from "@/features/companies/api";
 import { offerUndo } from "@/lib/undo";
 import { reasonFor } from "@/lib/useAction";
 import { useWide } from "@/lib/useWide";
@@ -177,6 +177,17 @@ export function JobsContainer() {
     });
   }
 
+  async function alerts(watch: string, on: boolean) {
+    const done = await setAlerts(watch, on);
+    await refreshJobs(queries);
+    offerUndo({
+      eventId: done.event_id,
+      saved: on ? "Alerts on" : "Alerts off",
+      undone: "Change undone",
+      refresh: () => refreshJobs(queries),
+    });
+  }
+
   async function add(job: NewJob) {
     const added = await addJob(job);
     setAdding(false);
@@ -192,6 +203,10 @@ export function JobsContainer() {
       key={detail.data.id}
       job={detail.data}
       onSave={(saved) => save(detail.data.id, saved)}
+      onAlerts={async (on) => {
+        const watch = detail.data.company_info.watch_id;
+        if (watch) await alerts(watch, on);
+      }}
       now={new Date()}
     />
   ) : detail.isError ? (

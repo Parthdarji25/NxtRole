@@ -1,0 +1,80 @@
+# The AI evaluations against the real models, run only when you ask (Actions, "Live AI
+# evaluations", Run workflow). It uses a large part of the free daily allowance. All records
+# are invented; the job posts are public. Add the secrets GROQ_API_KEY and
+# GROQ_ZDR_CONFIRMED_ON first. Actions are pinned to commit hashes.
+name: Live AI evaluations
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  APP_ENV: test
+  DATABASE_URL: postgresql+psycopg://nxtrole_app:ci-only-app-password@127.0.0.1:5432/nxtrole
+  MIGRATION_DATABASE_URL: postgresql+psycopg://nxtrole:ci-only-password@127.0.0.1:5432/nxtrole
+  TEST_DATABASE_URL: postgresql+psycopg://nxtrole:ci-only-password@127.0.0.1:5432/nxtrole_test
+  REDIS_URL: redis://127.0.0.1:6379/0
+  TEST_REDIS_URL: redis://127.0.0.1:6379/1
+
+jobs:
+  live:
+    name: Ask and application packs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: nxtrole
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: nxtrole
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U nxtrole"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.6"
+          enable-cache: true
+          cache-dependency-glob: api/uv.lock
+      - run: uv sync --frozen
+      - name: Prepare the databases
+        run: |
+          psql -h 127.0.0.1 -U nxtrole -d nxtrole -c "CREATE DATABASE nxtrole_test"
+          uv run alembic upgrade head
+          psql -h 127.0.0.1 -U nxtrole -d nxtrole -c "ALTER ROLE nxtrole_app LOGIN PASSWORD 'ci-only-app-password'"
+          echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+        env:
+          PGPASSWORD: ci-only-password
+      - name: Ask NxtRole, 20 questions
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_ZDR_CONFIRMED_ON: ${{ secrets.GROQ_ZDR_CONFIRMED_ON }}
+          NXTROLE_LIVE_EVAL: eval-ask.json
+        run: uv run pytest tests/integration/test_eval_ask_live.py -s
+      - name: Application packs, 20 posts
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_ZDR_CONFIRMED_ON: ${{ secrets.GROQ_ZDR_CONFIRMED_ON }}
+        run: uv run python -m tests.eval_packs eval-packs.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ai-evaluations
+          path: api/eval-*.json
+          retention-days: 14

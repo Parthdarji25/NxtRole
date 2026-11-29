@@ -19,6 +19,7 @@ from app.core.time import IST
 from app.db.models import AgentRun, Brief, Job, Notification, PushSubscription
 from app.notify.push import Device, Gone, Message, NotSent
 from app.sources.base import BoardNotFound
+from app.sources.safe_fetch import Page, fetch_failed
 from app.worker import locks, pipeline
 from app.worker.command import NEEDS_FLAG, run_scheduled
 from app.worker.router import next_run
@@ -68,6 +69,11 @@ class Push:
         self.sent.append(message)
 
 
+async def no_page(url: str) -> Page:
+    """No test reaches the web: the radar finds nothing there."""
+    raise fetch_failed()
+
+
 @dataclass
 class Scheduler:
     me: World
@@ -88,6 +94,7 @@ class Scheduler:
             pusher=self.push,
             now=at,
             say=self.lines.append,
+            fetch_page=no_page,
         )
 
     async def device(self) -> None:

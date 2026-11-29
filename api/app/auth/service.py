@@ -7,7 +7,7 @@ Password checks happen outside a transaction, because they are slow on purpose.
 
 import math
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 
 import structlog
@@ -44,6 +44,8 @@ class Granted:
     access_token: str
     # None when the browser already holds the newest refresh token (the two-tab case).
     refresh_token: str | None
+    # Who it is, so that opening a screen needs no second request.
+    user: User | None = None
 
 
 def invalid_credentials() -> AppError:
@@ -157,9 +159,9 @@ class AuthService:
             elif row.used_at is None:
                 row.used_at = now
                 replacement = self._add_token(db, user_id, row.family_id, visitor)
-                granted = self._grant(user_id, row.family_id, replacement)
+                granted = replace(self._grant(user_id, row.family_id, replacement), user=user)
             elif now - row.used_at <= REUSE_GRACE:
-                granted = self._grant(user_id, row.family_id, None)
+                granted = replace(self._grant(user_id, row.family_id, None), user=user)
             else:
                 # An old token came back: someone else may hold a copy. End the sign-in.
                 await repository.revoke_family(db, user_id, row.family_id)

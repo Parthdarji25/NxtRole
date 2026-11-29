@@ -72,6 +72,7 @@ function tabs(): BroadcastChannel | null {
 /** Drops this tab's token and shows it as signed out. */
 function forget(chosen: boolean): void {
   accessToken = null;
+  refreshedUser = null;
   change({ status: "signedOut", chosen });
 }
 
@@ -91,13 +92,17 @@ function oneTabAtATime<Result>(task: () => Promise<Result>): Promise<Result> {
   return task();
 }
 
+/** Who the newest refresh said it is, so that opening a screen needs one request less. */
+let refreshedUser: User | null = null;
+
 async function askForNewToken(): Promise<boolean> {
   try {
-    const answer = await send<{ access_token: string }>("/api/auth/refresh", {
+    const answer = await send<{ access_token: string; user?: User }>("/api/auth/refresh", {
       method: "POST",
       headers: CSRF_HEADER,
     });
     accessToken = answer.access_token;
+    refreshedUser = answer.user ?? null;
     return true;
   } catch (error) {
     // Only a refusal means signed out. A network or server problem changes nothing.
@@ -127,9 +132,9 @@ async function loadSession(): Promise<void> {
   tabs();
   try {
     if (!(await refreshAccessToken())) return;
-    const user = await send<User>("/api/me", {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
+    const user =
+      refreshedUser ??
+      (await send<User>("/api/me", { headers: { Authorization: `Bearer ${accessToken}` } }));
     change({ status: "signedIn", user });
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) endSession(false);
@@ -177,6 +182,7 @@ export function updateUser(user: User): void {
 /** Tests only: back to the state of a newly opened tab. */
 export function resetSession(): void {
   accessToken = null;
+  refreshedUser = null;
   session = UNKNOWN;
   refreshing = null;
   restoring = null;

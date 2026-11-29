@@ -61,6 +61,31 @@ export type JobState = {
   kept_despite_risky: boolean;
 };
 
+/** The newest public hiring signal of a company. */
+export type SignalNews = { kind: string; title: string; url: string | null; on: string };
+
+export type CompanyInfo = {
+  name: string;
+  watch_id: string | null;
+  feed_kind: string | null;
+  open_jobs: number | null;
+  careers_url: string | null;
+  /** Set while the company is watched. */
+  watching_since: string | null;
+  alerts_on: boolean;
+  signal: SignalNews | null;
+  /** Other open roles there that fit. */
+  roles: { id: string; title: string; score: number }[];
+};
+
+export type Known = {
+  id: string;
+  name: string;
+  title: string | null;
+  connected_on: string | null;
+  asked_at: string | null;
+};
+
 export type JobDetail = JobItem & {
   description: string;
   apply_url: string | null;
@@ -70,13 +95,9 @@ export type JobDetail = JobItem & {
   checked_at: string | null;
   sightings: { source: string; url: string | null; seen_at: string }[];
   state: JobState;
-  company_info: {
-    name: string;
-    watch_id: string | null;
-    feed_kind: string | null;
-    open_jobs: number | null;
-    careers_url: string | null;
-  };
+  company_info: CompanyInfo;
+  /** The owner's own connections at this company. */
+  people: Known[];
   /** Other jobs that share a personal contact with this one. */
   similar: number;
   fit: Fit;

@@ -1,23 +1,17 @@
 import { createHmac } from "node:crypto";
 
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { DESKTOP, open, PHONE, settled, sideScroll, signIn } from "./helpers";
-
-async function accessibleAndNotWide(page: Page, where: string) {
-  await settled(page);
-  const result = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-    // Messages fade in and out; their colours are checked on the screens that show them.
-    .exclude("[data-sonner-toaster]")
-    .analyze();
-  expect(
-    result.violations.map((violation) => `${violation.id} ${violation.nodes[0]?.target}`),
-    where,
-  ).toEqual([]);
-  expect(await sideScroll(page), where).toBe(0);
-}
+import { nameFor } from "./accounts";
+import {
+  CLIPBOARD,
+  expectCopied,
+  DESKTOP,
+  open,
+  PHONE,
+  signIn,
+  accessibleAndNotWide,
+} from "./helpers";
 
 const press = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name }).filter({ visible: true }).click();
@@ -45,11 +39,11 @@ for (const [device, viewport, account] of [
   ["phone", PHONE, "gmail-phone"],
 ] as const) {
   test.describe(`on a ${device}`, () => {
-    test.use({ viewport, permissions: ["clipboard-read", "clipboard-write"] });
+    test.use({ viewport, permissions: CLIPBOARD });
 
     test("set up the Gmail script and let a rejection move the card", async ({ page }) => {
       test.setTimeout(180_000);
-      const company = `Quiet ${account}`;
+      const company = `Quiet ${nameFor(account)}`;
       await signIn(page, account);
 
       await open(page, "/onboarding?step=4");
@@ -60,7 +54,7 @@ for (const [device, viewport, account] of [
       const script = (await code.last().textContent())!;
       await accessibleAndNotWide(page, "script");
       await press(page, "Copy nxtrole-gmail.gs");
-      expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("keyId");
+      await expectCopied(page, "keyId");
 
       const ping = await fromScript(page, script, { ping: true });
       expect(ping.status()).toBe(202);
@@ -68,7 +62,7 @@ for (const [device, viewport, account] of [
       const sent = await fromScript(page, script, {
         emails: [
           {
-            message_id: `m-${account}`,
+            message_id: `m-${nameFor(account)}`,
             from_domain: "careers.example.com",
             subject: `Your application to ${company}`,
             received_at: new Date().toISOString(),

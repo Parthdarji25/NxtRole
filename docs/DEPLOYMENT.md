@@ -159,6 +159,11 @@ Every setting comes from environment variables through **one module** (`api/app/
 - Production (Phase 15): the web app forwards `/mcp` to the API; check that the host streams server-sent events and allows answers of up to a
   few minutes (KI-071).
 
+## Phase 13: after updating
+
+- In `api/`: `uv sync`, `uv run alembic upgrade head` (migration `0014`), restart. In `web/`: `pnpm install`, restart.
+- CI now runs the browser tests in three browsers and takes longer; "Live AI evaluations" is run by hand from the Actions tab.
+
 ## Phase 12: after updating
 
 1. In `api/`: `uv sync`, then `uv run python -m app.cli setup-local` (adds `APP_ENCRYPTION_KEY` to `api/.env` if missing), then

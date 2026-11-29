@@ -24,7 +24,7 @@ Phase numbers refer to `docs/ROADMAP.md`. "UI" = the shell and states are built 
 |---|---|---|---|---|---|---|---|---|
 | 1 | Landing page (public) | `/` | Landing | MLanding | 01-Landing, 01-MLanding | 3 | 3 | Built; 3D view not built |
 | 2 | Sign in | `/login` | Login | MLogin | 02-Login, 02-MLogin | 3 | 4 | Built and connected (Phase 4) |
-| 3 | Onboarding (5 steps + done screen) | `/onboarding` | Onboarding | MOnboarding | 03-Onboarding, 03-MOnboarding | 3 | 5, 6, 8, 12 | Steps 1 to 4 built (Inbox in 12); step 5 later |
+| 3 | Onboarding (5 steps + done screen) | `/onboarding` | Onboarding | MOnboarding | 03-Onboarding, 03-MOnboarding | 3 | 5, 6, 8, 12 | All five steps and the done screen built (Alerts in 8, Inbox in 12) |
 | 4 | Today brief | `/today` | Brief | MToday | 04-Brief, 04-MToday | 3 | 8 | Built in Phase 8 (week and needs in 9, packs in 10) |
 | 5 | Fresh jobs (from an alert) | `/today/fresh` | none (desktop: a block on Today, D-016) | MFresh | none | 3 | 8 | Built in Phase 8; Make pack in 10 |
 | 6 | Jobs list + add a job | `/jobs` | Jobs | MJobs | 06-Jobs, 06-MJobs | 3 | 6, 7 | Built in Phase 6 (matching in 7) |
@@ -61,7 +61,8 @@ and error states shared by the whole app. Its real content arrives in the "Data"
 | Landing | The tour's picture area shows the step number instead of the 3D view; truthful wording; legal links in the footer | 3D not built (D-018); D-046; M21 |
 | Landing | The "7 AM" words in the closing band are lighter than the mock | The mock's colour is unreadable on that background (4.5:1) |
 | Sign in | Email and password; terms are links and underlined | D-010; accessibility |
-| Onboarding | Step 5 says it is not ready. Step 4 also shows the manifest file Google needs and its read-only access | Phases 8 and 12; D-066 |
+| Onboarding | Step 4 also shows the manifest file Google needs and its read-only access | D-066 |
+| Job detail | People you know and The company are sections of the page (tabs in the Jobs side panel) | D-067 |
 | Side menu | Rows have a 44 px touch area | Accessibility |
 | Job detail, Company brief, Application pack (desktop) | No back link above the title; the empty state has the way back | The mocks name the job or company in that link; added with the data |
 

@@ -15,6 +15,7 @@ from app.ai.router import router as ai_router
 from app.ai.transport import GroqTransport, Transport
 from app.applications.router import router as applications_router
 from app.auth.router import router as auth_router
+from app.brief.router import counts_router
 from app.brief.router import router as brief_router
 from app.chat.router import router as chat_router
 from app.companies.detect import FetchPage
@@ -176,6 +177,7 @@ def create_app(
     app.include_router(resume_router)
     app.include_router(prepare_router)
     app.include_router(agent_settings_router)
+    app.include_router(counts_router)
     app.include_router(chat_router)
     app.include_router(network_router)
     app.include_router(connections_router)

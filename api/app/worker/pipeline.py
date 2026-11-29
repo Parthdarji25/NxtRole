@@ -25,7 +25,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.agents import runner
+from app.agents import runner, signals
 from app.ai.budget import Budget
 from app.ai.gateway import Gateway
 from app.ai.transport import Transport
@@ -54,6 +54,7 @@ from app.sources import safe_fetch
 from app.sources.base import JsonGetter
 from app.trust.judge import judge_descriptions
 from app.trust.models import TrustCheck
+from app.user_settings import agents as agent_settings
 from app.user_settings import safety
 from app.worker import agents, reminders, runs
 from app.worker.locks import run_lock
@@ -101,6 +102,16 @@ def _gateway(parts: Parts, user_id: uuid.UUID) -> Gateway:
         parts.settings,
         UsageLog(parts.sessions, user_id),
     )
+
+
+async def _discovers(parts: Parts, people: Sequence[uuid.UUID]) -> bool:
+    """Whether anyone wants the job boards read."""
+    for user_id in people:
+        async with parts.sessions.begin() as db:
+            await set_current_user(db, user_id)
+            if (await agent_settings.current_values(db, user_id)).discovery:
+                return True
+    return False
 
 
 async def _people(parts: Parts) -> list[uuid.UUID]:
@@ -195,6 +206,10 @@ async def _score(
     if kind == "radar":
         async with parts.sessions.begin() as db:
             await set_current_user(db, user_id)
+            if not (await agent_settings.current_values(db, user_id)).discovery:
+                return Scored()
+        async with parts.sessions.begin() as db:
+            await set_current_user(db, user_id)
             since = await _last_run(db, user_id, run_id) or now - FIRST_LOOK
             only = await _new_jobs(db, user_id, since, parts.settings.score_limit)
         if not only:
@@ -273,7 +288,9 @@ async def _for_user(
                     Message("Your morning brief is ready", body, "/today"),
                     now,
                 )
-        for row in await _strong_fresh(db, user_id, scored.jobs, now):
+        wanted = await agent_settings.current_values(db, user_id)
+        fresh = await _strong_fresh(db, user_id, scored.jobs, now) if wanted.discovery else []
+        for row in fresh:
             queued += await alerts.queue(
                 db,
                 user_id,
@@ -316,6 +333,8 @@ async def _for_user(
         pipeline = await reminders.run(parts.sessions, gateway, user_id, now)
         counts["drafts"] = pipeline.drafts
         queued += pipeline.queued
+        if wanted.radar:
+            counts["signals"] = await signals.run(parts.sessions, parts.fetch_page, user_id, now)
     if parts.ai:
         counts["packs"] = await agents.run(
             runner.Parts(
@@ -371,7 +390,11 @@ async def run(parts: Parts, kind: runs.Kind, now: datetime | None = None) -> int
                 await set_current_user(db, user_id)
                 started[user_id] = await runs.start(db, user_id, kind, now)
         try:
-            report = await run_fetch(parts.sessions, parts.boards, embedder=parts.embedder, now=now)
+            report = (
+                await run_fetch(parts.sessions, parts.boards, embedder=parts.embedder, now=now)
+                if await _discovers(parts, people)
+                else Report()
+            )
             if parts.ai and report.boards:
                 async with parts.sessions() as db:
                     watcher = await db.scalar(select(func.a_watching_user_id()))

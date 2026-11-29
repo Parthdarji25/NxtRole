@@ -474,6 +474,17 @@ The webhook is signed with the script's key; no sign-in token is involved. The s
 
 Pipeline cards also return `moved_by_gmail` and `gmail_waiting`.
 
+### Added in Phase 13
+
+| Method and path | Change |
+|---|---|
+| `POST /api/auth/refresh` | Also returns `user`, so opening a screen needs one request less |
+| `GET /api/counts` | The menu numbers: `today`, `jobs`, `follow_ups`, `prepare`, `studio`, `network` |
+| `GET /api/jobs/{id}` | Also `people` (from your connections) and, in `company_info`, `watching_since`, `alerts_on`, `signal`, `roles` |
+| `GET /api/applications` | Also `gmail_moves` (moves not yet acknowledged; acknowledge with INTEG-2d) |
+| `GET`/`PUT /api/settings/agents` | Switches `discovery`, `radar`, `inbox`, `research`, `follow_ups`, `overnight_packs` |
+| `GET /api/settings/ai` | Also `traces_url` while Langfuse is set up |
+
 ### Background jobs and commands (no HTTP route)
 
 | ID | Job | Detail | Tables | Phase |

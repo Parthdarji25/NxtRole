@@ -22,6 +22,7 @@ from app.followups import service as follow_ups
 from app.notify import service as alerts
 from app.notify.push import Message
 from app.progress import coach
+from app.user_settings import agents as agent_settings
 
 # Drafts written in one run, so the free allowance lasts.
 DRAFTS_PER_RUN = 10
@@ -42,6 +43,7 @@ async def queue_reminders(db: AsyncSession, user_id: uuid.UUID, now: datetime) -
     today = now.astimezone(IST).date()
     cards = await applications.shown(db, user_id)
     places = await board.places(db, [card.job_id for card in cards])
+    follow = (await agent_settings.current_values(db, user_id)).follow_ups
     queued = 0
     for card in cards:
         place = places.get(card.job_id)
@@ -82,7 +84,7 @@ async def queue_reminders(db: AsyncSession, user_id: uuid.UUID, now: datetime) -
                     now,
                 )
         where = follow_ups.state_of(card, today)
-        if where is not None and where.due:
+        if follow and where is not None and where.due:
             queued += await alerts.queue(
                 db,
                 user_id,
@@ -110,7 +112,8 @@ async def run(
         await set_current_user(db, user_id)
         result.queued = await queue_reminders(db, user_id, now)
         cards = await applications.shown(db, user_id)
-        waiting = await follow_ups.waiting_for_drafts(db, user_id, cards, now)
+        wanted = (await agent_settings.current_values(db, user_id)).follow_ups
+        waiting = await follow_ups.waiting_for_drafts(db, user_id, cards, now) if wanted else []
     if gateway is None:
         return result
     for application_id in waiting[:DRAFTS_PER_RUN]:

@@ -697,3 +697,27 @@ when it fails.
 - **Key concept:** **Observability** is knowing what the app does from what it reports. A **circuit breaker** stops calling a service that keeps
   failing, then tries again later, so one broken service does not slow the rest.
 - **Interview question:** *What must never be in an error report?* Passwords, tokens and personal data; remove them before sending.
+
+## Entry 72 · Phase 13 · Traceability
+- **Built:** A table from every requirement to the tests that prove it.
+- **Key concept:** **Traceability** links what was asked to what proves it. A requirement with no test is either untested or not built, and the
+  table shows which. A script checks that every named test exists, so the table cannot quietly go stale.
+- **Interview question:** *Your tests all pass. Is the product complete?* Not necessarily: passing tests say nothing about what has no test.
+
+## Entry 73 · Phase 13 · Browsers, keyboard and failure
+- **Built:** Tests in Firefox and WebKit, at tablet widths, with a keyboard only, offline and with a sign-in that ends mid-form.
+- **Key concept:** A **regression** is something that used to work and stopped. A **flaky test** passes and fails without a change; it is
+  fixed or removed, never ignored.
+- **Interview question:** *Why test with the keyboard?* People who cannot use a mouse, and screen reader users, move that way.
+
+## Entry 74 · Phase 13 · Performance budgets
+- **Built:** Speed checks on a slowed phone and with 5,000 jobs.
+- **Key concept:** A **performance budget** is a limit the build must keep, such as "main content within 2.5 s". **p95** is the time that 95 of
+  100 requests beat, so a few slow ones cannot hide behind a good average.
+- **Interview question:** *What do you do with a slow query?* Measure it, read its plan with `EXPLAIN ANALYZE`, then add an index or change it.
+
+## Entry 75 · Phase 13 · Testing AI that changes
+- **Built:** Evaluations on recorded answers in CI.
+- **Key concept:** Live models differ from run to run and cost allowance, so CI grades **recorded** answers: it catches changes in our own
+  checking code. A live run, by hand, catches changes in the model.
+- **Interview question:** *What does a recorded evaluation miss?* A change in the model's behaviour; that needs the live check.

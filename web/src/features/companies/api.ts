@@ -36,6 +36,9 @@ export const addWatch = (watch: NewWatch) =>
 export const pauseWatch = (id: string, paused: boolean) =>
   api<Saved>(`/api/company-watches/${id}`, { method: "PATCH", body: { paused } });
 
+export const setAlerts = (id: string, alerts_on: boolean) =>
+  api<Saved>(`/api/company-watches/${id}`, { method: "PATCH", body: { alerts_on } });
+
 export const removeWatch = (id: string) =>
   api<Saved>(`/api/company-watches/${id}`, { method: "DELETE" });
 

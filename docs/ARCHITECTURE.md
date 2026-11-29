@@ -296,6 +296,10 @@ change a round (after the answer is sent) and in the morning run, so a failed or
 sign-in the connection shows "Reconnect"; if Google is down, a **circuit breaker** (stop trying for a while after repeated failures) waits two
 minutes. The pipeline never depends on either.
 
+**Company radar (Phase 13).** The morning run checks each watched company at most once in 20 hours: its newest job post, and the public
+careers page, blog, GitHub organisation and Hacker News, through the same safe fetch as research. The newest item of the last 14 days is kept on
+the company. Interviews within 14 days get their company researched.
+
 ## 9. Background work and the free scheduler budget
 
 **Queue.** `background_jobs` rows, taken with `select … for update skip locked`, with `run_after` for backoff, a dedupe key, and stale-lock reclaim (D-026).

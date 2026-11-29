@@ -17,7 +17,7 @@ from typing import Literal
 
 from app.ai.privacy import EMAIL, PHONE
 
-RULES_VERSION = "2026-11-29.1"
+RULES_VERSION = "2026-11-29.2"
 
 Status = Literal["pass", "warn", "fail"]
 Level = Literal["high", "check", "risky"]
@@ -157,6 +157,12 @@ CONTACT_BY_APP = _pattern(
     rf"\b{APP}\b[^.]{{0,40}}(?:\+?\d[\d\s-]{{8,}}\d)",
     rf"\b{APP}\s+(?:me|us|your\s+(?:resume|cv|details))\b",
 )
+# An Indian mobile number, which is how a person rather than a company is reached.
+MOBILE = r"(?<![\d.])(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}(?!\.?\d)"
+CONTACT_BY_NUMBER = _pattern(
+    rf"\b(?:apply|contact|call|reach|sms|text|dial|ring)\b[^.]{{0,60}}{MOBILE}",
+    rf"{MOBILE}[^.]{{0,30}}\bto\s+apply\b",
+)
 FREE_EMAIL = re.compile(
     r"[A-Za-z0-9._%+-]+@(?:" + "|".join(re.escape(site) for site in MAIL_SITES) + r")\b",
     re.IGNORECASE,
@@ -168,22 +174,25 @@ def company_email(text: str) -> bool:
 
 
 def messaging_only(facts: JobFacts) -> Signal:
+    """Contact only through a person: a messaging app or a mobile number (FR-053)."""
+    only = not company_email(facts.description) and not facts.from_board
     for sentence in sentences(facts.description):
-        if CONTACT_BY_APP.search(sentence):
-            only = not company_email(facts.description) and not facts.from_board
-            return Signal(
-                "messaging_only",
-                "fail" if only else "warn",
-                "Contact only on WhatsApp or Telegram"
-                if only
-                else "Asks you to message on WhatsApp or Telegram",
-                quote=quoted(sentence),
-            )
+        by_app = CONTACT_BY_APP.search(sentence)
+        by_number = CONTACT_BY_NUMBER.search(sentence)
+        if not (by_app or by_number) or (by_number and not by_app and DENIAL.search(sentence)):
+            continue
+        way = "on WhatsApp or Telegram" if by_app else "on a personal phone number"
+        return Signal(
+            "messaging_only",
+            "fail" if only else "warn",
+            f"Contact only {way}" if only else f"Asks you to get in touch {way}",
+            quote=quoted(sentence),
+        )
     return Signal(
         "messaging_only",
         "pass",
-        "No messaging-app contact",
-        fact="Does not ask you to message on WhatsApp or Telegram",
+        "No personal contact asked for",
+        fact="Does not ask you to message an app or call a personal number",
     )
 
 

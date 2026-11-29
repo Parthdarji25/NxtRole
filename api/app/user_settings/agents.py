@@ -19,6 +19,16 @@ router = APIRouter(tags=["settings"])
 class AgentValues(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    # Read the watched companies' job boards and tell about strong new jobs.
+    discovery: bool = True
+    # Look for hiring signals of watched companies once a day.
+    radar: bool = True
+    # Take in job emails from the Gmail script.
+    inbox: bool = True
+    # Research a company when an interview with it is booked.
+    research: bool = True
+    # Draft follow-ups and remind when one is due. NxtRole never sends.
+    follow_ups: bool = True
     # Draft packs for the three best trusted matches in the morning run (FR-135).
     overnight_packs: bool = True
 

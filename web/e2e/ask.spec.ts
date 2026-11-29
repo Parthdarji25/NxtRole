@@ -1,21 +1,15 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { DESKTOP, open, PHONE, settled, sideScroll, signIn } from "./helpers";
-
-async function accessibleAndNotWide(page: Page, where: string) {
-  await settled(page);
-  const result = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-    // Messages fade in and out; their colours are checked on the screens that show them.
-    .exclude("[data-sonner-toaster]")
-    .analyze();
-  expect(
-    result.violations.map((violation) => `${violation.id} ${violation.nodes[0]?.target}`),
-    where,
-  ).toEqual([]);
-  expect(await sideScroll(page), where).toBe(0);
-}
+import { nameFor } from "./accounts";
+import {
+  CLIPBOARD,
+  expectCopied,
+  DESKTOP,
+  open,
+  PHONE,
+  signIn,
+  accessibleAndNotWide,
+} from "./helpers";
 
 const press = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name }).filter({ visible: true }).click();
@@ -41,12 +35,12 @@ for (const [device, viewport, account] of [
   ["phone", PHONE, "ask-phone"],
 ] as const) {
   test.describe(`on a ${device}`, () => {
-    test.use({ viewport, permissions: ["clipboard-read", "clipboard-write"] });
+    test.use({ viewport, permissions: CLIPBOARD });
 
     test("ask, approve a change, find a referral and connect an app", async ({ page }) => {
       // A long journey: four screens with accessibility checks.
       test.setTimeout(240_000);
-      const company = `Desk ${account}`;
+      const company = `Desk ${nameFor(account)}`;
       await signIn(page, account);
 
       await open(page, "/ask");
@@ -103,7 +97,7 @@ for (const [device, viewport, account] of [
       await accessibleAndNotWide(page, "network");
       await press(page, "Copy message and mark asked");
       await expect(page.getByText("Asked", { exact: true })).toBeVisible();
-      expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("Hi Test,");
+      await expectCopied(page, "Hi Test,");
       await press(page, "Delete all contacts");
       await press(page, "Delete all");
       await expect(page.getByText("No connections imported")).toBeVisible();

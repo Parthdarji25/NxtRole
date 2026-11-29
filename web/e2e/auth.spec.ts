@@ -1,16 +1,17 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { EMAILS, password, type Account } from "./accounts";
+import { emailFor, password, type Account } from "./accounts";
 import { DESKTOP, open, PHONE, signIn } from "./helpers";
 
 const heading = (page: Page) => page.getByRole("heading", { level: 1 });
 
 async function typeSignIn(page: Page, account: Account, secret = password()) {
-  await page.getByLabel("Email").fill(EMAILS[account]);
+  await page.getByLabel("Email").fill(emailFor(account));
   await page.getByLabel("Password", { exact: true }).fill(secret);
 }
 
-test.use({ viewport: DESKTOP });
+// These tests answer requests themselves, which a service worker would get in the way of.
+test.use({ viewport: DESKTOP, serviceWorkers: "block" });
 
 test("a visitor signs in and returns to the screen they asked for (FR-006)", async ({ page }) => {
   await page.goto("/jobs");
@@ -34,20 +35,22 @@ test("an address of another website is never followed after signing in", async (
 test("reloading keeps the sign-in, with the token out of reach of other scripts", async ({
   page,
   context,
+  browserName,
 }) => {
   await signIn(page);
   await open(page, "/today");
   await page.reload();
   await expect(heading(page)).toHaveText("Good morning.");
 
-  const [cookie] = await context.cookies("http://127.0.0.1:3100/api/auth/refresh");
+  const [cookie] = await context.cookies(new URL("/api/auth/refresh", page.url()).href);
   expect(cookie).toMatchObject({
     name: "__Secure-nr_refresh",
     httpOnly: true,
     secure: true,
-    sameSite: "Strict",
     path: "/api/auth",
   });
+  // WebKit for Windows does not report this setting back.
+  if (browserName !== "webkit") expect(cookie!.sameSite).toBe("Strict");
   // The page's own scripts can see no token anywhere.
   const visible = await page.evaluate(() =>
     JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie]),

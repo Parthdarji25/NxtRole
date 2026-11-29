@@ -81,7 +81,12 @@ const detail = (part: Partial<JobDetail> = {}): JobDetail => ({
     feed_kind: "greenhouse",
     open_jobs: 4,
     careers_url: null,
+    watching_since: "2026-11-01T09:00:00+05:30",
+    alerts_on: true,
+    signal: null,
+    roles: [],
   },
+  people: [],
   similar: 0,
   fit: {
     status: "not_scored",

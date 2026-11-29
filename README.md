@@ -180,6 +180,9 @@ After downloading a newer version of NxtRole, run `uv run alembic upgrade head` 
 | `web/` | `pnpm build` | Production build |
 | `web/` | `pnpm e2e` | Browser tests (needs the containers; builds the web app, port 3100) |
 | `web/` | `pnpm e2e:update-pictures` | Replace the approved screen pictures after an intended change |
+| `web/` | `$env:ALL_BROWSERS="1"; pnpm e2e` | The journeys in Firefox and WebKit too (first `pnpm exec playwright install firefox webkit`) |
+| `api/` | `$env:NXTROLE_PERF="1"; uv run pytest tests/integration/test_load.py -s` | Speed with 5,000 jobs |
+| `api/`, `web/` | `uv run pytest --cov=app`, `pnpm exec vitest run --coverage` | Which lines the tests run |
 | root | `node scripts/mock-viewer/review.mjs` | Build the mock-against-app page in `docs/visual-review/` |
 | `web/` | `pnpm audit --audit-level high` | Known vulnerabilities in dependencies |
 

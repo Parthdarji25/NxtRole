@@ -1,28 +1,17 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { DESKTOP, open, PHONE, sideScroll, signIn } from "./helpers";
+import { DESKTOP, open, PHONE, signIn, accessibleAndNotWide } from "./helpers";
 
 // The job board is a recorded response of a public board, answered by the test server.
 const COMPANY = "Groww";
 const TITLE = /Content - Intern/;
 
+// Reading a board for the first time can take most of a minute on a busy computer.
+test.describe.configure({ timeout: 120_000 });
+
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
 const press = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name }).filter({ visible: true }).click();
-
-async function accessibleAndNotWide(page: Page, where: string) {
-  const result = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-    // Messages fade in and out; their colours are checked on the screens that show them.
-    .exclude("[data-sonner-toaster]")
-    .analyze();
-  expect(
-    result.violations.map((violation) => `${violation.id} ${violation.nodes[0]?.target}`),
-    where,
-  ).toEqual([]);
-  expect(await sideScroll(page), where).toBe(0);
-}
 
 async function watchTheCompany(page: Page) {
   await page.getByLabel("Company name or careers page").fill(COMPANY);
@@ -36,8 +25,8 @@ test.describe("on a desktop", () => {
   test.use({ viewport: DESKTOP });
 
   test("watch a company, read its jobs and check one", async ({ page }) => {
-    // A long journey with several accessibility checks: about 40 seconds.
-    test.setTimeout(120_000);
+    // A long journey: about 40 seconds in Chromium, a few minutes in WebKit on a small computer.
+    test.setTimeout(300_000);
     await signIn(page, "jobs-desktop");
     await open(page, "/jobs");
     await page.getByRole("link", { name: "Watch companies" }).click();
@@ -52,6 +41,7 @@ test.describe("on a desktop", () => {
     await expect(panel).toBeVisible();
     await accessibleAndNotWide(page, "list");
     await panel.getByRole("link", { name: "Trust check and more" }).click();
+    await expect(page).toHaveURL(/\/jobs\/[0-9a-f-]{36}$/, { timeout: 30_000 });
 
     await expect(heading(page, "Trust check")).toBeVisible();
     await expect(page.getByText("Asks for no money")).toBeVisible();
@@ -69,8 +59,8 @@ test.describe("on a desktop", () => {
     await expect(page.getByText("Change undone")).toBeVisible();
     await expect(page.getByRole("button", { name: "Location", pressed: false })).toBeVisible();
     // The change survives a reload, and the undone one stays undone.
-    await page.reload();
-    await expect(page.getByRole("button", { name: "✓ Saved" })).toBeVisible();
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(page.getByRole("button", { name: "✓ Saved" })).toBeVisible({ timeout: 15_000 });
 
     // No profile yet, so no score; the owner's own answer is saved all the same.
     await expect(page.getByText("Approve your profile first", { exact: false })).toBeVisible();
@@ -173,7 +163,9 @@ test.describe("on a phone", () => {
 
     // "Back" returns to the same view of the list.
     await page.getByRole("link", { name: "Jobs" }).first().click();
-    await expect(page.getByRole("button", { name: /All companies/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /All companies/ })).toBeVisible({
+      timeout: 20_000,
+    });
 
     // Phones search from the top of Today.
     await open(page, "/today");

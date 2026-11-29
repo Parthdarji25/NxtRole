@@ -29,8 +29,9 @@ jobs:
   api:
     name: API lint, types, tests
     runs-on: ubuntu-24.04
-    # The tests use a real database and take most of ten minutes.
-    timeout-minutes: 20
+    # The tests use a real database and take about twenty minutes. The AI evaluations
+    # (tests/unit/test_ai_evals.py and the recorded-answer tests) run here and fail the build.
+    timeout-minutes: 40
     services:
       postgres:
         image: pgvector/pgvector:pg17
@@ -109,10 +110,17 @@ jobs:
         run: pnpm audit --audit-level high
 
   e2e:
-    name: Browser tests
+    name: Browser tests (${{ matrix.browser }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     needs: [api, web]
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      # Firefox and WebKit run the journeys with accounts of their own.
+      ALL_BROWSERS: ${{ matrix.browser != 'chromium' && '1' || '' }}
     services:
       postgres:
         image: pgvector/pgvector:pg17
@@ -154,12 +162,12 @@ jobs:
         working-directory: web
         run: |
           pnpm install --frozen-lockfile
-          pnpm exec playwright install --with-deps chromium
-          pnpm e2e
+          pnpm exec playwright install --with-deps ${{ matrix.browser }}
+          pnpm e2e --project=${{ matrix.browser }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: web/playwright-report
           retention-days: 7
 

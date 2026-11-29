@@ -1,4 +1,8 @@
+"use client";
+
 import type { ReactNode } from "react";
+
+import { useCounts } from "@/features/counts/useCounts";
 
 import { ShellProvider } from "./shell-context";
 import { SideNav } from "./side-nav";
@@ -7,6 +11,7 @@ import { TopBar } from "./top-bar";
 
 /** The frame around every signed-in screen. */
 export function AppShell({ children }: { children: ReactNode }) {
+  const counts = useCounts();
   return (
     <ShellProvider>
       <a
@@ -16,7 +21,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <div className="flex min-h-dvh items-stretch">
-        <SideNav />
+        <SideNav counts={counts} />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar />
           <main
@@ -28,7 +33,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="mx-auto flex max-w-[1180px] flex-col gap-7 md:gap-9">{children}</div>
           </main>
         </div>
-        <TabBar />
+        <TabBar counts={counts} />
       </div>
     </ShellProvider>
   );

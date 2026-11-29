@@ -193,6 +193,23 @@ Targets (at least 18 of 20 tools, at least 90% of answers) are met on this small
 
 Nothing here reaches Google, Sentry or Langfuse (KI-076 to KI-079).
 
+## 1l. Quality assurance (Phase 13)
+
+| Suite | Command | What it checks |
+|---|---|---|
+| Requirements | `docs/qa/traceability.md` | Every requirement and the tests that cover it; the table is built by a script that fails on a missing test |
+| API | `uv run pytest` (in `api/`) | Unit and integration tests, including `test_audit_gaps.py`, `test_signals.py` |
+| AI evaluations | `uv run pytest tests/unit/test_ai_evals.py` | Recorded real answers graded again: Ask tool choice at least 18 of 20, answers at least 18 of 20, no unknown skill or number in pack lines, tacked-on results caught |
+| Web | `pnpm test` (in `web/`) | Screens and helpers |
+| Browser, Chromium | `pnpm e2e` | Journeys, accessibility of every screen, pictures, tablet widths (`layout.spec.ts`), keyboard (`keyboard.spec.ts`), failures mid-task (`resilience.spec.ts`), speed on a slowed phone (`performance.spec.ts`) |
+| Browser, all three | `pnpm exec playwright install firefox webkit`, then set `ALL_BROWSERS=1` and run `pnpm e2e` | The journeys again in Firefox and WebKit, with accounts of their own |
+| Data volume | set `NXTROLE_PERF=1`, then `uv run pytest tests/integration/test_load.py -s` | Main reads with 5,000 jobs and 300 applications: p95 under 300 ms |
+| Coverage | `uv run pytest --cov` and `pnpm exec vitest run --coverage` | Which lines tests run. 29 Nov 2026: API 96%, web 74% |
+| Live AI | GitHub, Actions, "Live AI evaluations" | The real models; by hand |
+| By hand | `docs/qa/manual-test-script.md` | Real phone, screen reader, your own data |
+
+Not covered by any test: a real phone receiving an alert, real Google and Gmail, and judgement of the AI's writing on your own facts.
+
 ## 2. Folder layout
 
 ```
@@ -255,7 +272,7 @@ Evaluations run on **recorded** answers in CI (free, repeatable); a live run aga
 
 ## 7. Performance targets (NFR-PERF)
 
-Today under 2 s on a mid-range phone (Lighthouse mobile); API reads under 500 ms at the 95th percentile; the hourly run under 10 minutes; the morning run before 7:00 AM IST; search under 500 ms. Query plans are checked for the jobs list, today and search (indexes in `docs/DATABASE_SCHEMA.md`).
+Today under 2 s on a mid-range phone (measured with Playwright, D-067; see KI-087 for very slow networks); API reads under 500 ms at the 95th percentile; the hourly run under 10 minutes; the morning run before 7:00 AM IST; search under 500 ms. Query plans are checked for the jobs list, today and search (indexes in `docs/DATABASE_SCHEMA.md`).
 
 ## 8. Definition of done for a test task
 
@@ -273,7 +290,7 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 | E-02 | No approved profile | 5 | Scoring, packs, drafts, tailoring blocked with "Approve your profile" | `test_profile_unapproved_blocks_scoring_and_packs` | passing for Resume and Studio (`preferences.test.tsx`, `profile.spec.ts`); scoring and packs in Phases 7 and 10 |
 | E-03 | No sources and no watched companies | 6 | Today and Jobs say how to add one | `jobs.test.tsx`: says what to do when no company is watched | passing: Jobs; Today `guides a new owner to set up` |
 | E-04 | No rules yet | 7 | Nothing hidden; Memory invites a first rule | `preferences.test.tsx`: says how to make the first rule; `test_before_saving_nothing_is_filtered` | passing |
-| E-05 | Push not allowed or app not installed | 8 | Settings explain why and how; app still works | `e2e: alerts_permission_denied` | planned |
+| E-05 | Push not allowed or app not installed | 8 | Settings explain why and how; app still works | `says plainly when the browser blocks alerts` (today.test.tsx) | passing |
 | E-06 | All AI limits used | 5, 8 | Banner "All limits used"; non-AI work continues; drafts "pending", retried at discovery runs; one push | `test_ai_all_limits_queue_and_banner` | passing: `test_ai_all_limits_queue_and_banner`, `test_when_all_limits_are_used_the_work_waits_and_nothing_is_lost`, `test_ai_limits_leave_scores_pending_and_still_make_the_brief`; banner `marks an old brief and shows the AI banner` |
 | E-07 | One AI model in the chain fails or is slow | 5 | Next model answers; banner "Using backup" | `test_gateway_falls_back_down_chain` | passing: `test_gateway_falls_back_down_chain`; Today shows “Using backup” |
 | E-08 | AI returns invalid or unparseable output | 5, 7 | Schema validation, 2 retries, then "unsure" or "pending" | `test_gateway_malformed_output_retries_then_pending` | passing: `test_gateway_malformed_output_retries_then_pending`; scoring in Phase 7 |
@@ -301,11 +318,11 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 | E-30 | Interview times in other time zones or unclear | 9, 12 | Zone shown; unclear times become proposals | `test_an_unclear_round_time_is_refused`, `test_a_new_york_time_is_shown_in_india_time_with_theirs_beside_it`, `test_an_invite_that_is_not_certain_gives_no_time`, `test_an_uncertain_invite_only_asks_the_owner` | passing |
 | E-31 | Gmail: same email twice, unclear email, unknown company, burst, script stopped | 12 | Idempotent; proposals; status shows last run | `test_a_rejection_closes_the_card_once_and_can_be_undone`, `test_an_unclear_reply_becomes_a_suggestion`, `test_emails_that_match_nothing_are_ignored`, `test_a_ping_connects_and_gives_the_search`; last run in `integrations.test.tsx` | passing (a burst is limited by size and rate; load test in 14) |
 | E-32 | Calendar: token expired or revoked, event deleted outside, round cancelled | 12 | "Reconnect" state; no crash; event removed on cancel | `test_an_expired_sign_in_asks_to_reconnect`, `test_a_round_is_added_changed_and_removed`, `test_google_being_down_never_stops_the_pipeline` | passing against a stand-in; an event deleted in Google is only remade when the round changes (KI-080) |
-| E-33 | Offline phone | 8 | Read-only last screens with an offline notice; nothing queued silently | `e2e: offline_readonly_shell` | planned (KI-056) |
+| E-33 | Offline phone | 8 | Read-only last screens with an offline notice; nothing queued silently | `going offline says so, and coming back recovers` (resilience.spec.ts) | passing for the message and recovery; cached read-only screens in Phase 15 (KI-056) |
 | E-34 | Slow network and repeated taps | 3, 4 | Loading states; retry; a repeated create makes one record | `@E-34` slow screen and double click (browser), `test_idempotency_key_replays_response`, `test_a_double_click_moves_once` | passing |
 | E-35 | Data export | 14 | Contains every module's records and nobody else's | `test_export_contains_all_user_tables_only` | planned |
 | E-36 | Delete my account and data | 14 | Rows, files, tokens, subscriptions removed; confirmation; resumable; verified | `test_delete_account_leaves_no_rows_or_files` | planned |
-| E-37 | Delete all contacts; replace the resume | 5, 11 | Confirmation; old data removed or versioned as specified | `test_contacts_delete_all`; `test_resume_replace_makes_new_version` | planned |
+| E-37 | Delete all contacts; replace the resume | 5, 11 | Confirmation; old data removed or versioned as specified | `test_replacing_and_deleting_need_confirming`, `test_resume_replace_makes_new_version` | passing |
 | E-38 | Fewer than 5 applications in a coach group | 9 | "too few"; no percentage | `test_coach_too_few_group`, `test_a_group_under_five_is_too_few_and_has_no_percentage` | passing |
 | E-39 | A dismissed rule suggestion | 7 | Not suggested again for 30 days | `test_rule_dismissal_30_days` | passing |
 | E-40 | Offer without variable pay; new financial year; no tax table | 9 | Estimate works or says "Tax table not available for this year" | `test_offer_estimate_cases` | passing |
@@ -318,7 +335,7 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 | E-47 | A streaming answer is cut off | 11 | Partial answer kept with retry | `test_stopping_keeps_what_was_written`, `the answer stream` (web) | passing |
 | E-48 | A chat older than 30 days | 11, 14 | Deleted by clean-up | `test_chats_are_private_renamed_deleted_and_forgotten` | passing |
 | E-49 | A revoked or leaked MCP token | 11 | Stops at once; calls limited and logged | `test_mcp_revoked_token_rejected`, `test_a_token_may_not_ask_too_often` | passing |
-| E-50 | Quiet hours cross midnight; IST and UTC; the daily cap | 8 | Honoured across midnight; cap resets at midnight IST | `test_alert_quiet_hours_and_cap` | planned |
+| E-50 | Quiet hours cross midnight; IST and UTC; the daily cap | 8 | Honoured across midnight; cap resets at midnight IST | `test_nothing_is_sent_in_quiet_hours`, `test_quiet_hours_may_pass_midnight`, `test_alerts_stop_at_the_daily_cap` | passing |
 | E-51 | Reduced motion, 200% zoom, dark theme, keyboard, screen reader | 3 to 13 | All journeys still work | `accessibility.spec.ts` and `@E-51` tests in `shell.spec.ts` and `tokens.test.ts` | passing for Phase 3 screens; repeat each phase |
 | E-52 | Resume placeholders `[N]`, over one page, LaTeX special characters | 10 | Export blocked until filled; page warning; characters escaped | `test_resume_versions_blanks_keywords_and_downloads`, `test_latex_commands_in_the_words_are_only_text`, `test_a_long_resume_is_over_one_page` | passing |
 | E-53 | A small company with almost no public information | 10 | "Not found in any source"; nothing invented | `test_research_ignores_a_namesake_and_says_not_found` | passing |
@@ -331,13 +348,13 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 | E-60 | **Missing posted date** | 6 | `posted_at` null; shown as "Found … ago"; the "posted within" filter uses the day it was first seen | `test_a_missing_date_stays_missing_and_a_future_one_is_corrected` | passing |
 | E-61 | **Agent tool loop or step overrun** | 10, 11 | Step limit stops the run; clear message; no repeated charges | `test_a_run_stops_at_its_tool_budget`, `test_a_run_that_spends_all_its_tokens_stops` | passing |
 | E-62 | **Redis down** | 4, 8 | Sign-in falls back to database-based limits; scheduled work refuses to start; health shows it | `test_redis_down_behaviour_still_signs_in_and_still_locks` (sign-in); scheduled work in Phase 8 | passing: sign-in `test_redis_down_behaviour_still_signs_in_and_still_locks`; scheduled run `test_without_redis_nothing_runs` |
-| E-63 | **Cron in UTC** (07:00 IST = 01:30 UTC; morning run 00:00 UTC) | 8 | Times shown in IST; push after 07:00 IST; no run on the wrong day near midnight | `test_schedule_utc_to_ist` | planned |
+| E-63 | **Cron in UTC** (07:00 IST = 01:30 UTC; morning run 00:00 UTC) | 8 | Times shown in IST; push after 07:00 IST; no run on the wrong day near midnight | `test_the_brief_day_is_the_day_in_india`, `test_the_next_run_follows_the_schedule`, `test_the_brief_push_waits_until_seven` | passing |
 | E-64 | **Hosting time limit hit mid-request** | 4, 10 | Request ends cleanly; slow work already a job; no half-written data | `test_agent_resumes_after_restart`, `test_a_pack_waits_for_the_ai_and_resumes_where_it_stopped` | passing |
-| E-65 | **Push subscription expired** | 8 | Marked expired and pruned; no repeated failures | `test_push_expired_subscription_pruned` | planned |
+| E-65 | **Push subscription expired** | 8 | Marked expired and pruned; no repeated failures | `test_a_device_that_is_gone_is_forgotten` | passing |
 | E-66 | **Free database paused after inactivity** | 15 | Hourly run keeps it active; health alert and runbook step if paused | `drill: db_pause_runbook` | planned |
 | E-67 | **Webhook replay with a changed body** | 12 | Signature fails; same id with the same body is a no-op | `test_bad_requests_are_refused` (signature), `test_a_rejection_closes_the_card_once_and_can_be_undone` (repeat) | passing |
 | E-68 | **SSRF hostile URL table** | 6, 14 | All refused (private, loopback, metadata, rebinding, redirects, huge) | `test_fetcher_ssrf_and_limits_table` (shared with E-18) | passing (Phase 6) |
-| E-69 | **Groq daily token budget crossed mid-run** (D-033) | 5, 7 | Gateway moves down the chain or queues; scores marked pending; no 429 storms | `test_gateway_token_budget_pacing` | planned |
+| E-69 | **Groq daily token budget crossed mid-run** (D-033) | 5, 7 | Gateway moves down the chain or queues; scores marked pending; no 429 storms | `test_gateway_token_budget_pacing`, `test_the_daily_allowance_moves_work_to_the_next_model` | passing |
 | E-70 | **Cross-user access on every endpoint and table** | 4 onward | Always `not_found`; row-level security returns no rows with the wrong user | `test_rls_wrong_user_sees_nothing`, `test_another_person_sees_none_of_it`, `test_a_job_added_by_hand_is_seen_only_by_its_owner` | passing up to Phase 6; repeat each phase |
 | E-71 | **Docker or the containers not running** | 2 | README and `check-config` say how to start them; non-zero exit; no crash | `test_check_config_explains_unreachable_services`; checked by stopping the containers | passing |
 | E-72 | **Port 5432, 6379, 8000 or 3000 already in use** | 2 | Documented fix: another port in `.env` | README Troubleshooting; compose renders the override (manual check, not an automated test) | checked by hand |

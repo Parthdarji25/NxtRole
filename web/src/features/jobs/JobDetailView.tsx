@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { mediumDate, shortDateTime } from "@/lib/dates";
 import { useAction } from "@/lib/useAction";
 
+import { JobCompany, JobPeople } from "./Company";
 import { Description } from "./Description";
 import { FitSection, LabelButtons, RuleNotice } from "./Fit";
 import { experienceWords, placeWords, postedWords, salaryWords, sourceWords } from "./format";
@@ -30,6 +31,8 @@ export type JobActions = {
   applied: () => Promise<void>;
   /** Starts an application pack and opens it. */
   pack: () => Promise<void>;
+  /** Alerts for new jobs of this company. */
+  alerts: (on: boolean) => Promise<void>;
 };
 
 const LEVEL_NOTES = {
@@ -121,6 +124,20 @@ export function JobDetailView({
               <p className="text-sm font-semibold">{job.notice_requirement}</p>
             )}
             <Description text={job.description} />
+          </section>
+
+          <section aria-labelledby="people-title" className="flex flex-col gap-2 max-lg:order-2">
+            <h2 id="people-title" className="heading text-[22px]">
+              People you know
+            </h2>
+            <JobPeople people={job.people} />
+          </section>
+
+          <section aria-labelledby="company-title" className="flex flex-col gap-2.5 max-lg:order-2">
+            <h2 id="company-title" className="heading text-[22px]">
+              The company
+            </h2>
+            <JobCompany company={job.company_info} onAlerts={actions.alerts} />
           </section>
 
           <Panel className="flex flex-col gap-2.5 max-lg:order-2">

@@ -10,7 +10,8 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-CONNECT_TIMEOUT_SECONDS = 3
+# Long enough for a free database that is waking and for many connections opened at once.
+CONNECT_TIMEOUT_SECONDS = 10
 
 
 def create_engine(url: str) -> AsyncEngine:

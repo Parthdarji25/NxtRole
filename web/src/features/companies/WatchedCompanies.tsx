@@ -16,10 +16,12 @@ export type WatchList =
 export function WatchedCompanies({
   watches,
   onPause,
+  onAlerts,
   onRemove,
 }: {
   watches: WatchList;
   onPause: (watch: Watch, paused: boolean) => void;
+  onAlerts: (watch: Watch, on: boolean) => void;
   onRemove: (watch: Watch) => void;
 }) {
   return (
@@ -66,6 +68,15 @@ export function WatchedCompanies({
                   {watch.new_today > 0 ? `${watch.new_today} new` : "None new"}
                 </span>
                 <span className="col-span-2 flex gap-1 md:col-span-1 md:justify-end">
+                  <Button
+                    variant="text"
+                    size="sm"
+                    aria-pressed={watch.alerts_on}
+                    aria-label={`Alerts for new jobs: ${watch.name}`}
+                    onClick={() => onAlerts(watch, !watch.alerts_on)}
+                  >
+                    <span aria-hidden="true">{watch.alerts_on ? "🔔 On" : "🔕 Off"}</span>
+                  </Button>
                   {watch.feed_kind && (
                     <Button
                       variant="text"
@@ -94,8 +105,8 @@ export function WatchedCompanies({
             ))}
           </ul>
           <p className="text-[13px] text-ink-3">
-            Jobs are read when you add a company and when you run fetch-jobs. Hourly checks arrive
-            in a later update.
+            Jobs are read when you add a company and in each scheduled run. The bell switches alerts
+            for a company’s new jobs on or off.
           </p>
         </>
       )}

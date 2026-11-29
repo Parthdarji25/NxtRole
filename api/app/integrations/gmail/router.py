@@ -23,11 +23,14 @@ from app.history.snapshot import not_found
 from app.integrations.calendar import sync as calendar
 from app.integrations.gmail import keys, process
 from app.integrations.models import InboundEmail, IntegrationKey
+from app.user_settings import agents as agent_settings
 
 WEBHOOK = "/api/webhooks/gmail"
 MOST_BYTES = 300_000
 MOST_EMAILS = 20
 CALLS_AN_HOUR = 120
+# A Gmail search that finds nothing, while the inbox agent is switched off.
+OFF_QUERY = "label:nxtrole-switched-off"
 EMAILS_SHOWN = 20
 UPLOADS = Allowance("POST", re.compile(WEBHOOK), MOST_BYTES, "Too much at once.")
 
@@ -228,8 +231,12 @@ async def webhook(request: Request, tasks: BackgroundTasks) -> Received:
         raise AppError(
             "validation_error", "The request is not in the expected shape.", 422
         ) from None
+    async with state.sessions.begin() as db:
+        await set_current_user(db, user_id)
+        inbox = (await agent_settings.current_values(db, user_id)).inbox
     processed = 0
-    for email in sent.emails:
+    # While switched off, emails are left unread: nothing about them is kept.
+    for email in sent.emails if inbox else []:
         outcome = await process.process(
             state.sessions,
             user_id,
@@ -251,7 +258,7 @@ async def webhook(request: Request, tasks: BackgroundTasks) -> Received:
         await db.execute(
             update(IntegrationKey).where(IntegrationKey.id == key_row).values(**values)
         )
-        query = await keys.search_query(db, user_id)
+        query = await keys.search_query(db, user_id) if inbox else OFF_QUERY
     if processed:
         tasks.add_task(calendar.sync_for, state, user_id)
     return Received(ok=True, processed=processed, query=query)

@@ -31,6 +31,7 @@ export function SourcesSetup() {
         <WatchedCompanies
           watches={companies.list}
           onPause={companies.pause}
+          onAlerts={companies.alerts}
           onRemove={companies.remove}
         />
       </SourcesStep>

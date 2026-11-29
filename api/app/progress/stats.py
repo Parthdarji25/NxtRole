@@ -13,13 +13,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.applications.models import Application
 from app.companies.models import Company
 from app.core.time import IST
+from app.documents.models import Document
 from app.jobs.models import Job
+from app.network import service as network
+from app.network.models import Contact
 from app.sources.models import Source
 
 # Fewer applications than this say nothing about a rate.
 ENOUGH = 5
 # "Applied fast": within a day of the job first appearing.
 FAST = timedelta(hours=24)
+# A referral asked up to this long after applying still counts as asked for it.
+REFERRAL_AFTER = timedelta(days=2)
 
 
 @dataclass(frozen=True)
@@ -30,6 +35,9 @@ class Sent:
     company: str
     source: str
     appeared_at: datetime
+    # Someone at the company was asked before applying; a pack was approved for the job.
+    referred: bool = False
+    packed: bool = False
 
     @property
     def applied_at(self) -> datetime:
@@ -63,9 +71,39 @@ async def sent_applications(db: AsyncSession, user_id: uuid.UUID) -> list[Sent]:
         )
         .order_by(Application.applied_at, Application.id)
     )
+    rows = (await db.execute(statement)).all()
+    asked = (
+        await db.scalars(
+            select(Contact).where(Contact.user_id == user_id, Contact.asked_at.is_not(None))
+        )
+    ).all()
+    packed = set(
+        (
+            await db.scalars(
+                select(Document.job_id).where(
+                    Document.user_id == user_id,
+                    Document.kind == "pack",
+                    Document.status.in_(("approved", "sent")),
+                    Document.removed.is_(False),
+                )
+            )
+        ).all()
+    )
     return [
-        Sent(application, company, source, posted or seen)
-        for application, company, source, posted, seen in (await db.execute(statement)).all()
+        Sent(
+            application,
+            company,
+            source,
+            posted or seen,
+            referred=any(
+                contact.asked_at is not None
+                and contact.asked_at <= application.applied_at + REFERRAL_AFTER
+                for contact in network.at_company(asked, company)
+            ),
+            packed=application.job_id in packed,
+        )
+        for application, company, source, posted, seen in rows
+        if application.applied_at is not None
     ]
 
 
@@ -97,11 +135,7 @@ def speed(each: Sent) -> str:
 
 
 def by_speed(sent: Sequence[Sent]) -> list[Group]:
-    groups = {group.label: group for group in grouped(sent, speed)}
-    # Both rows are always shown, in this order.
-    return [
-        groups.get(label, Group(label, 0, 0)) for label in ("Within 24 hours", "After 24 hours")
-    ]
+    return _two(sent, speed, ("Within 24 hours", "After 24 hours"))
 
 
 def by_source(sent: Sequence[Sent]) -> list[Group]:
@@ -114,6 +148,22 @@ def by_profile(sent: Sequence[Sent]) -> list[Group]:
         return f"Profile version {number}" if number else "No approved profile"
 
     return grouped(sent, label)
+
+
+def _two(sent: Sequence[Sent], label: Callable[[Sent], str], order: tuple[str, str]) -> list[Group]:
+    """Both rows are always shown, in this order."""
+    groups = {group.label: group for group in grouped(sent, label)}
+    return [groups.get(name, Group(name, 0, 0)) for name in order]
+
+
+def by_referral(sent: Sequence[Sent]) -> list[Group]:
+    order = ("Asked someone there", "No referral ask")
+    return _two(sent, lambda each: order[0] if each.referred else order[1], order)
+
+
+def by_pack(sent: Sequence[Sent]) -> list[Group]:
+    order = ("With a tailored pack", "Without a pack")
+    return _two(sent, lambda each: order[0] if each.packed else order[1], order)
 
 
 def since(sent: Sequence[Sent], first: date) -> list[Sent]:

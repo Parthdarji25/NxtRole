@@ -7,6 +7,7 @@ import { Screen } from "@/components/layout/screen";
 import { EmptyScreenState } from "@/components/states/EmptyScreenState";
 import { ErrorState, ListSkeleton } from "@/components/states/states";
 import { EMPTY_STATES } from "@/content/emptyStates";
+import { setAlerts } from "@/features/companies/api";
 import { startPack } from "@/features/studio/api";
 import { ApiError } from "@/lib/api";
 import { offerUndo } from "@/lib/undo";
@@ -111,6 +112,12 @@ export function JobDetailContainer({ id }: { id: string }) {
     pack: async () => {
       const made = await startPack(id);
       router.push(`/studio/packs/${made.document_id}`);
+    },
+    alerts: async (on) => {
+      const watch = job.data?.company_info.watch_id;
+      if (!watch) return;
+      const done = await setAlerts(watch, on);
+      await changed(done.event_id, on ? "Alerts on" : "Alerts off");
     },
     label: async (label) => {
       const done = await labelJob(id, label);

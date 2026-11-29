@@ -1,15 +1,23 @@
+"use client";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { useCounts } from "@/features/counts/useCounts";
+
 import { AgentStatusCard } from "@/components/layout/agent-status-card";
-import { MORE_LINKS } from "@/components/layout/nav";
+import { activeNavKey, MORE_LINKS } from "@/components/layout/nav";
 import { Screen } from "@/components/layout/screen";
 import { ThemeSwitch } from "@/components/layout/theme-switch";
+import { CountBadge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icons";
 import { Kicker } from "@/components/ui/layout";
 
 /** The phone's menu for everything that is not in the tab bar (MMore mock). */
 export function MoreScreen({ footer }: { footer?: ReactNode }) {
+  const counts = useCounts();
+  // "Offer check" leads to Pipeline, which has no number of its own.
+  const countOf = (href: string) => counts[activeNavKey(href) ?? "settings"];
   return (
     <Screen title="More">
       <nav aria-label="More screens" className="flex flex-col border-t border-rule">
@@ -24,6 +32,7 @@ export function MoreScreen({ footer }: { footer?: ReactNode }) {
               <span className="text-base font-semibold">{link.label}</span>
               <span className="text-[13px] text-ink-3">{link.hint}</span>
             </span>
+            {countOf(link.href) && <CountBadge {...countOf(link.href)!} />}
             <span aria-hidden="true" className="text-xl text-ink-3">
               ›
             </span>

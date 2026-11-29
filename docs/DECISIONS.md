@@ -947,6 +947,34 @@ Verification sources for these records are listed in `docs/TECH_STACK.md`.
 
 ---
 
+## D-067 · Phase 13: what the quality audit changed (uses D-013, D-021, D-044)
+- **Date:** 2026-11-29 · **Status:** Accepted under the founder's instruction to work without waiting for approval
+- **Decision:**
+  1. The traceability audit found MVP requirements that earlier phases had built only partly. They were treated as **defects** and fixed:
+     people and company on a job and the alert bell (FR-040, FR-041, FR-094), unseen Gmail moves (FR-103), all agent switches (FR-196),
+     menu counts (FR-208, FR-210), "also found on" from alerts (FR-044), the daily company radar (FR-034), research before an interview
+     (FR-149), coach comparisons (FR-122), the trace link and "what keeps working" (FR-198).
+  2. **Screens added without a new mock** reuse the approved Jobs mock (People and Company tabs) and Pipeline mock (the Gmail line). The job
+     page shows the same two parts as sections. The founder should look at them.
+  3. **Company radar:** one "latest signal" for each company, the newest of a new job post, blog headline, Hacker News story, public code
+     update or a changed careers page, from the last 14 days. Public pages only, no AI. The columns are on the shared company row.
+  4. Turning an agent off stops its work only: **Inbox off** leaves emails unread (the script is told to search for nothing); **Discovery off**
+     skips reading job boards and new-job alerts; the morning brief is always built.
+  5. The coach compares "asked someone there" and "with a tailored pack". It does not compare resume versions, because an application does not
+     record which resume file was sent.
+  6. **Speed** is measured with Playwright on a slowed phone and with a 5,000-job volume test, not with Lighthouse (one tool fewer). Budgets:
+     on ordinary 4G (9 Mbps, processor slowed four times) largest paint 2.5 s; on Lighthouse's slow 4G 6 s, as a guard only (KI-087); layout
+     shift 0.1; 450 KB of compressed script a screen; main reads under 300 ms at the 95th percentile. To get there, a refresh now also returns
+     the user (one request fewer on every opening) and the mono font is no longer fetched ahead of the page.
+  9. **Offline:** a service worker is installed for every visitor and keeps only the public offline page and its stylesheet, so a lost
+     connection shows NxtRole's page instead of the browser's error. Personal screens are not stored on the device.
+  7. **Browsers:** Chromium runs everything; Firefox and WebKit run the journeys (`ALL_BROWSERS=1`). Pictures are compared on Chromium only.
+  8. **AI quality in CI** grades recorded real answers again; the live checks stay manual (`evals.yml`).
+- **Why:** A requirement without a screen or a test is a defect against the approved PRD; the rest keeps the tool set small.
+- **Alternatives:** Leaving the gaps as known issues; Lighthouse CI; running every test in three browsers (about an hour a run).
+
+---
+
 # Where earlier wording is superseded by Phase 1 decisions
 
 Phase 1 may only change `DECISIONS.md` and `ROADMAP.md`, so the PRD and the phase prompts carried the old wording below. **Applied on 27 Nov 2026 after the founder approved Phase 1** (PRD amended in place; phase prompts 02, 05, 07, 08, 09, 10, 11, 12 and 15 edited). The tables are kept as a record of what changed.

@@ -42,22 +42,22 @@ A phase may not be marked done while a **critical** or **high** issue is open (s
 Mock conflicts are tracked in `docs/mocks/MOCK_INVENTORY.md` (M1 to M22) and their decisions in `docs/DECISIONS.md`, not here.
 | KI-030 | 2026-11-28 | Sources | There is no broad job search: jobs come only from companies the owner watches on Greenhouse, Lever or Ashby, and from jobs added by hand (D-056). Many Indian companies use none of the three | medium | accepted (D-056); alert emails in Phase 12 | 12 |
 | KI-031 | 2026-11-28 | Sources | Nothing ran on a schedule | medium | fixed in Phase 8; the schedule is off until configured (KI-055) | 8 |
-| KI-032 | 2026-11-28 | Sources | Last run, jobs read and errors are now shown; the banner still does not say how many jobs a recovered source added (FR-031) | low | open (part fixed) | 13 |
-| KI-033 | 2026-11-28 | Jobs | The Company tab has no watching-since date, latest signal or alert switch (FR-040) | low | open | 13 |
-| KI-034 | 2026-11-28 | Jobs | Pay in another currency is shown as written, not converted to rupees (FR-043) | low | open: not built in Phase 8 | 13 |
-| KI-035 | 2026-11-28 | Jobs | A posting that says only "Remote", with no country, is kept although it may be for another country | low | open: not built in Phase 8 | 13 |
-| KI-036 | 2026-11-28 | Trust | A personal phone number without WhatsApp, or a post with no company contact at all, has no rule of its own (part of FR-053) | medium | open: not built in Phase 8 | 13 |
-| KI-037 | 2026-11-28 | Trust | The AI description check does not run for jobs added by hand | low | open | 13 |
+| KI-032 | 2026-11-28 | Sources | Last run, jobs read and errors are now shown; the banner still does not say how many jobs a recovered source added (FR-031) | low | accepted | - |
+| KI-033 | 2026-11-28 | Jobs | The Company tab has no watching-since date, latest signal or alert switch (FR-040) | low | fixed 29 Nov (Phase 13) | 13 |
+| KI-034 | 2026-11-28 | Jobs | Pay in another currency is shown as written, not converted to rupees (FR-043) | low | accepted | - |
+| KI-035 | 2026-11-28 | Jobs | A posting that says only "Remote", with no country, is kept although it may be for another country | low | accepted | - |
+| KI-036 | 2026-11-28 | Trust | A personal phone number without WhatsApp, or a post with no company contact at all, has no rule of its own (part of FR-053) | medium | fixed 29 Nov (Phase 13) | 13 |
+| KI-037 | 2026-11-28 | Trust | The AI description check does not run for jobs added by hand | low | open | later |
 | KI-038 | 2026-11-28 | Trust | Jobs showed no badge after a rules change until fetched; scheduled runs fetch hourly once switched on | low | fixed in Phase 8 (with the schedule) | 8 |
-| KI-039 | 2026-11-28 | Jobs | A job added by hand is not merged with the same job later read from a board, and cannot be deleted (only set aside) | low | open | 13 |
+| KI-039 | 2026-11-28 | Jobs | A job added by hand is not merged with the same job later read from a board, and cannot be deleted (only set aside) | low | accepted | - |
 | KI-040 | 2026-11-28 | Companies | A board guessed from a company's name can belong to another company with that name. Sample job titles are shown to check before adding | low | accepted; finder agent in Phase 10 | 10 |
-| KI-041 | 2026-11-28 | Companies | Boards are read inside the API process after adding or retrying: a restart in that moment drops the reading until the next one | low | open | 13 |
+| KI-041 | 2026-11-28 | Companies | Boards are read inside the API process after adding or retrying: a restart in that moment drops the reading until the next one | low | accepted | - |
 | KI-042 | 2026-11-28 | Database | The words of closed jobs are never trimmed, so the free database slowly fills | low | open | 14 |
 | KI-043 | 2026-11-28 | Add a job | A careers page that builds its text with JavaScript cannot be read from its link; the details are typed by hand | low | accepted | - |
 | KI-044 | 2026-11-28 | Tests | Three long browser tests have a longer time limit: two that visit every screen (about 80 seconds each alone) and the resume journey (about 36 seconds on 29 Nov 2026) | low | accepted | - |
-| KI-045 | 2026-11-29 | Companies | A company already listed keeps its name: removing it and adding it again with the same name in different capitals, or the same job board with another name, does not rename it (D-059) | low | open | 13 |
+| KI-045 | 2026-11-29 | Companies | A company already listed keeps its name: removing it and adding it again with the same name in different capitals, or the same job board with another name, does not rename it (D-059) | low | accepted | - |
 | KI-046 | 2026-11-29 | Sources and memory | The screen said rules filter jobs before they did | medium | fixed in Phase 7 | 7 |
-| KI-047 | 2026-11-29 | Tests | On the founder's computer (7.9 GB memory, little free) the Jobs browser tests fail when two or three run at once: requests are not answered in time. One at a time, all 276 browser tests passed (274 in one run; a keyboard test on rerun; the resume test after its longer limit). Phase 8 run (29 Nov 2026): 278 tests one at a time, 265 passed in one go while the computer slept for part of it; the other 13 passed on rerun after two screen links and the pictures were corrected, and the resume wait raised to 20 seconds. The cause of the slowness is not proven | medium | open; compare with GitHub's checks | 8 |
+| KI-047 | 2026-11-29 | Tests | On the founder's computer (7.9 GB memory, little free) the Jobs browser tests fail when two or three run at once: requests are not answered in time. One at a time, all 276 browser tests passed (274 in one run; a keyboard test on rerun; the resume test after its longer limit). Phase 8 run (29 Nov 2026): 278 tests one at a time, 265 passed in one go while the computer slept for part of it; the other 13 passed on rerun after two screen links and the pictures were corrected, and the resume wait raised to 20 seconds. The cause of the slowness is not proven | medium | accepted: the tests run one at a time on this computer | - |
 | KI-048 | 2026-11-29 | Scoring | The two passes often differ by 5 or more, even with the same model (30 and 22 in a real run), so many scores may be marked "unsure" | medium | open: review after real labels | 13 |
 | KI-049 | 2026-11-29 | Scoring | The judge model hits its free limit quickly and the main model is used twice, which uses its allowance faster | low | open | 12 |
 | KI-050 | 2026-11-29 | Search | The similarity floor (0.58) was measured on 13 recorded posts; it may need tuning on real jobs | low | open | 13 |
@@ -66,14 +66,14 @@ Mock conflicts are tracked in `docs/mocks/MOCK_INVENTORY.md` (M1 to M22) and the
 | KI-053 | 2026-11-29 | Scoring | Scores and the acceptance test have not run on the founder's real profile and jobs; 26 labels are needed for a pass or fail | medium | open (founder) | 16 |
 | KI-054 | 2026-11-29 | Alerts | Push has been tested with a stand-in only: no real device has received an alert | medium | open (founder: set keys and try a phone) | 16 |
 | KI-055 | 2026-11-29 | Schedule | The GitHub schedule is off: it needs a production database, Redis and secrets (Phase 15). Each run downloads the search model again, so 15 runs a day may use most of GitHub's free minutes | medium | open | 15 |
-| KI-056 | 2026-11-29 | Offline | The app does not keep screens for offline reading (E-33) | low | open | 13 |
+| KI-056 | 2026-11-29 | Offline | Without a connection NxtRole shows its offline page. It does not show the last loaded screens read-only (FR-214): that would keep personal data on the device | low | open: decision in Phase 15 | 15 |
 | KI-057 | 2026-11-29 | Radar | The company hiring-signal radar (FR-034) is not built; the fresh-job radar is | medium | open | - |
 | KI-058 | 2026-11-29 | Fresh jobs | "Make pack" is not offered until application packs exist | low | fixed (Phase 10) | 10 |
 | KI-059 | 2026-11-29 | Tax | The surcharge, rebate and marginal relief figures were not read on incometaxindia.gov.in (the site refused automated reading). Slabs and the standard deduction were read in the government's Budget documents | medium | open (founder: check once on the official site) | 16 |
 | KI-060 | 2026-11-29 | Tax | Only the tax table for FY 2026-27 exists. Add a file after each Budget; until then a later year shows no estimate | low | open (yearly) | 16 |
 | KI-061 | 2026-11-29 | Offers | The in-hand estimate takes fixed pay as paid out: employer PF or gratuity inside it, tax on variable pay and state-specific professional tax are not worked out (stated on screen) | low | accepted | - |
 | KI-062 | 2026-11-29 | AI | Follow-up drafts, offer clauses, interview answers and coach wording have been tested with a stand-in only, not with the real models | medium | open (founder: try each once with the Groq key) | 16 |
-| KI-063 | 2026-11-29 | Coach | The weekly coach does not yet compare resume versions or referrals, although both are now recorded | low | open | 13 |
+| KI-063 | 2026-11-29 | Coach | The coach compares referrals and packs now. It cannot compare resume versions: applications do not record which resume file was sent | low | accepted | - |
 | KI-064 | 2026-11-29 | Pipeline | Cards are read all at once (no paging); fine for one person's hundreds of applications | low | accepted | - |
 | KI-065 | 2026-11-29 | Research | Pages that need JavaScript, or refuse automated reading, give little; the brief then says "Not found" | low | accepted | - |
 | KI-066 | 2026-11-29 | Agents | Runs happen in the API process after the answer. A host that stops the process early leaves them waiting until retried or the next scheduled run; the checkpointer on a pooled database is unchecked | medium | open | 15 |
@@ -93,3 +93,8 @@ Mock conflicts are tracked in `docs/mocks/MOCK_INVENTORY.md` (M1 to M22) and the
 | KI-080 | 2026-11-29 | Calendar | An event deleted inside Google Calendar is made again only when its round changes | low | accepted | - |
 | KI-081 | 2026-11-29 | Security | The browser's push `auth` key is stored unencrypted, unlike the Phase 1 design | low | open | 14 |
 | KI-082 | 2026-11-29 | Gmail | Unclear replies are not sorted by AI (D-066): more of them wait for you | low | accepted | - |
+| KI-083 | 2026-11-29 | Prepare | Interview research does not gather public interview reports (FR-149 asks for links) | low | open | later |
+| KI-084 | 2026-11-29 | Landing | The 3D view of the tour is not built; step cards are shown (D-018) | low | open | later |
+| KI-085 | 2026-11-29 | Legal | Terms, Privacy and About words were written by Claude Code and have not been reviewed by the founder or a lawyer | medium | open (founder: read before launch) | 16 |
+| KI-086 | 2026-11-29 | Radar | A careers page that changes small things (counters, dates) can show "Their careers page changed" | low | accepted | - |
+| KI-087 | 2026-11-29 | Speed | On a very slow network (1.6 Mbps) screens behind the sign-in show their content after 3.3 to 3.8 s, over the 2 s target (NFR-PERF-01). On ordinary 4G it is about 2 s. Going further needs less script or server-drawn screens | medium | open | 14 |

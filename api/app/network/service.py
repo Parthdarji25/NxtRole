@@ -13,6 +13,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.applications import service as pipeline
+from app.applications.models import Application
 from app.brief.build import STRONG
 from app.core.errors import AppError
 from app.history.snapshot import not_found
@@ -85,14 +86,19 @@ async def remove_all(db: AsyncSession, user_id: uuid.UUID) -> int:
     return len(result.all())
 
 
-async def top_matches(db: AsyncSession, user_id: uuid.UUID) -> list[listing.Row]:
-    """The best open matches that are not hidden, risky or already applied to."""
+async def top_matches(
+    db: AsyncSession, user_id: uuid.UUID, cards: Sequence[Application] | None = None
+) -> list[listing.Row]:
+    """The best open matches that are not hidden, risky or already applied to. `cards` are
+    the owner's applications, when the caller has them already."""
     hidden = await safety.hidden_rules(db, user_id)
     active = await rules.active(db, user_id)
     rule_hidden = rule_filter.hidden(user_id, active) if active else None
     statement = listing.scope(listing.base(user_id), listing.Filters(), hidden, rule_hidden)
     score = statement.selected_columns.score
-    applied = [card.job_id for card in await pipeline.shown(db, user_id) if card.stage != "saved"]
+    if cards is None:
+        cards = await pipeline.shown(db, user_id)
+    applied = [card.job_id for card in cards if card.stage != "saved"]
     statement = (
         statement.where(
             score >= STRONG,
@@ -139,7 +145,12 @@ def person(contact: Contact) -> Person:
     )
 
 
-async def network(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> Network:
+async def network(
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    now: datetime,
+    cards: Sequence[Application] | None = None,
+) -> Network:
     contacts = (
         await db.scalars(
             select(Contact)
@@ -149,7 +160,7 @@ async def network(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> Networ
     ).all()
     matches = []
     unknown: list[str] = []
-    for row in await top_matches(db, user_id):
+    for row in await top_matches(db, user_id, cards):
         people = at_company(contacts, row.company)
         if not people:
             if row.company not in unknown:

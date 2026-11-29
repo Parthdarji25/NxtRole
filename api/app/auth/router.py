@@ -98,10 +98,10 @@ async def login(
     return SignedIn(access_token=granted.access_token, user=UserOut.model_validate(user))
 
 
-@router.post("/refresh", response_model=AccessToken, dependencies=[CsrfChecked])
+@router.post("/refresh", response_model=SignedIn, dependencies=[CsrfChecked])
 async def refresh(
     response: Response, auth: Auth, visitor: CurrentVisitor, token: RefreshCookie = None
-) -> AccessToken:
+) -> SignedIn:
     try:
         granted = await auth.refresh(token, visitor)
     except AppError as error:
@@ -109,7 +109,8 @@ async def refresh(
         raise
     if granted.refresh_token is not None:
         set_refresh_cookie(response, granted.refresh_token)
-    return AccessToken(access_token=granted.access_token)
+    assert granted.user is not None  # noqa: S101  (a granted refresh names its owner)
+    return SignedIn(access_token=granted.access_token, user=UserOut.model_validate(granted.user))
 
 
 @router.post("/logout", status_code=204, dependencies=[CsrfChecked])

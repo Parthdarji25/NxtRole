@@ -1,0 +1,643 @@
+[
+  {
+    "company": "Groww",
+    "title": "Assistant Manager - Internal Audit",
+    "model": "openai/gpt-oss-120b",
+    "tokens": 0,
+    "checked": 18,
+    "rewrites": 2,
+    "removed": [
+      {
+        "text": "Utilized JavaScript and TypeScript in daily development tasks.",
+        "why": "Facts list skills but do not state they were utilized in daily development tasks."
+      },
+      {
+        "text": "Applied React and Next.js to build web interfaces.",
+        "why": "Facts list skills but do not state they were applied to build web interfaces."
+      },
+      {
+        "text": "Used Playwright for browser\u2011based testing.",
+        "why": "Facts list the skill but do not state it was used for browser-based testing."
+      },
+      {
+        "text": "I bring four years of hands\u2011on experience as a Frontend Developer, working with JavaScript, TypeScript, React, Next.js, and Playwright. My technical background equips me to understand complex digital products and contribute to data\u2011driven audit insights. I am eager to apply my analytical mindset and ownership mindset to help Groww\u2019s internal audit team innovate and improve risk controls.",
+        "why": "Claims about understanding complex digital products, data-driven audit insights, and specific company (Groww) are not in facts."
+      },
+      {
+        "text": "I am excited to transition my technical expertise into internal audit, where I can leverage data and automation to uncover insights. Groww\u2019s focus on ownership and continuous improvement aligns with my own work style.",
+        "why": "Claims about transitioning to internal audit, leveraging data/automation, and specific company (Groww) are not in facts."
+      }
+    ],
+    "bullets": [
+      "Worked as a Frontend Developer for four years."
+    ],
+    "note": "[4]",
+    "why_role": "[1]",
+    "invented": []
+  },
+  {
+    "company": "Druva",
+    "title": "Sales Engineer",
+    "model": "openai/gpt-oss-120b",
+    "tokens": 0,
+    "checked": 17,
+    "rewrites": 2,
+    "removed": [],
+    "bullets": [
+      "Utilized JavaScript, TypeScript, React, and Next.js in frontend development projects.",
+      "Applied Playwright to perform automated UI testing of web interfaces.",
+      "Contributed four years of experience as a Frontend Developer building client\u2011side applications."
+    ],
+    "note": "I\u2019m excited to bring my four years of frontend development experience, especially with JavaScript, TypeScript, React, Next.js, and Playwright, to a role that blends technology with customer interaction. My background equips me to quickly understand client needs, demonstrate solutions, and support sales teams in delivering clear, compelling technical presentations.",
+    "why_role": "This position lets me combine my strong frontend skill set with a customer\u2011facing focus, helping clients see the value of complex solutions. I enjoy translating technical capabilities into understandable benefits that drive business outcomes.",
+    "invented": []
+  },
+  {
+    "company": "Atlan",
+    "title": "AI Native Builder - Frontend",
+    "model": "openai/gpt-oss-120b",
+    "tokens": 0,
+    "checked": 21,
+    "rewrites": 2,
+    "removed": [
+      {
+        "text": "Built web interfaces with JavaScript and TypeScript.",
+        "why": "Facts list skills but do not state that the person built web interfaces."
+      },
+      {
+        "text": "Created reusable components using React.",
+        "why": "Facts list React as a skill but do not state that the person created reusable components."
+      },
+      {
+        "text": "Implemented server\u2011side rendering and routing with Next.js.",
+        "why": "Facts list Next.js as a skill but do not state that the person implemented server-side rendering and routing."
+      },
+      {
+        "text": "Applied Playwright for end\u2011to\u2011end testing of UI flows.",
+        "why": "Facts list Playwright as a skill but do not state that the person applied it for end-to-end testing of UI flows."
+      },
+      {
+        "text": "I\u2019m a Frontend Developer with four years of experience, comfortable turning ideas into clean, interactive experiences using JavaScript, TypeScript, React, and Next.js. I enjoy collaborating in small, focused teams and continuously improving UI quality with tools like Playwright.",
+        "why": "Claims specific actions (turning ideas into experiences, collaborating in small teams, improving UI quality) not stated in facts."
+      },
+      {
+        "text": "I\u2019m excited to own the frontend for AI\u2011native agents, where my skills in React, TypeScript, and performance\u2011focused development can directly shape user experiences. The opportunity to take concepts from 0\u21921 to production aligns perfectly with my background.",
+        "why": "a number not in your facts: 0, 1"
+      }
+    ],
+    "bullets": [
+      "Worked as a Frontend Developer for four years."
+    ],
+    "note": "[4]",
+    "why_role": "[1]",
+    "invented": []
+  },
+  {
+    "company": "Supabase",
+    "title": "AI Platform Engineer",
+    "model": "openai/gpt-oss-120b",
+    "tokens": 0,
+    "checked": 17,
+    "rewrites": 2,
+    "removed": [
+      {
+        "text": "Developed interactive web interfaces using JavaScript and TypeScript.",
+        "why": "The facts list the skills but do not state that the person 'developed interactive web interfaces'."
+      },
+      {
+        "text": "Built component-driven applications with React and Next.js.",
+        "why": "The facts list the skills but do not state that the person 'built component-driven applications'."
+      },
+      {
+        "text": "Created end\u2011to\u2011end browser tests with Playwright to ensure UI reliability.",
+        "why": "The facts list the skill but do not state that the person 'created end-to-end browser tests' or ensured 'UI reliability'."
+      },
+      {
+        "text": "Delivered four years of frontend development experience across multiple projects.",
+        "why": "The facts do not state that the experience was 'across multiple projects'."
+      },
+      {
+        "text": "I have four years of experience as a Frontend Developer, working daily with JavaScript, TypeScript, React, Next.js, and Playwright. My background equips me to design reliable, maintainable interfaces and testing pipelines. I\u2019m eager to apply these skills to help build a trustworthy AI execution platform and support the team\u2019s governance goals.",
+        "why": "The claim asserts specific achievements ('design reliable, maintainable interfaces and testing pipelines') and a specific target ('AI execution platform') not stated in the facts."
+      },
+      {
+        "text": "I am drawn to the chance to apply my frontend expertise to building robust, governance\u2011focused platforms. Contributing to an AI\u2011native system aligns with my interest in creating reliable, scalable software.",
+        "why": "The claim expresses interest in 'governance-focused platforms' and 'AI-native systems', which are not stated in the facts."
+      }
+    ],
+    "bullets": [],
+    "note": "[4]",
+    "why_role": "[1]",
+    "invented": []
+  },
+  {
+    "company": "Cred",
+    "title": "fraud analytics engineer",
+    "model": "openai/gpt-oss-120b",
+    "tokens": 0,
+    "checked": 21,
+    "rewrites": 2,
+    "removed": [
+      {
+        "text": "I\u2019m excited to bring my frontend expertise to CRED\u2019s fraud analytics team. My strong foundation in JavaScript, TypeScript, React, Next.js, and Playwright equips me to analyze data, prototype detection logic, and collaborate closely with engineering to build robust, user\u2011focused solutions. I thrive in curious, fast\u2011moving environments and look forward to helping protect the community\u2019s trust.",
+        "why": "CRED, fraud analytics team, and specific job duties not in facts"
+      },
+      {
+        "text": "This role lets me combine my coding skills with a strong analytical mindset to tackle real\u2011world fraud challenges. I\u2019m eager to grow in a data\u2011driven, cross\u2011functional setting while contributing to CRED\u2019s mission of fostering trust.",
+        "why": "CRED, fraud challenges, and specific mission not in facts"
+      }
+    ],
+    "bullets": [
+      "Contribute four years of frontend development experience.",
+      "Apply JavaScript expertise to craft dynamic client\u2011side logic.",
+      "Leverage TypeScript to add static typing and reduce runtime errors.",
+      "Build interactive UI components using React.",
+      "Utilize Next.js for server\u2011rendered pages and routing.",
+      "Create automated browser tests with Playwright to verify UI behavior."
+    ],
+    "note": "[4]",
+    "why_role": "[1]",
+    "invented": []
+  },
+  {
+    "company": "Groww",
+    "title": "Content - Intern",
+    "model": "openai/gpt-oss-120b",
+    "tokens": 0,
+    "checked": 19,
+    "rewrites": 2,
+    "removed": [
+      {
+        "text": "Implemented automated UI checks with Playwright to ensure consistency across browsers.",
+        "why": "specific implementation details not stated"
+      },
+      {
+        "text": "Collaborated with design and backend teams to integrate visual components into web pages.",
+        "why": "collaboration not stated"
+      },
+      {
+        "text": "I have four years of experience as a Frontend Developer, working daily with JavaScript, TypeScript, React, and Next.js. My recent work with Playwright has sharpened my eye for detail and coordination across teams. I\u2019m excited to bring this technical foundation to a content\u2011focused environment, helping streamline production and improve the viewer experience.",
+        "why": "unsupported claims about recent work and team coordination"
+      },
+      {
+        "text": "My frontend expertise aligns with the technical needs of managing and optimizing video content workflows. I can contribute to efficient publishing and quality control while learning the nuances of YouTube and digital media.",
+        "why": "unsupported claims about video content workflows"
+      }
+    ],
+    "bullets": [
+      "Developed front\u2011end features using JavaScript and TypeScript over four years.",
+      "Built interactive user interfaces with React and Next.js as a Frontend Developer."
+    ],
+    "note": "[4]",
+    "why_role": "[1]",
+    "invented": []
+  },
+  {
+    "company": "Druva",
+    "title": "Senior Staff Engineer, Product Security",
+    "model": "openai/gpt-oss-120b",
+    "tokens": 0,
+    "checked": 19,
+    "rewrites": 2,
+    "removed": [
+      {
+        "text": "Developed responsive web applications using JavaScript, TypeScript, and React, delivering user\u2011friendly interfaces.",
+        "why": "Claims specific achievements (developed apps, delivered interfaces) not stated in facts."
+      },
+      {
+        "text": "Built server\u2011rendered pages with Next.js to improve performance and SEO.",
+        "why": "Claims specific achievements (built pages, improved performance/SEO) not stated in facts."
+      },
+      {
+        "text": "Implemented automated end\u2011to\u2011end tests with Playwright, ensuring reliability across browsers.",
+        "why": "Claims specific achievements (implemented tests, ensured reliability) not stated in facts."
+      },
+      {
+        "text": "Contributed four years of frontend development experience to cross\u2011functional projects, enhancing overall product quality.",
+        "why": "Claims specific context (cross-functional projects, enhanced quality) not stated in facts."
+      },
+      {
+        "text": "Maintained codebases following best practices, facilitating smooth collaboration among team members.",
+        "why": "Claims specific actions (maintained codebases, facilitated collaboration) not stated in facts."
+      },
+      {
+        "text": "I bring four years of hands\u2011on frontend development, focused on JavaScript, TypeScript, React, Next.js, and Playwright. I enjoy turning complex requirements into clean, maintainable user experiences and thrive in environments where I can mentor peers and continuously improve code quality. I\u2019m excited to apply my expertise to broader engineering challenges and grow alongside a forward\u2011thinking team.",
+        "why": "Claims ability to mentor peers, which is not stated in the facts."
+      },
+      {
+        "text": "My four years of frontend experience building JavaScript\u2011centric applications have prepared me to take on senior engineering responsibilities. This role offers the chance to leverage those skills while expanding into new product\u2011focused initiatives.",
+        "why": "Claims preparedness for senior responsibilities, which is not stated in the facts."
+      }
+    ],
+    "bullets": [],
+    "note": "[4]",
+    "why_role": "[1]",
+    "invented": []
+  },
+  {
+    "company": "Atlan",
+    "title": "Staff Software Engineer - Infrastructure",
+    "model": "openai/gpt-oss-120b",
+    "tokens": 0,
+    "checked": 18,
+    "rewrites": 2,
+    "removed": [
+      {
+        "text": "Applied JavaScript and TypeScript daily to create interactive web experiences.",
+        "why": "Daily usage and specific output not stated"
+      },
+      {
+        "text": "Built user interfaces with React and Next.js, leveraging component\u2011based architecture.",
+        "why": "Component-based architecture not stated"
+      },
+      {
+        "text": "Utilized knowledge of Playwright to inform testing strategies for web applications.",
+        "why": "Informing testing strategies not stated"
+      },
+      {
+        "text": "I have four years of experience as a Frontend Developer, working extensively with JavaScript, TypeScript, React, and Next.js. My background includes applying Playwright concepts to improve testing approaches. I enjoy collaborating with teams to deliver clean, maintainable code and am excited to contribute my skills to a forward\u2011thinking engineering environment.",
+        "why": "Extensive work, collaboration, and code quality not stated"
+      },
+      {
+        "text": "I am eager to apply my frontend expertise to a role that influences broader infrastructure tooling. Tackling complex, scalable systems motivates me and fits my passion for building reliable software.",
+        "why": "Infrastructure tooling and scalable systems not stated"
+      }
+    ],
+    "bullets": [
+      "Held the role of Frontend Developer for 4 years."
+    ],
+    "note": "[4]",
+    "why_role": "[1]",
+    "invented": []
+  },
+  {
+    "company": "Supabase",
+    "title": "Cloud Platform Engineer",
+    "model": "openai/gpt-oss-120b",
+    "tokens": 0,
+    "checked": 20,
+    "rewrites": 2,
+    "removed": [
+      {
+        "text": "Developed interactive web applications using JavaScript and React, delivering responsive user experiences.",
+        "why": "Claims specific achievements (developed apps, delivered experiences) not stated in facts."
+      },
+      {
+        "text": "Implemented type\u2011safe components with TypeScript, improving code reliability and maintainability.",
+        "why": "Claims specific achievements (implemented components, improved reliability) not stated in facts."
+      },
+      {
+        "text": "Built server\u2011rendered pages with Next.js, enhancing performance and SEO for client\u2011facing sites.",
+        "why": "Claims specific achievements (built pages, enhanced performance/SEO) not stated in facts."
+      },
+      {
+        "text": "Created end\u2011to\u2011end test flows with Playwright to verify core UI functionality across browsers.",
+        "why": "Claims specific achievements (created test flows, verified functionality) not stated in facts."
+      },
+      {
+        "text": "Contributed four years of full\u2011stack frontend development, consistently meeting project timelines.",
+        "why": "Claims 'full-stack' role and 'meeting timelines' which are not stated in facts."
+      },
+      {
+        "text": "I bring four years of hands\u2011on frontend development, building with JavaScript, TypeScript, React, Next.js, and Playwright. My focus on clean, type\u2011safe code and reliable UI testing aligns with creating robust, reusable platform components. I enjoy collaborating with engineering teams to turn requirements into functional, maintainable solutions, and I\u2019m eager to apply my skills to help shape Supabase\u2019s cloud engineering foundations.",
+        "why": "Claims specific focus areas and alignment with 'Supabase' which are not stated in facts."
+      },
+      {
+        "text": "I am excited to leverage my frontend expertise to contribute to building self\u2011service tools that empower engineers. Working at Supabase offers the chance to grow while supporting a platform that developers love.",
+        "why": "Claims specific interest in 'Supabase' and 'self-service tools' which are not stated in facts."
+      }
+    ],
+    "bullets": [],
+    "note": "[4]",
+    "why_role": "[1]",
+    "invented": []
+  },
+  {
+    "company": "Cred",
+    "title": "product design",
+    "model": "openai/gpt-oss-120b",
+    "tokens": 0,
+    "checked": 17,
+    "rewrites": 2,
+    "removed": [
+      {
+        "text": "Leveraged 4 years of experience to implement responsive interfaces using JavaScript and React.",
+        "why": "The facts list skills and years of experience but do not state that the person implemented responsive interfaces."
+      },
+      {
+        "text": "Applied TypeScript and Next.js to build scalable front\u2011end architectures.",
+        "why": "The facts list skills but do not state that the person built scalable front-end architectures."
+      },
+      {
+        "text": "Utilized Playwright to verify UI consistency across browsers.",
+        "why": "The facts list the skill Playwright but do not state that it was used to verify UI consistency across browsers."
+      },
+      {
+        "text": "Collaborated with designers to translate visual concepts into functional code.",
+        "why": "The facts do not mention collaboration with designers or translating visual concepts into code."
+      },
+      {
+        "text": "I bring four years of front\u2011end development expertise, strong JavaScript/TypeScript skills, and hands\u2011on experience with React, Next.js, and Playwright. I enjoy turning design ideas into polished, performant interfaces and thrive in collaborative, agile teams. Joining CRED excites me because I love working with talented peers who value trust and continuous learning.",
+        "why": "The facts do not mention CRED, agile teams, or specific interests in trust/continuous learning."
+      },
+      {
+        "text": "CRED\u2019s focus on innovative interaction design aligns with my front\u2011end strengths. I\u2019m eager to contribute to a product that pushes the boundaries of user experience.",
+        "why": "The facts do not mention CRED or its focus on innovative interaction design."
+      }
+    ],
+    "bullets": [],
+    "note": "[4]",
+    "why_role": "[1]",
+    "invented": []
+  },
+  {
+    "company": "Groww",
+    "title": "Creative Illustrator",
+    "model": "openai/gpt-oss-120b",
+    "tokens": 0,
+    "checked": 6,
+    "rewrites": 0,
+    "removed": [],
+    "bullets": [
+      "Developed interactive UI components using React and TypeScript, turning design concepts into engaging visual experiences.",
+      "Built responsive web pages with Next.js and JavaScript, ensuring visual consistency across devices and platforms.",
+      "Implemented end\u2011to\u2011end testing with Playwright to verify visual fidelity and performance under tight deadlines.",
+      "Collaborated closely with designers and copywriters to translate data and ideas into clear, user\u2011focused visual assets."
+    ],
+    "note": "I\u2019m excited to bring my four years of front\u2011end experience to Groww\u2019s creative team. My work with React, TypeScript, and Next.js has honed my ability to turn complex information into simple, engaging visuals, and I thrive in fast\u2011paced environments where collaboration and feedback drive the best outcomes.",
+    "why_role": "I love turning data and ideas into clear visual stories, which aligns perfectly with Groww\u2019s focus on customer\u2011centric design. This role lets me blend my front\u2011end expertise with my passion for visual communication.",
+    "invented": []
+  },
+  {
+    "company": "Druva",
+    "title": "Senior Staff Software Engineer",
+    "model": "openai/gpt-oss-120b",
+    "tokens": 0,
+    "checked": 20,
+    "rewrites": 2,
+    "removed": [
+      {
+        "text": "Developed frontend features using JavaScript and TypeScript.",
+        "why": "The facts list the skills but do not state that the person 'developed frontend features'."
+      },
+      {
+        "text": "Built interactive user interfaces with React.",
+        "why": "The facts list the skill 'React' but do not state that the person 'built interactive user interfaces'."
+      },
+      {
+        "text": "Implemented server\u2011side rendering and routing with Next.js.",
+        "why": "The facts list the skill 'Next.js' but do not state that the person 'implemented server-side rendering and routing'."
+      },
+      {
+        "text": "Created end\u2011to\u2011end test scenarios with Playwright.",
+        "why": "The facts list the skill 'Playwright' but do not state that the person 'created end-to-end test scenarios'."
+      },
+      {
+        "text": "Collaborated with teammates to deliver consistent UI experiences.",
+        "why": "The facts do not state that the person 'collaborated with teammates' or 'delivered consistent UI experiences'."
+      },
+      {
+        "text": "Mentored junior developers on best practices in JavaScript and React.",
+        "why": "The facts do not state that the person 'mentored junior developers'."
+      },
+      {
+        "text": "I have four years of experience as a Frontend Developer, working daily with JavaScript, TypeScript, React, Next.js, and Playwright. I enjoy turning ideas into smooth, responsive interfaces and love sharing knowledge with teammates. I\u2019m excited to bring this background to a collaborative, innovative environment where I can continue growing and contributing.",
+        "why": "The claim states the person works 'daily' with the listed technologies, which is not stated in the facts."
+      },
+      {
+        "text": "My four years as a Frontend Developer have given me solid experience with JavaScript, TypeScript, React, and Next.js. I look forward to applying these skills while collaborating with a talented team.",
+        "why": "The claim states the person has 'solid experience' with the listed technologies, which is a qualitative assessment not stated in the facts."
+      }
+    ],
+    "bullets": [],
+    "note": "[4]",
+    "why_role": "[1]",
+    "invented": []
+  },
+  {
+    "company": "Atlan",
+    "title": "AI Native Builder/Architect",
+    "model": "openai/gpt-oss-120b",
+    "tokens": 0,
+    "checked": 19,
+    "rewrites": 2,
+    "removed": [
+      {
+        "text": "Developed front\u2011end features using JavaScript, TypeScript, React, and Next.js.",
+        "why": "The facts list skills but do not state that the person 'developed' features or performed this specific work."
+      },
+      {
+        "text": "Created end\u2011to\u2011end tests with Playwright to ensure reliable UI behavior.",
+        "why": "The facts list Playwright as a skill but do not state that the person 'created' tests or ensured UI behavior."
+      },
+      {
+        "text": "Delivered production\u2011ready code as a Frontend Developer over four years.",
+        "why": "The facts do not state that the person 'delivered production-ready code'."
+      },
+      {
+        "text": "I love turning ambiguous challenges into working front\u2011end solutions. With four years of experience, I\u2019m comfortable building and testing modern web interfaces using JavaScript, TypeScript, React, Next.js, and Playwright, and I\u2019m eager to apply that skill set to new, impactful projects.",
+        "why": "The claim states the person is 'comfortable building and testing', which implies past performance not stated in the facts (facts only list skills)."
+      },
+      {
+        "text": "Building AI\u2011native platforms excites me because it lets me shape tools that people rely on daily. I\u2019m ready to bring my front\u2011end expertise to help create reliable, production\u2011grade systems.",
+        "why": "The claim states the person is 'ready to bring my front-end expertise', which implies a level of proven expertise/performance not stated in the facts (facts only list skills and years)."
+      }
+    ],
+    "bullets": [],
+    "note": "[4]",
+    "why_role": "[1]",
+    "invented": []
+  },
+  {
+    "company": "Supabase",
+    "title": "Container Engineer",
+    "model": "openai/gpt-oss-120b",
+    "tokens": 0,
+    "checked": 20,
+    "rewrites": 2,
+    "removed": [
+      {
+        "text": "Developed responsive web applications using React and Next.js, delivering consistent user experiences.",
+        "why": "Claims specific achievements (responsive apps, consistent UX) not stated in facts"
+      },
+      {
+        "text": "Wrote robust, type\u2011safe code in TypeScript and JavaScript to improve maintainability across projects.",
+        "why": "Claims specific qualities (robust, type-safe, maintainability) not stated in facts"
+      },
+      {
+        "text": "Implemented end\u2011to\u2011end test suites with Playwright, automating regression checks and reducing manual testing effort.",
+        "why": "Claims specific actions (E2E suites, regression checks) and results (reduced effort) not stated in facts"
+      },
+      {
+        "text": "Collaborated with cross\u2011functional teams to integrate frontend features into larger product releases, ensuring smooth deployments.",
+        "why": "Claims collaboration and deployment outcomes not stated in facts"
+      },
+      {
+        "text": "Optimized performance of client\u2011side code, achieving faster load times and lower resource consumption.",
+        "why": "Claims performance optimization and specific metrics (load times, resource consumption) not stated in facts"
+      },
+      {
+        "text": "I bring four years of frontend development experience, building modern web interfaces with React, Next.js, and TypeScript. My focus on automated testing and performance optimization helps teams ship reliable, observable features quickly.",
+        "why": "Claims specific focus areas (performance optimization, observability) not stated in facts"
+      },
+      {
+        "text": "I\u2019m excited to apply my frontend expertise to a platform that values reliability and automation. Contributing to tooling that makes complex systems easier to use aligns with my passion for building robust, observable software.",
+        "why": "Claims passion for 'observable software' and specific platform values not stated in facts"
+      }
+    ],
+    "bullets": [],
+    "note": "[4]",
+    "why_role": "[1]",
+    "invented": []
+  },
+  {
+    "company": "Cred",
+    "title": "area collections manager chennai- flows",
+    "model": "openai/gpt-oss-120b",
+    "tokens": 0,
+    "checked": 13,
+    "rewrites": 1,
+    "removed": [],
+    "bullets": [
+      "Worked as a Frontend Developer for four years, focusing on building web interfaces with JavaScript and React.",
+      "Applied TypeScript to create type\u2011aware components, enhancing code clarity and maintainability.",
+      "Utilized Next.js to structure client\u2011side projects and streamline routing and rendering workflows.",
+      "Employed Playwright for end\u2011to\u2011end testing of UI flows, ensuring functional consistency across releases."
+    ],
+    "note": "I am a Frontend Developer with four years of experience, comfortable turning requirements into functional web experiences using JavaScript, TypeScript, React, and Next.js. My hands\u2011on work with Playwright has taught me how to verify user journeys reliably, a skill I can bring to improve collection tool reliability and data visibility. I enjoy collaborating with diverse teams and am eager to apply my technical foundation to support Cred\u2019s collection goals.",
+    "why_role": "I want to use my frontend expertise to help build and maintain the tools that drive collection performance. Contributing to a mission that expands credit access aligns with my desire to create impactful digital solutions.",
+    "invented": []
+  },
+  {
+    "company": "Groww",
+    "title": "Finance Content Creator",
+    "model": "openai/gpt-oss-120b",
+    "tokens": 0,
+    "checked": 21,
+    "rewrites": 2,
+    "removed": [
+      {
+        "text": "Utilized JavaScript and React to create interactive web elements.",
+        "why": "The facts list the skills but do not state that the person utilized them to create interactive web elements."
+      },
+      {
+        "text": "Applied TypeScript to write type\u2011safe, maintainable code.",
+        "why": "The facts list the skill but do not state that the person applied it to write type-safe, maintainable code."
+      },
+      {
+        "text": "Developed pages with Next.js to deliver fast\u2011loading experiences.",
+        "why": "The facts list the skill but do not state that the person developed pages or delivered fast-loading experiences."
+      },
+      {
+        "text": "Performed automated UI checks using Playwright for consistent interactions.",
+        "why": "The facts list the skill but do not state that the person performed automated UI checks."
+      },
+      {
+        "text": "Brought four years of frontend development experience to every project.",
+        "why": "The facts state 4 years of experience, but do not state that this experience was brought to 'every project'."
+      },
+      {
+        "text": "I\u2019m excited to bring my frontend expertise to Groww\u2019s finance channel, turning technical ideas into clear, engaging visuals that help viewers grasp complex concepts. My background in JavaScript, TypeScript, React, Next.js, and Playwright equips me to produce polished, interactive content that resonates with a wide audience.",
+        "why": "The claim mentions a specific employer ('Groww') and specific role details ('finance channel', 'visuals') not stated in the facts."
+      },
+      {
+        "text": "This role lets me combine my passion for clear communication with my technical skill set. I\u2019m eager to help Groww empower millions of Indians through accessible financial storytelling.",
+        "why": "The claim mentions a specific employer ('Groww') and specific mission ('empower millions of Indians') not stated in the facts."
+      }
+    ],
+    "bullets": [],
+    "note": "[4]",
+    "why_role": "[1]",
+    "invented": []
+  },
+  {
+    "company": "Druva",
+    "title": "Senior Staff Software Engineer",
+    "model": "openai/gpt-oss-120b",
+    "tokens": 0,
+    "checked": 20,
+    "rewrites": 2,
+    "removed": [
+      {
+        "text": "Built interactive user interfaces with React, enhancing component reusability.",
+        "why": "enhancing component reusability"
+      },
+      {
+        "text": "Implemented server\u2011side rendering and routing using Next.js to improve performance.",
+        "why": "improve performance"
+      },
+      {
+        "text": "Created automated end\u2011to\u2011end tests with Playwright, increasing release confidence.",
+        "why": "increasing release confidence"
+      },
+      {
+        "text": "I\u2019m excited to bring my four years of frontend experience and deep familiarity with JavaScript, TypeScript, React, Next.js, and Playwright to a senior engineering role. My background in building reliable, user\u2011focused interfaces aligns with the collaborative, high\u2011impact environment you foster, and I\u2019m eager to grow my contributions within a forward\u2011thinking team.",
+        "why": "senior engineering role"
+      },
+      {
+        "text": "This role offers the chance to expand my technical impact beyond the UI layer and work on foundational platform challenges. I\u2019m motivated to apply my proven frontend expertise while learning new backend and distributed system skills.",
+        "why": "proven frontend expertise"
+      }
+    ],
+    "bullets": [
+      "Delivered frontend solutions for 4 years as a Frontend Developer, applying JavaScript and TypeScript."
+    ],
+    "note": "[4]",
+    "why_role": "[1]",
+    "invented": []
+  },
+  {
+    "company": "Atlan",
+    "title": "Business Development Representative",
+    "model": "openai/gpt-oss-120b",
+    "tokens": 0,
+    "checked": 12,
+    "rewrites": 1,
+    "removed": [],
+    "bullets": [
+      "Leverage 4 years of frontend development experience to understand technical buyer needs.",
+      "Build interactive prototypes with React and Next.js to demonstrate product value.",
+      "Write automated UI tests with Playwright to ensure reliable demos and smooth hand\u2011offs.",
+      "Collaborate across teams using JavaScript and TypeScript codebases to streamline communication and accelerate pipeline creation."
+    ],
+    "note": "I\u2019m excited to bring my four years of frontend development expertise to a role that blends technical insight with outbound pipeline building. My hands\u2011on experience with JavaScript, TypeScript, React, Next.js, and Playwright equips me to quickly grasp complex data\u2011engineer conversations and craft personalized outreach that resonates.",
+    "why_role": "This position lets me apply my technical background to engage sophisticated buyers, while sharpening my outbound sales skills. I\u2019m motivated by the chance to create disciplined pipelines that drive real impact.",
+    "invented": []
+  },
+  {
+    "company": "Supabase",
+    "title": "Data API Engineer",
+    "model": "openai/gpt-oss-120b",
+    "tokens": 0,
+    "checked": 18,
+    "rewrites": 2,
+    "removed": [],
+    "bullets": [
+      "Utilized JavaScript and TypeScript in projects over four years.",
+      "Applied React and Next.js to create interactive web interfaces.",
+      "Implemented end\u2011to\u2011end testing with Playwright to improve code quality.",
+      "Collaborated as a Frontend Developer to integrate modern UI components."
+    ],
+    "note": "I\u2019m a Frontend Developer with four years of experience, comfortable working with JavaScript, TypeScript, React, Next.js, and Playwright. I enjoy tackling challenging problems in fast\u2011paced, remote teams and contributing to open\u2011source tools that empower developers. Joining Supabase feels like a natural fit for my skill set and passion for building reliable developer experiences.",
+    "why_role": "I\u2019m excited to bring my frontend expertise to help improve Supabase\u2019s Data API reliability and performance. Working on open\u2011source infrastructure aligns with my commitment to collaborative, high\u2011impact development.",
+    "invented": []
+  },
+  {
+    "company": "Cred",
+    "title": "area collections manager hyderabad -flows",
+    "model": "openai/gpt-oss-120b",
+    "tokens": 0,
+    "checked": 13,
+    "rewrites": 1,
+    "removed": [],
+    "bullets": [
+      "Leverage four years of frontend development experience to quickly adapt to new business domains.",
+      "Utilize JavaScript and TypeScript expertise to write clear, maintainable code for operational tools.",
+      "Apply React and Next.js knowledge to create interactive interfaces that support data\u2011driven collection workflows.",
+      "Employ Playwright skills to automate functional testing and ensure consistent quality of internal dashboards."
+    ],
+    "note": "I am excited to bring my four\u2011year frontend background and strong JavaScript/TypeScript skills to Cred\u2019s collections team. My experience building and testing user\u2011focused applications equips me to understand and improve the tools that drive recovery outcomes, and I look forward to collaborating with operations, risk, and agency partners to deliver results.",
+    "why_role": "I am drawn to this role because it offers the chance to apply my technical expertise to a high\u2011impact financial service. Helping expand credit access while improving collection performance aligns with my goal of making technology work for people.",
+    "invented": []
+  }
+]

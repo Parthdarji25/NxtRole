@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import CheckConstraint, ForeignKey, Index, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
@@ -40,6 +40,14 @@ class Company(Record, Base):
     feed_error: Mapped[str | None] = mapped_column(Text)
     # Jobs the board listed at the last good check.
     open_jobs: Mapped[int | None]
+    # The newest hiring signal seen by the daily radar (FR-034). Public information only.
+    signal_kind: Mapped[str | None] = mapped_column(Text)
+    signal_title: Mapped[str | None] = mapped_column(Text)
+    signal_url: Mapped[str | None] = mapped_column(Text)
+    signal_on: Mapped[date | None]
+    signals_checked_at: Mapped[datetime | None]
+    # A hash of the careers page's words, so that a change is noticed.
+    careers_hash: Mapped[str | None] = mapped_column(Text)
 
 
 class CompanyWatch(Record, Base):

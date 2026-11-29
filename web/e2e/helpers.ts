@@ -1,6 +1,7 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
-import { EMAILS, password, type Account } from "./accounts";
+import { emailFor, password, type Account } from "./accounts";
 import routes from "./routes.json" with { type: "json" };
 
 export type Route = {
@@ -22,16 +23,30 @@ export const THEMES = ["light", "dark"] as const;
  */
 export async function signIn(page: Page, account: Account = "owner"): Promise<void> {
   const response = await page.request.post("/api/auth/login", {
-    data: { email: EMAILS[account], password: password() },
+    data: { email: emailFor(account), password: password() },
   });
   expect(response.status()).toBe(200);
+}
+
+const isChromium = (page: Page) => page.context().browser()?.browserType().name() === "chromium";
+
+/** Only Chromium lets a test grant and read the clipboard. */
+export const CLIPBOARD = async (
+  { browserName }: { browserName: string },
+  provide: (permissions: string[]) => Promise<void>,
+) => provide(browserName === "chromium" ? ["clipboard-read", "clipboard-write"] : []);
+
+export async function expectCopied(page: Page, text: string): Promise<void> {
+  if (!isChromium(page)) return;
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(text);
 }
 
 /** Opens a page and waits until it is fully drawn. */
 export async function open(page: Page, path: string): Promise<void> {
   await page.goto(path, { waitUntil: "networkidle" });
-  // The placeholders are gone.
-  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+  // The placeholders are gone. A job board being read for the first time takes a while on
+  // a busy computer.
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 25_000 });
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -59,4 +74,26 @@ export function sideScroll(page: Page): Promise<number> {
   return page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
+}
+
+/**
+ * No accessibility problem and no sideways scrolling. The scan runs in Chromium only: it is
+ * heavy, and Firefox crashed with it on a computer short of memory.
+ */
+export async function accessibleAndNotWide(page: Page, where: string): Promise<void> {
+  // A screen still arriving has no title yet.
+  await expect(page).toHaveTitle(/NxtRole/);
+  await settled(page);
+  if (isChromium(page)) {
+    const result = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+      // Messages fade in and out; their colours are checked on the screens that show them.
+      .exclude("[data-sonner-toaster]")
+      .analyze();
+    expect(
+      result.violations.map((violation) => `${violation.id} ${violation.nodes[0]?.target}`),
+      where,
+    ).toEqual([]);
+  }
+  expect(await sideScroll(page), where).toBe(0);
 }

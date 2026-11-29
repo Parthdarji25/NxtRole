@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/layout";
 
 export const metadata: Metadata = { title: "Offline" };
 
-/** Shown by the installed app when there is no connection (the service worker arrives in Phase 8). */
+/** Shown by the service worker when a screen cannot be fetched. */
 export default function OfflinePage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-[720px] flex-col gap-7 px-5 py-8 md:px-10">

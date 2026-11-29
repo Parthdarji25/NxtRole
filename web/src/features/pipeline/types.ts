@@ -67,6 +67,15 @@ export type Board = {
   counts: { stage: Stage; count: number }[];
   summary: string;
   offers: number;
+  /** Cards Gmail moved that have not been acknowledged. */
+  gmail_moves?: GmailMove[];
+};
+
+export type GmailMove = {
+  email_id: string;
+  application_id: string;
+  company: string;
+  stage: Stage;
 };
 
 export type HistoryLine = {

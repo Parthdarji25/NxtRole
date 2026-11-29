@@ -12,6 +12,7 @@ export function CompaniesContainer() {
       <WatchedCompanies
         watches={companies.list}
         onPause={companies.pause}
+        onAlerts={companies.alerts}
         onRemove={companies.remove}
       />
       <AddCompany onFind={companies.find} onAdd={companies.add} />

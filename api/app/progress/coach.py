@@ -142,6 +142,8 @@ def numbers(sent: Sequence[stats.Sent]) -> str:
         ("By speed", stats.by_speed(sent)),
         ("By source", stats.by_source(sent)),
         ("By profile version", stats.by_profile(sent)),
+        ("By referral", stats.by_referral(sent)),
+        ("By pack", stats.by_pack(sent)),
     ):
         for group in groups:
             rate = f"{group.percent}% replied" if group.percent is not None else "too few"
@@ -260,6 +262,16 @@ async def coach(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> Coach:
                 rows=out(stats.by_source(sent)),
             ),
             CoachSection(
+                title="Referrals: whether you asked someone there",
+                note="From the people you marked as asked in Network",
+                rows=out(stats.by_referral(sent)),
+            ),
+            CoachSection(
+                title="Application packs: whether you tailored it",
+                note="A pack you approved for that job",
+                rows=out(stats.by_pack(sent)),
+            ),
+            CoachSection(
                 title="Which profile you applied with",
                 note="An early signal: small groups change quickly",
                 rows=out(stats.by_profile(sent)),
@@ -308,6 +320,8 @@ def _findings(sent: Sequence[stats.Sent]) -> list[Finding]:
         (stats.by_source(sent), "source"),
         (stats.by_speed(sent), "speed"),
         (stats.by_profile(sent), "profile"),
+        (stats.by_referral(sent), "referral"),
+        (stats.by_pack(sent), "pack"),
     ):
         pair = stats.best_and_worst(groups)
         if pair is None:
@@ -317,6 +331,8 @@ def _findings(sent: Sequence[stats.Sent]) -> list[Finding]:
             "source": f"{best.label} got you the most replies: {best.percent}%.",
             "speed": f"{best.label}: {best.percent}% replied.",
             "profile": f"{best.label} got more replies: {best.percent}%.",
+            "referral": f"{best.label}: {best.percent}% replied.",
+            "pack": f"{best.label}: {best.percent}% replied.",
         }
         found.append(
             Finding(

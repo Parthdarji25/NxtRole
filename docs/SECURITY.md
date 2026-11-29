@@ -293,6 +293,11 @@ If a key or token may have leaked: revoke or rotate it first (MCP token revoke, 
   page's security policy allows the Sentry address only when one is configured.
 - **Traces:** Langfuse receives task, prompt version, model, token counts, time and outcome. No prompt or answer text.
 
+### Phase 13: changes with a security side
+
+- A refresh returns the signed-in user's name and email along with the new token, to the same caller that already could ask for them.
+- The service worker stores only the public offline page and its stylesheet. No API answer and no personal screen is cached.
+
 ## Phase 3 note: what the web app does today
 
 - Scripts run only with the nonce of the current request. Styles allow `unsafe-inline` (the animation and toast libraries set style attributes); no outside style host is allowed.
