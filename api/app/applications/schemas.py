@@ -48,6 +48,10 @@ class Card(BaseModel):
     offer: OfferTerms | None
     # The reasons this card can be closed with now.
     closings: list[str]
+    # The newest change to the card came from an email, and can still be undone.
+    moved_by_gmail: bool = False
+    # Emails about this card that wait for the owner.
+    gmail_waiting: int = 0
 
 
 class StageCount(BaseModel):

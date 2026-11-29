@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from datetime import datetime
 
+import httpx
 from redis.exceptions import RedisError
 
 from app.ai.factory import create_transport
@@ -44,6 +45,7 @@ async def run_scheduled(
     redis = create_redis(settings.redis_url.get_secret_value())
     own_boards = SourceClient() if boards is None else None
     own_transport = create_transport(settings) if transport is None else None
+    google = httpx.AsyncClient()
     try:
         parts = pipeline.Parts(
             settings=settings,
@@ -56,6 +58,7 @@ async def run_scheduled(
             ai=ai,
             say=say,
             fetch_page=fetch_page,
+            google=google,
         )
         return await pipeline.run(parts, kind, now)
     except RedisError as error:
@@ -64,6 +67,7 @@ async def run_scheduled(
         say(f"Redis could not be reached ({type(error).__name__}). Nothing was run.")
         return 1
     finally:
+        await google.aclose()
         if own_boards is not None:
             await own_boards.close()
         if isinstance(own_transport, GroqTransport):

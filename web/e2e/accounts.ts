@@ -28,6 +28,9 @@ export const EMAILS = {
   /** Each asks questions, imports contacts and makes an MCP token. */
   "ask-desktop": "ask-desktop@example.com",
   "ask-phone": "ask-phone@example.com",
+  /** Each sets up the Gmail script and receives one job email. */
+  "gmail-desktop": "gmail-desktop@example.com",
+  "gmail-phone": "gmail-phone@example.com",
   /** One each for the account screen's pictures, so that each shows one device. */
   "desktop-light": "desktop-light@example.com",
   "desktop-dark": "desktop-dark@example.com",

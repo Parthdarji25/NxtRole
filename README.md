@@ -242,6 +242,16 @@ Every setting comes from an environment variable. The real files are never commi
   Switch the token off in Settings to disconnect. Cursor and VS Code setups are shown on the same screen.
 - After updating, run `uv sync` and `uv run alembic upgrade head` in `api/`, then restart both servers.
 
+## Gmail, Google Calendar and error reports (Phase 12)
+
+- **Gmail script:** Settings, Connections shows a script for your own Google account. It reads (never changes) job emails: alerts add jobs, a
+  clear rejection or interview invite moves the card with Undo, and anything unclear waits for you. No AI reads your email. It needs a public web
+  address, so it works after deployment.
+- **Google Calendar:** interview rounds appear in your calendar, with no guests invited.
+- **Sentry and Langfuse** are optional and receive no personal data.
+- After updating, run `uv sync`, `uv run python -m app.cli setup-local` and `uv run alembic upgrade head` in `api/`, and `pnpm install` in
+  `web/`, then restart both. Setup steps: `docs/DEPLOYMENT.md`, "Phase 12".
+
 ## Application packs, Studio, resume and interview prep (Phase 10)
 
 - On a job's page, **Make application pack** writes resume lines, a short note and screening answers from your approved facts only. Every line is

@@ -5,7 +5,7 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
 from app.applications import board, service
@@ -24,8 +24,11 @@ from app.core.deps import CurrentUser, SignedInUser
 from app.core.idempotency import IdempotencyKeyHeader
 from app.core.once import once
 from app.history.models import Event
+from app.integrations.calendar.sync import after_change
 
-router = APIRouter(prefix="/api/applications", tags=["pipeline"])
+router = APIRouter(
+    prefix="/api/applications", tags=["pipeline"], dependencies=[Depends(after_change)]
+)
 
 
 async def _changed(

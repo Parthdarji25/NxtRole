@@ -6,7 +6,8 @@ starts with "pipeline-" get one application sent eight days ago, so that a follo
 Accounts whose name starts with "studio-" get an approved profile and one job with an
 interview in two days, so that a pack and interview preparation can be made. Accounts whose
 name starts with "ask-" get an application and a strong match at the same company, for Ask,
-Network and Connections.
+Network and Connections. Accounts whose name starts with "gmail-" get one application, for the
+Gmail script.
 AI is a stand-in with scripted answers, and job boards answer with recorded responses, so no
 request leaves this computer. Uploads go to a temporary folder. Test code only.
 """
@@ -25,6 +26,7 @@ from typing import Any
 import uvicorn
 from alembic import command
 from alembic.config import Config
+from cryptography.fernet import Fernet
 from psycopg import sql
 from pydantic import SecretStr
 from sqlalchemy import select
@@ -393,6 +395,8 @@ def prepare(storage: Path) -> Settings:
         # The stand-in AI needs no real key; these switch the AI features on.
         groq_api_key=SecretStr("browser-tests-only"),
         groq_zdr_confirmed_on=date(2026, 11, 1),
+        app_encryption_key=SecretStr(Fernet.generate_key().decode()),
+        public_url="http://127.0.0.1:3100",
         ai_requests_per_minute=10_000,
         ai_requests_per_day=100_000,
         ai_tokens_per_minute=10_000_000,
@@ -416,7 +420,7 @@ async def seed(settings: Settings) -> None:
                 recovery_code_hash=await passwords.hash_recovery_code(code),
             )
             session.add(user)
-            if email.startswith("pipeline-"):
+            if email.startswith(("pipeline-", "gmail-")):
                 await session.flush()
                 await quiet_application(session, user.id, email.split("@")[0])
             if email.startswith("studio-"):

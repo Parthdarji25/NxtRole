@@ -18,9 +18,10 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
 
+import httpx
 import structlog
 from redis.asyncio import Redis
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -36,6 +37,8 @@ from app.companies.models import CompanyWatch
 from app.config import Settings
 from app.core.time import IST
 from app.db.session import set_current_user
+from app.integrations.calendar import sync as calendar
+from app.integrations.models import InboundEmail
 from app.jobs import listing
 from app.jobs.fetch import Report, run_fetch
 from app.jobs.models import Job
@@ -87,6 +90,8 @@ class Parts:
     sleep: Callable[[float], Any] = asyncio.sleep
     # How agents read public web pages.
     fetch_page: FetchPage = safe_fetch.fetch_page
+    # Google Calendar; none in a test that does not need it.
+    google: httpx.AsyncClient | None = None
 
 
 def _gateway(parts: Parts, user_id: uuid.UUID) -> Gateway:
@@ -299,6 +304,14 @@ async def _for_user(
         async with parts.sessions.begin() as db:
             await set_current_user(db, user_id)
             await chats.forget_old(db, user_id, now)
+            # Email facts are kept for 30 days.
+            await db.execute(
+                delete(InboundEmail).where(
+                    InboundEmail.user_id == user_id, InboundEmail.expires_at < now
+                )
+            )
+        if parts.google is not None:
+            await calendar.sync(parts.sessions, parts.settings, parts.google, user_id, now)
         gateway = _gateway(parts, user_id) if parts.ai else None
         pipeline = await reminders.run(parts.sessions, gateway, user_id, now)
         counts["drafts"] = pipeline.drafts

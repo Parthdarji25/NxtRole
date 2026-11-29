@@ -180,6 +180,19 @@ questions over invented records with the real models and prints tool choice and 
 
 Targets (at least 18 of 20 tools, at least 90% of answers) are met on this small invented set. The founder's own questions are still the real test.
 
+## 1k. Gmail, Calendar and error reports (Phase 12)
+
+| File | What it checks |
+|---|---|
+| `unit/test_gmail_rules.py` | Rejections, invites with certain and uncertain times, receipts, offers, alert layouts, matching. The emails are made up (KI-075) |
+| `integration/test_gmail.py` | Signature, age, size, key replacement, replay, auto-move with Undo, suggestions, choosing a card, alert jobs, retention, privacy |
+| `integration/test_calendar.py` | Add, change, remove, Undo, no guests, encryption, reconnect, Google down, refused sign-ins, PKCE (against a stand-in Google) |
+| `unit/test_observability.py` | Scrubbing, off without keys, traces without words, the circuit breaker |
+| `web/src/features/integrations/integrations.test.tsx` | Script screen, suggestions on cards, Calendar states, browser error scrubbing |
+| `web/e2e/integrations.spec.ts` | Desktop and phone: make the script, post a signed rejection, see the card move, undo, accessibility |
+
+Nothing here reaches Google, Sentry or Langfuse (KI-076 to KI-079).
+
 ## 2. Folder layout
 
 ```
@@ -285,9 +298,9 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 | E-27 | Two tabs edit the same card | 9 | Second save rejected with 409 and "this card changed, reload" | `test_a_change_based_on_an_old_version_is_a_conflict` (profile, Phase 4); `test_pipeline_stale_version_returns_409` (Phase 9) | passing: profile and cards |
 | E-28 | Undo after later changes | 4, 9 | Safe revert, or explains what blocks it | `test_undo_blocked_explains_dependency`, `test_undo_after_a_second_round_says_what_blocks_it`, `test_notes_written_later_do_not_block_undoing_a_move` | passing |
 | E-29 | A move out of order, or Interview without a round | 9 | Refused with a plain message | `test_pipeline_invalid_moves_refused` | passing |
-| E-30 | Interview times in other time zones or unclear | 9, 12 | Zone shown; unclear times become proposals | `test_an_unclear_round_time_is_refused`, `test_a_new_york_time_is_shown_in_india_time_with_theirs_beside_it` | passing for typed rounds; email proposals in Phase 12 |
-| E-31 | Gmail: same email twice, unclear email, unknown company, burst, script stopped | 12 | Idempotent; proposals; status shows last run | `test_webhook_replay_is_noop`; `test_email_unclear_makes_proposal` | planned |
-| E-32 | Calendar: token expired or revoked, event deleted outside, round cancelled | 12 | "Reconnect" state; no crash; event removed on cancel | `test_calendar_needs_reconnect_state` | planned |
+| E-30 | Interview times in other time zones or unclear | 9, 12 | Zone shown; unclear times become proposals | `test_an_unclear_round_time_is_refused`, `test_a_new_york_time_is_shown_in_india_time_with_theirs_beside_it`, `test_an_invite_that_is_not_certain_gives_no_time`, `test_an_uncertain_invite_only_asks_the_owner` | passing |
+| E-31 | Gmail: same email twice, unclear email, unknown company, burst, script stopped | 12 | Idempotent; proposals; status shows last run | `test_a_rejection_closes_the_card_once_and_can_be_undone`, `test_an_unclear_reply_becomes_a_suggestion`, `test_emails_that_match_nothing_are_ignored`, `test_a_ping_connects_and_gives_the_search`; last run in `integrations.test.tsx` | passing (a burst is limited by size and rate; load test in 14) |
+| E-32 | Calendar: token expired or revoked, event deleted outside, round cancelled | 12 | "Reconnect" state; no crash; event removed on cancel | `test_an_expired_sign_in_asks_to_reconnect`, `test_a_round_is_added_changed_and_removed`, `test_google_being_down_never_stops_the_pipeline` | passing against a stand-in; an event deleted in Google is only remade when the round changes (KI-080) |
 | E-33 | Offline phone | 8 | Read-only last screens with an offline notice; nothing queued silently | `e2e: offline_readonly_shell` | planned (KI-056) |
 | E-34 | Slow network and repeated taps | 3, 4 | Loading states; retry; a repeated create makes one record | `@E-34` slow screen and double click (browser), `test_idempotency_key_replays_response`, `test_a_double_click_moves_once` | passing |
 | E-35 | Data export | 14 | Contains every module's records and nobody else's | `test_export_contains_all_user_tables_only` | planned |
@@ -322,7 +335,7 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 | E-64 | **Hosting time limit hit mid-request** | 4, 10 | Request ends cleanly; slow work already a job; no half-written data | `test_agent_resumes_after_restart`, `test_a_pack_waits_for_the_ai_and_resumes_where_it_stopped` | passing |
 | E-65 | **Push subscription expired** | 8 | Marked expired and pruned; no repeated failures | `test_push_expired_subscription_pruned` | planned |
 | E-66 | **Free database paused after inactivity** | 15 | Hourly run keeps it active; health alert and runbook step if paused | `drill: db_pause_runbook` | planned |
-| E-67 | **Webhook replay with a changed body** | 12 | Signature fails; same id with the same body is a no-op | `test_webhook_tamper_and_replay` | planned |
+| E-67 | **Webhook replay with a changed body** | 12 | Signature fails; same id with the same body is a no-op | `test_bad_requests_are_refused` (signature), `test_a_rejection_closes_the_card_once_and_can_be_undone` (repeat) | passing |
 | E-68 | **SSRF hostile URL table** | 6, 14 | All refused (private, loopback, metadata, rebinding, redirects, huge) | `test_fetcher_ssrf_and_limits_table` (shared with E-18) | passing (Phase 6) |
 | E-69 | **Groq daily token budget crossed mid-run** (D-033) | 5, 7 | Gateway moves down the chain or queues; scores marked pending; no 429 storms | `test_gateway_token_budget_pacing` | planned |
 | E-70 | **Cross-user access on every endpoint and table** | 4 onward | Always `not_found`; row-level security returns no rows with the wrong user | `test_rls_wrong_user_sees_nothing`, `test_another_person_sees_none_of_it`, `test_a_job_added_by_hand_is_seen_only_by_its_owner` | passing up to Phase 6; repeat each phase |
@@ -375,8 +388,8 @@ Seeded from PRD Appendix A (E-01 to E-55), the Phase 1 checklist (E-56 to E-70),
 | T-XSS-1, T-INJ-1 to T-INJ-3 | `api/tests/security/test_output_and_input.py`; `web` component tests | 3, 4, 6, 10 |
 | T-FILE-1 to T-FILE-4 | `api/tests/integration/test_files.py`, `api/tests/unit/test_resume_text.py` | 5, 14 |
 | T-LLM-1 to T-LLM-8 | `api/tests/integration/test_gateway.py`, `api/tests/unit/test_privacy.py` (Phase 5); evaluation sets later | 5, 7, 10, 11 |
-| T-HOOK-1 to T-HOOK-4, T-MCP-1 to T-MCP-3 | `api/tests/security/test_webhook.py`, `test_mcp.py` | 11, 12 |
-| T-OAUTH-1, T-OAUTH-2, T-PUSH-1, T-SRC-1 | `api/tests/security/test_integrations.py` | 6, 8, 12 |
+| T-HOOK-1 to T-HOOK-4, T-MCP-1 to T-MCP-3 | `api/tests/integration/test_gmail.py`, `test_connections.py` | 11, 12 |
+| T-OAUTH-1, T-OAUTH-2, T-PUSH-1, T-SRC-1 | `api/tests/integration/test_calendar.py`, `test_alerts` and source tests | 6, 8, 12 |
 | T-OPS-1 to T-OPS-9 | CI jobs and `api/tests/security/test_logging.py` | 2 onward |
 
 ## 11. Register check (Phase 1 documentation check)

@@ -6,7 +6,7 @@ import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import StreamingResponse
 
 from app.ai.gateway import ai_not_set_up, privacy_not_confirmed
@@ -15,6 +15,7 @@ from app.chat.schemas import ChatDetail, Chats, Decide, Decided, Made, NewMessag
 from app.core.deps import CurrentUser
 from app.core.errors import AppError
 from app.core.rate_limit import enforce_rate_limit
+from app.integrations.calendar.sync import after_change
 
 MESSAGES_A_MINUTE = 10
 # One answer at a time in a chat. Freed when it ends, or after this long.
@@ -95,7 +96,11 @@ async def ask(
     )
 
 
-@router.post("/{chat_id}/messages/{message_id}/decide", response_model=Decided)
+@router.post(
+    "/{chat_id}/messages/{message_id}/decide",
+    response_model=Decided,
+    dependencies=[Depends(after_change)],
+)
 async def decide(
     chat_id: uuid.UUID, message_id: uuid.UUID, body: Decide, current: CurrentUser
 ) -> Decided:

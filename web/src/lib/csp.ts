@@ -6,8 +6,10 @@ export function buildContentSecurityPolicy(options: {
   nonce: string;
   isDevelopment: boolean;
   isHttps: boolean;
+  /** Where error reports go, when they are set up. */
+  reportOrigin?: string | null;
 }): string {
-  const { nonce, isDevelopment, isHttps } = options;
+  const { nonce, isDevelopment, isHttps, reportOrigin } = options;
   const directives = [
     "default-src 'self'",
     // 'unsafe-eval' is needed by React's debugging tools in development only.
@@ -16,7 +18,7 @@ export function buildContentSecurityPolicy(options: {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data:",
     "font-src 'self'",
-    "connect-src 'self'",
+    reportOrigin ? `connect-src 'self' ${reportOrigin}` : "connect-src 'self'",
     "worker-src 'self'",
     "manifest-src 'self'",
     "object-src 'none'",

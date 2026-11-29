@@ -153,6 +153,7 @@ async def world(
     transport: Transport | None = None,
     embedder: Embedder | None = None,
     fetch_page: FetchPage | None = None,
+    google: httpx.AsyncClient | None = None,
 ) -> AsyncIterator[World]:
     account = await make_user(settings)
     engine = create_engine(settings.database_url.get_secret_value())
@@ -162,6 +163,7 @@ async def world(
             transport=transport,
             embedder=embedder or WordEmbedder(),
             fetch_page=fetch_page,
+            google=google,
         ) as client:
             made = World(
                 settings,

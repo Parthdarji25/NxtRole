@@ -674,3 +674,26 @@ when it fails.
   token without storing it.
 - **Interview question:** *What should happen when a token leaks?* Revoke it, effective at the next request, and check the call log for its use.
 
+## Entry 68 · Phase 12 · Webhooks and signatures
+- **Built:** The address the Gmail script sends emails to.
+- **Key concept:** A **webhook** is an address another program calls when something happens. Since no one signs in, each request carries a
+  **signature** (HMAC: a code made from the message and a secret key). Only someone with the key can make it, and changing one letter breaks it.
+- **Interview question:** *Why sign the time too?* So a captured request cannot be sent again later: old times are refused.
+
+## Entry 69 · Phase 12 · Idempotency and doing the safe thing
+- **Built:** The rules that read job emails.
+- **Key concept:** **Idempotent** means doing something twice has the same result as once. We store each email's id first; a repeat finds it and
+  stops. When the rules are not certain, NxtRole suggests instead of acting.
+- **Interview question:** *Why can a rule be better than an AI here?* It is predictable, free, testable, and the email never leaves your server.
+
+## Entry 70 · Phase 12 · OAuth and PKCE
+- **Built:** Connect Google Calendar.
+- **Key concept:** **OAuth** lets Google give NxtRole limited access without your password. A one-time **state** ties the answer to your request,
+  and **PKCE** (a secret made fresh for each sign-in) stops a stolen code from being used by someone else.
+- **Interview question:** *What is a refresh token?* A long-lived pass used to get short-lived ones; so we encrypt it.
+
+## Entry 71 · Phase 12 · Observability and circuit breakers
+- **Built:** Optional error reports and AI traces, and rest periods for failing services.
+- **Key concept:** **Observability** is knowing what the app does from what it reports. A **circuit breaker** stops calling a service that keeps
+  failing, then tries again later, so one broken service does not slow the rest.
+- **Interview question:** *What must never be in an error report?* Passwords, tokens and personal data; remove them before sending.

@@ -6,6 +6,8 @@ from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
+import httpx
+from cryptography.fernet import Fernet
 from pydantic import SecretStr
 from sqlalchemy import update
 
@@ -28,6 +30,18 @@ def with_ai(settings: Settings) -> Settings:
             "ai_tokens_per_day": 100_000_000,
             "ai_requests_per_minute": 10_000,
             "ai_requests_per_day": 100_000,
+        }
+    )
+
+
+def with_integrations(settings: Settings) -> Settings:
+    """An encryption key and Google credentials; the tests stand in for Google."""
+    return settings.model_copy(
+        update={
+            "app_encryption_key": SecretStr(Fernet.generate_key().decode()),
+            "google_oauth_client_id": "test-client",
+            "google_oauth_client_secret": SecretStr("test-secret"),
+            "public_url": "https://nxtrole.example",
         }
     )
 
@@ -116,6 +130,7 @@ async def pipeline(
     settings: Settings,
     transport: Transport | None = None,
     fetch_page: FetchPage | None = None,
+    google: httpx.AsyncClient | None = None,
 ) -> AsyncIterator[Pipeline]:
-    async with world(settings, transport=transport, fetch_page=fetch_page) as me:
+    async with world(settings, transport=transport, fetch_page=fetch_page, google=google) as me:
         yield Pipeline(me)

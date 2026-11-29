@@ -5,7 +5,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import and_, func, or_, select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.applications import service, words
@@ -23,14 +24,25 @@ from app.companies.models import Company
 from app.core.time import IST
 from app.followups import history as reply_history
 from app.followups.service import state_of
-from app.history.models import Event
+from app.history.models import Event, Proposal
+from app.integrations.models import InboundEmail
 from app.jobs.models import Job
 
 HISTORY_LINES = 100
 # An offer whose reply-by date is this close needs the owner.
 OFFER_SOON = timedelta(days=2)
 LIVE = ("scheduled", "rescheduled")
-ACTORS = {"you": "You", "gmail": "Gmail", "agent:ask": "Ask, approved by you"}
+ACTORS = {
+    "you": "You",
+    "gmail": "Gmail",
+    "agent:ask": "Ask, approved by you",
+    "calendar": "Calendar",
+}
+CALENDAR_LINES = {
+    "calendar.added": "Added to your Google Calendar",
+    "calendar.changed": "Changed in your Google Calendar",
+    "calendar.removed": "Removed from your Google Calendar",
+}
 
 
 @dataclass(frozen=True)
@@ -139,11 +151,61 @@ def _round_out(each: Round, number: int, today: date) -> CardRound:
     )
 
 
+@dataclass(frozen=True)
+class FromGmail:
+    moved: frozenset[uuid.UUID]
+    waiting: dict[uuid.UUID, int]
+
+
+NOTHING_FROM_GMAIL = FromGmail(frozenset(), {})
+
+
+async def from_gmail(db: AsyncSession, user_id: uuid.UUID, ids: Sequence[uuid.UUID]) -> FromGmail:
+    """Which cards the newest change of came from Gmail, and where emails wait."""
+    if not ids:
+        return NOTHING_FROM_GMAIL
+    newest = (
+        await db.execute(
+            select(Event.target_id, Event.actor, Event.undone_by, Event.undo_of)
+            .where(
+                Event.user_id == user_id,
+                Event.target_type == "application",
+                Event.target_id.in_(ids),
+            )
+            .order_by(Event.target_id, Event.occurred_at.desc(), Event.id)
+            .ext(distinct_on(Event.target_id))
+        )
+    ).all()
+    moved = frozenset(
+        target
+        for target, actor, undone_by, undo_of in newest
+        if actor == "gmail" and undone_by is None and undo_of is None
+    )
+    waiting = (
+        await db.execute(
+            select(InboundEmail.application_id, func.count())
+            .outerjoin(Proposal, Proposal.id == InboundEmail.proposal_id)
+            .where(
+                InboundEmail.user_id == user_id,
+                InboundEmail.application_id.in_(ids),
+                InboundEmail.handled.is_(False),
+                or_(
+                    InboundEmail.action == "needs_look",
+                    and_(InboundEmail.action == "proposed", Proposal.status == "pending"),
+                ),
+            )
+            .group_by(InboundEmail.application_id)
+        )
+    ).all()
+    return FromGmail(moved, {card: count for card, count in waiting if card is not None})
+
+
 def card_out(
     card: Application,
     place: Place,
     usual: reply_history.ReplyTimes | None,
     now: datetime,
+    gmail: FromGmail = NOTHING_FROM_GMAIL,
 ) -> Card:
     today = now.astimezone(IST).date()
     line = next_line(card, place, usual, now)
@@ -165,6 +227,8 @@ def card_out(
         rounds=[_round_out(each, n, today) for n, each in enumerate(rounds, 1)],
         offer=OfferTerms.model_validate(card.offer) if card.offer else None,
         closings=list(service.CLOSINGS[card.stage]),
+        moved_by_gmail=card.id in gmail.moved,
+        gmail_waiting=gmail.waiting.get(card.id, 0),
     )
 
 
@@ -191,8 +255,9 @@ def _summary(cards: Sequence[Card]) -> str:
 async def board(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> Board:
     cards = await service.shown(db, user_id)
     found, times = await _context(db, cards)
+    gmail = await from_gmail(db, user_id, [card.id for card in cards])
     out = [
-        card_out(card, found[card.job_id], times.get(found[card.job_id].company_id), now)
+        card_out(card, found[card.job_id], times.get(found[card.job_id].company_id), now, gmail)
         for card in cards
         if card.job_id in found
     ]
@@ -213,7 +278,7 @@ async def _history(db: AsyncSession, user_id: uuid.UUID, card: Application) -> l
             select(Event)
             .where(
                 Event.user_id == user_id,
-                Event.target_type == "application",
+                Event.target_type.in_(("application", "calendar")),
                 Event.target_id == card.id,
             )
             .order_by(Event.occurred_at.desc(), Event.id)
@@ -223,6 +288,18 @@ async def _history(db: AsyncSession, user_id: uuid.UUID, card: Application) -> l
     by_id = {event.id: event for event in events}
     lines = []
     for event in events:
+        if event.target_type == "calendar":
+            lines.append(
+                HistoryLine(
+                    event_id=event.id,
+                    at=event.occurred_at,
+                    text=CALENDAR_LINES.get(event.action, "Calendar updated"),
+                    by=ACTORS["calendar"],
+                    # Undone by undoing the change to the round.
+                    can_undo=False,
+                )
+            )
+            continue
         undone = by_id.get(event.undo_of) if event.undo_of else None
         if undone is not None:
             text = f"Undone: {words.describe(undone.before or {}, undone.after or {})}"
@@ -258,7 +335,13 @@ async def detail(
     if card.reapply_of_id is not None:
         linked = "Linked to your earlier rejected application"
     return CardDetail(
-        card=card_out(card, place, times.get(place.company_id), now),
+        card=card_out(
+            card,
+            place,
+            times.get(place.company_id),
+            now,
+            await from_gmail(db, user_id, [card.id]),
+        ),
         linked=linked,
         reply_times=reply_history.words(times.get(place.company_id)),
         history=await _history(db, user_id, card),

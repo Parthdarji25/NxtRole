@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
 
+import { ErrorReports } from "@/components/ErrorReports";
 import { Toaster } from "@/components/ui/toast";
 import { THEME_SCRIPT } from "@/lib/theme";
 
@@ -45,6 +46,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body className="font-sans">
         {children}
         <Toaster />
+        <ErrorReports />
       </body>
     </html>
   );

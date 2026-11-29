@@ -85,3 +85,11 @@ Mock conflicts are tracked in `docs/mocks/MOCK_INVENTORY.md` (M1 to M22) and the
 | KI-072 | 2026-11-29 | Network | Job boards give no closing date, so matches with contacts are ordered by score. Company names that differ a lot (a brand against a legal name) are not matched | low | accepted | - |
 | KI-073 | 2026-11-29 | MCP | Claude Code, Cursor and VS Code setup commands are from their documentation and have not been tried against this server by hand | medium | open (founder: try once) | 16 |
 | KI-074 | 2026-11-29 | Ask | The live check passed on 20 invented questions, not on the owner's own. Answers can be shorter or less complete than you would like; check the sources | medium | open (founder: try your own questions) | 16 |
+| KI-075 | 2026-11-29 | Gmail | The alert readers and the email rules were written and tested on made-up examples. Real LinkedIn, Naukri and Instahyre alerts and real replies may differ; unread ones show "could not be read" or wait for you | medium | open (founder: forward real samples) | 16 |
+| KI-076 | 2026-11-29 | Gmail | The script has never run in a real Google account | medium | open (founder: set up once a public address exists) | 16 |
+| KI-077 | 2026-11-29 | Gmail | The script needs a public https `PUBLIC_URL`; it cannot reach a laptop | low | accepted until Phase 15 | 15 |
+| KI-078 | 2026-11-29 | Calendar | Connect and sync are tested against a stand-in; never tried with real Google | medium | open (founder: set up the OAuth client) | 16 |
+| KI-079 | 2026-11-29 | Observability | Sentry and Langfuse are untried with real accounts; the web sends no source maps, so browser traces show packed code | low | open | 16 |
+| KI-080 | 2026-11-29 | Calendar | An event deleted inside Google Calendar is made again only when its round changes | low | accepted | - |
+| KI-081 | 2026-11-29 | Security | The browser's push `auth` key is stored unencrypted, unlike the Phase 1 design | low | open | 14 |
+| KI-082 | 2026-11-29 | Gmail | Unclear replies are not sorted by AI (D-066): more of them wait for you | low | accepted | - |

@@ -112,7 +112,7 @@ Phase 6 built these in migration `0005`. Columns planned for later phases are na
 Where jobs come from (one row per source). The migration adds the **configuration** of the real sources (names and kinds only), never sample jobs.
 | Column | Type | Null / default | Notes |
 |---|---|---|---|
-| kind | text | not null, unique | `greenhouse`, `lever`, `ashby`, `manual` (`email_alert` is allowed for Phase 12) |
+| kind | text | not null, unique | `greenhouse`, `lever`, `ashby`, `manual` `email_alert` (Phase 12) |
 | name | text | not null, unique | Display name |
 | status | text | not null default `ok` | `ok`, `paused`, `error` |
 | last_run_at, last_ok_at | timestamptz | null | |
@@ -552,7 +552,7 @@ There is **no email column** (FR-171). Index: `(user_id, company_id)`.
 | Column | Type | Notes |
 |---|---|---|
 | endpoint | text unique | |
-| p256dh, auth_secret | text | `auth_secret` stored encrypted (Appendix B: secret) |
+| p256dh, auth | text | The browser's keys. Encrypting `auth` is planned for Phase 14 (KI-081) |
 | user_agent | text | |
 | expired_at | timestamptz | Set when the push service says the subscription is gone (E-05) |
 
@@ -573,27 +573,32 @@ There is **no email column** (FR-171). Index: `(user_id, company_id)`.
 | status | text | `ok`, `denied`, `error` |
 | duration_ms | int | |
 
-**inbound_emails** (minimal fields; FR-188)
+**inbound_emails** (minimal fields; FR-188; built in Phase 12, migration `0013`)
 | Column | Type | Null / default | Notes |
 |---|---|---|---|
 | message_id | text | not null | `unique(user_id, message_id)`: replay does nothing (E-31) |
 | sender_domain | text | not null | The domain only |
-| subject | text | not null | Truncated to 200 characters; no body is stored |
+| subject | text | `''` | Cut to 200 characters; no body is stored |
 | received_at | timestamptz | not null | |
-| classification | text | not null | `rejection`, `interview_invite`, `job_alert`, `recruiter_message`, `offer`, `other` |
+| classification | text | `other` | `rejection`, `interview_invite`, `job_alert`, `recruiter_message`, `offer`, `other` |
 | application_id | uuid | null → applications | |
-| action | text | not null | `auto_moved`, `proposed`, `job_added`, `ignored` |
+| action | text | `ignored` | `auto_moved`, `proposed`, `job_added`, `needs_look`, `ignored` |
 | event_id, proposal_id | uuid | null | What was done |
-| expires_at | timestamptz | not null | Retention set in Phase 12 (default 90 days) |
+| candidates | jsonb | `[]` | The cards it could be about, when more than one |
+| note | text | `''` | NxtRole's own words; never words from the email |
+| handled | boolean | false | The owner has looked |
+| expires_at | timestamptz | not null | 30 days (D-066); deleted by the morning run |
 
 **integration_keys** (the Gmail script key; FR-184 to FR-187)
 | Column | Type | Notes |
 |---|---|---|
 | kind | text | `gmail_script` |
-| secret_encrypted | text | The HMAC key must be readable to verify signatures, so it is **encrypted**, not hashed (exception to the "keys are hashed" rule, D-035) |
-| key_id | text | Public id sent with each request |
-| last_run_at, last_count | timestamptz, int | "Running · last run 6:10 AM · 2 job emails sent" |
+| key_id | text unique | Public id sent with each request |
+| secret_encrypted | text | The signing key must be readable to verify signatures, so it is **encrypted**, not hashed (exception to the "keys are hashed" rule, D-035) |
+| last_seen_at, last_email_at, last_count | timestamptz, timestamptz, int | "Running · last run 6:10 AM · 2 job emails last time" |
 | revoked_at | timestamptz | A new key revokes the old one |
+
+The function `gmail_key(key_id)` returns the owner and the encrypted secret for a live key, before anyone is signed in.
 
 **oauth_connections** (D-023, D-031)
 | Column | Type | Notes |
@@ -601,8 +606,16 @@ There is **no email column** (FR-171). Index: `(user_id, company_id)`.
 | provider | text | `google_calendar`; `unique(user_id, provider)` |
 | scopes | text[] | `calendar.events.owned` |
 | refresh_token_encrypted | text | Encrypted with the app key; never logged or sent to AI |
-| calendar_id | text | The primary calendar |
-| status | text | `connected`, `needs_reconnect`, `disconnected` |
+| status | text | `connected`, `needs_reconnect` (disconnecting deletes the row) |
+| problem, synced_at | text, timestamptz | What to show in Settings |
+
+**calendar_events** (which event was made for which interview round)
+| Column | Type | Notes |
+|---|---|---|
+| application_id | uuid → applications | Cascade |
+| round_id | uuid | `unique(user_id, round_id)` |
+| event_id | text | Google's id |
+| fingerprint | text | A hash of what the event says, so it is changed only when needed |
 
 **ai_usage** (PK = `(user_id, day, provider, model)`; built in Phase 5) (FR-198, D-033)
 | Column | Type | Notes |
@@ -680,7 +693,7 @@ Index: `(state, run_after)`. Taken with `select … for update skip locked`.
 | Search | `gin(search)` on `jobs` and `notes`; `hnsw` (cosine) on `jobs.embedding` and `notes.embedding`. HNSW build settings are tuned in Phase 7. |
 | Uniqueness that prevents duplicates | `jobs(source_id, external_id)`; `job_scores(user_id, job_id, profile_version_id, prompt_version)`; `inbound_emails(user_id, message_id)`; `notifications(user_id, dedupe_key)`; `follow_ups(application_id, kind)`; `briefs(user_id, brief_date)`. |
 | Free database size | About 500 MB. Estimate for one user after a year: jobs 40,000 × 6 KB (text) ≈ 240 MB. **Too big**, so closed jobs older than 60 days and not saved or applied to are **trimmed to their metadata** (text removed, fingerprint kept) by the clean-up job. Embeddings are 384 × 4 bytes ≈ 1.5 KB each. This is verified with real data in Phase 6. |
-| Retention (Appendix B) | Chats 30 days; `inbound_emails` 90 days (Phase 12 confirms); `events` kept while the application exists; `files` of kind `export` 7 days; `idempotency_keys` 24 hours; `mcp_calls` 90 days; `ai_usage` 400 days; `run_logs` 180 days. |
+| Retention (Appendix B) | Chats 30 days; `inbound_emails` 30 days (D-066); `events` kept while the application exists; `files` of kind `export` 7 days; `idempotency_keys` 24 hours; `mcp_calls` 90 days; `ai_usage` 400 days; `run_logs` 180 days. |
 | Never stored | Plain passwords, plain tokens, email bodies, LinkedIn email addresses, audio. |
 
 ## 6. Row-level security (second layer of defence) (D-039)
@@ -751,7 +764,7 @@ The fetch signs in as nobody. Three functions (the third added by migration `000
 | 9 | applications, rounds, notes, offers, tax_tables, follow_ups, coach_reports, interview_logs |
 | 10 | documents, document_versions, agent_runs, research_briefs, mock_interviews, learning_items |
 | 11 | chats, chat_messages, contacts, mcp_tokens, mcp_calls |
-| 12 | inbound_emails, integration_keys, oauth_connections |
+| 12 | inbound_emails, integration_keys, oauth_connections, calendar_events (migration `0013`) |
 
 Total: 9 + 4 + 9 + 3 + 3 + 8 + 6 + 5 + 3 = **50 tables** (8 global, 42 per-user or system), plus the LangGraph checkpoint tables the library creates in its own schema.
 

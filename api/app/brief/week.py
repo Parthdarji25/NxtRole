@@ -19,6 +19,7 @@ from app.core.time import IST
 from app.documents.models import Document
 from app.followups.service import state_of
 from app.history.models import Proposal
+from app.integrations.models import InboundEmail, OauthConnection
 from app.network import service as network
 from app.network.schemas import Network
 from app.tasks import service as tasks
@@ -45,7 +46,9 @@ class Day(BaseModel):
 
 
 class Need(BaseModel):
-    kind: Literal["follow_up", "offer", "suggestion", "pack", "referral", "network"]
+    kind: Literal[
+        "follow_up", "offer", "suggestion", "pack", "referral", "network", "email", "calendar"
+    ]
     text: str
     action: str
     href: str
@@ -191,8 +194,72 @@ def _needs(
             )
         )
     # Offers first: their dates cannot move.
-    order = {"offer": 0, "follow_up": 1, "pack": 2, "suggestion": 3, "referral": 4, "network": 5}
+    order = {
+        "offer": 0,
+        "email": 1,
+        "follow_up": 2,
+        "pack": 3,
+        "suggestion": 4,
+        "referral": 5,
+        "calendar": 6,
+        "network": 7,
+    }
     return sorted([*found, *known], key=lambda need: order[need.kind])
+
+
+async def _integrations(
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    cards: Sequence[Application],
+    places: dict[uuid.UUID, board.Place],
+) -> list[Need]:
+    """Emails that wait, and a calendar that must be connected again."""
+    needs = []
+    waiting = (await board.from_gmail(db, user_id, [card.id for card in cards])).waiting
+    for card in cards:
+        place = places.get(card.job_id)
+        if place is not None and waiting.get(card.id):
+            needs.append(
+                Need(
+                    kind="email",
+                    text=f"{place.company} sent an email that needs your look.",
+                    action="Open the card",
+                    href=f"/pipeline?card={card.id}",
+                )
+            )
+    unmatched = await db.scalar(
+        select(func.count()).where(
+            InboundEmail.user_id == user_id,
+            InboundEmail.application_id.is_(None),
+            InboundEmail.action == "needs_look",
+            InboundEmail.handled.is_(False),
+        )
+    )
+    if unmatched:
+        one = unmatched == 1
+        needs.append(
+            Need(
+                kind="email",
+                text=f"{unmatched} job {'email waits' if one else 'emails wait'} for your choice.",
+                action="Choose",
+                href="/settings?section=connections",
+            )
+        )
+    reconnect = await db.scalar(
+        select(func.count()).where(
+            OauthConnection.user_id == user_id, OauthConnection.status == "needs_reconnect"
+        )
+    )
+    if reconnect:
+        needs.append(
+            Need(
+                kind="calendar",
+                text="Google Calendar needs to be connected again.",
+                action="Reconnect",
+                href="/settings?section=connections",
+            )
+        )
+    return needs
 
 
 def _referrals(found: Network) -> list[Need]:
@@ -274,7 +341,10 @@ async def week(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> Week:
             int(suggestions or 0),
             int(packs or 0),
             today,
-            _referrals(await network.network(db, user_id, now)),
+            [
+                *await _integrations(db, user_id, cards, places),
+                *_referrals(await network.network(db, user_id, now)),
+            ],
         ),
         next_interview=_next_interview(cards, places, now),
     )

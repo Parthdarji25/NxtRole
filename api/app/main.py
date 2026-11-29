@@ -4,6 +4,7 @@ import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import FastAPI
 from starlette.responses import PlainTextResponse
 from starlette.routing import Route
@@ -34,12 +35,16 @@ from app.files.text import MAX_BYTES
 from app.followups.router import router as follow_ups_router
 from app.health.router import router as health_router
 from app.history.router import router as history_router
+from app.integrations.calendar.router import router as calendar_router
+from app.integrations.gmail.router import UPLOADS as GMAIL_UPLOADS
+from app.integrations.gmail.router import router as gmail_router
 from app.jobs.router import router as jobs_router
 from app.matching.embed import Embedder, LocalEmbedder
 from app.matching.router import router as matching_router
 from app.network.router import UPLOADS as CONTACT_UPLOADS
 from app.network.router import router as network_router
 from app.notify.router import router as notify_router
+from app.observability import errors
 from app.offers.router import UPLOADS as LETTER_UPLOADS
 from app.offers.router import router as offers_router
 from app.preferences.router import router as preferences_router
@@ -80,10 +85,12 @@ def create_app(
     source_client: JsonGetter | None = None,
     fetch_page: FetchPage | None = None,
     embedder: Embedder | None = None,
+    google: httpx.AsyncClient | None = None,
 ) -> FastAPI:
     """`ai_transport`, `source_client`, `fetch_page` and `embedder` let tests supply what the
     AI, the job boards, web pages and the local model answer."""
     settings = settings or get_settings()
+    errors.start(settings)
     # Fail at start-up, with a clear message, when tokens could not be signed.
     settings.require_jwt_secret()
     configure_logging(settings.log_level)
@@ -104,6 +111,8 @@ def create_app(
         boards = SourceClient() if source_client is None else None
         app.state.source_client = source_client or boards
         app.state.fetch_page = fetch_page or safe_fetch.fetch_page
+        own_google = httpx.AsyncClient() if google is None else None
+        app.state.google = google or own_google
         # Loads its model only when first needed.
         app.state.embedder = embedder or LocalEmbedder(settings.embedding_cache_dir)
         # Built here, because an MCP server can only be started once.
@@ -116,6 +125,8 @@ def create_app(
         finally:
             if boards is not None:
                 await boards.close()
+            if own_google is not None:
+                await own_google.aclose()
             if isinstance(transport, GroqTransport):
                 await transport.close()
             await redis.aclose()
@@ -134,7 +145,7 @@ def create_app(
     # The last one added runs first, so the size check sits inside the request log.
     app.add_middleware(
         BodyLimitMiddleware,
-        larger=(UPLOADS, LETTER_UPLOADS, PARSE_UPLOADS, CONTACT_UPLOADS),
+        larger=(UPLOADS, LETTER_UPLOADS, PARSE_UPLOADS, CONTACT_UPLOADS, GMAIL_UPLOADS),
     )
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)
@@ -168,5 +179,7 @@ def create_app(
     app.include_router(chat_router)
     app.include_router(network_router)
     app.include_router(connections_router)
+    app.include_router(gmail_router)
+    app.include_router(calendar_router)
     app.include_router(safety_router)
     return app

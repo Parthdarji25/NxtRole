@@ -7,6 +7,8 @@ import { AccountSettings } from "@/features/account/AccountSettings";
 import { AgentSettings } from "@/features/agents/AgentSettings";
 import { AiContainer } from "@/features/ai/AiContainer";
 import { ConnectionsSettings } from "@/features/connections/ConnectionsSettings";
+import { CalendarSettings } from "@/features/integrations/CalendarSettings";
+import { GmailSetup } from "@/features/integrations/GmailSetup";
 import { SearchSettingsContainer } from "@/features/preferences/SearchSettingsContainer";
 import { PrivacyContainer } from "@/features/privacy/PrivacyContainer";
 import { SafetyContainer } from "@/features/safety/SafetyContainer";
@@ -21,15 +23,26 @@ const SECTIONS: Partial<Record<SettingsKey, ReactNode>> = {
   privacy: <PrivacyContainer />,
   safety: <SafetyContainer />,
   accounts: <AccountSettings />,
-  connections: <ConnectionsSettings />,
 };
+
+/** Gmail, Google Calendar and the apps connected through MCP. */
+function Connections({ calendar }: { calendar?: "connected" | "failed" }) {
+  return (
+    <div className="flex flex-col gap-9">
+      <GmailSetup />
+      <CalendarSettings result={calendar} />
+      <ConnectionsSettings />
+    </div>
+  );
+}
 
 export default async function SettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ section?: string | string[] }>;
+  searchParams: Promise<{ section?: string | string[]; calendar?: string | string[] }>;
 }) {
-  const { section: requested } = await searchParams;
+  const { section: requested, calendar } = await searchParams;
+  const result = calendar === "connected" || calendar === "failed" ? calendar : undefined;
   // Only a known section name is used; anything else shows the list.
   const chosen = SETTINGS_SECTIONS.find(
     (section) => section.key === requested && !("href" in section),
@@ -38,8 +51,12 @@ export default async function SettingsPage({
 
   return (
     <SettingsLayout shown={shown} chosen={Boolean(chosen)}>
-      {SECTIONS[shown.key] ?? (
-        <p className="border-t border-rule pt-5 text-sm text-ink-3">Nothing to set here yet.</p>
+      {shown.key === "connections" ? (
+        <Connections calendar={result} />
+      ) : (
+        (SECTIONS[shown.key] ?? (
+          <p className="border-t border-rule pt-5 text-sm text-ink-3">Nothing to set here yet.</p>
+        ))
       )}
     </SettingsLayout>
   );

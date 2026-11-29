@@ -9,11 +9,12 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.jobs.models import Job, JobContactKey
+from app.sources.models import Source
 from app.trust import rules
 from app.trust.models import TrustCheck
 
 
-def facts_of(job: Job, from_board: bool) -> rules.JobFacts:
+def facts_of(job: Job, from_board: bool, from_alert: bool = False) -> rules.JobFacts:
     return rules.JobFacts(
         description=job.description_text,
         from_board=from_board,
@@ -23,6 +24,7 @@ def facts_of(job: Job, from_board: bool) -> rules.JobFacts:
         salary_min_inr=job.salary_min_inr,
         salary_max_inr=job.salary_max_inr,
         experience_min=job.experience_min,
+        from_alert=from_alert,
     )
 
 
@@ -53,8 +55,10 @@ async def check_jobs(
     for key in await db.scalars(select(JobContactKey).where(JobContactKey.job_id.in_(ids))):
         keys.setdefault(key.job_id, set()).add((key.kind, key.value_hash))
 
+    alerts = await db.scalar(select(Source.id).where(Source.kind == "email_alert"))
     for job in jobs:
-        signals = [asdict(signal) for signal in rules.check(facts_of(job, from_board), now)]
+        facts = facts_of(job, from_board, from_alert=job.source_id == alerts)
+        signals = [asdict(signal) for signal in rules.check(facts, now)]
         check = existing.get(job.id)
         if check is None:
             check = TrustCheck(job_id=job.id, rules_version=rules.RULES_VERSION)

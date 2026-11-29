@@ -107,11 +107,12 @@ async def test_the_app_cannot_remove_jobs_or_change_the_sources(
 async def test_only_the_agreed_sources_exist(
     app_sessions: async_sessionmaker[AsyncSession],
 ) -> None:
-    """FR-025: nothing reads LinkedIn, Naukri or Indeed."""
+    """FR-025: nothing reads LinkedIn, Naukri or Indeed. "email_alert" is the owner's own
+    alert emails, sent by their script (D-019)."""
     async with app_sessions.begin() as session:
         kinds = (await session.scalars(select(Source.kind).order_by(Source.kind))).all()
 
-    assert kinds == ["ashby", "greenhouse", "lever", "manual"]
+    assert kinds == ["ashby", "email_alert", "greenhouse", "lever", "manual"]
 
 
 @pytest.mark.parametrize(

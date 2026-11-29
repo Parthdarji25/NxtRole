@@ -7,6 +7,7 @@ from collections.abc import Awaitable, Callable, Coroutine
 from pathlib import Path
 from typing import Any
 
+import httpx
 import psycopg
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
@@ -78,6 +79,62 @@ async def check_redis(settings: Settings) -> str:
     return "reachable"
 
 
+async def check_storage(settings: Settings) -> str:
+    folder = settings.storage_dir
+
+    def write() -> None:
+        folder.mkdir(parents=True, exist_ok=True)
+        probe = folder / ".write-check"
+        probe.write_bytes(b"ok")
+        probe.unlink()
+
+    try:
+        await asyncio.to_thread(write)
+    except OSError:
+        raise RuntimeError(f"uploads cannot be written to {folder}") from None
+    return "writable"
+
+
+async def check_langfuse(settings: Settings) -> str:
+    async with httpx.AsyncClient(timeout=CHECK_TIMEOUT_SECONDS) as client:
+        response = await client.get(f"{settings.langfuse_host}/api/public/health")
+    if response.status_code >= 300:
+        raise RuntimeError(f"{settings.langfuse_host} answered {response.status_code}")
+    return "reachable"
+
+
+def features(settings: Settings) -> list[tuple[str, str]]:
+    """What is switched on, and what to set for what is off. Values are never shown."""
+    push = settings.vapid_public_key and settings.vapid_private_key and settings.vapid_subject
+    google = settings.google_oauth_client_id and settings.google_oauth_client_secret
+    trace = settings.langfuse_public_key and settings.langfuse_secret_key
+    if settings.groq_api_key is None:
+        ai = "off: set GROQ_API_KEY"
+    elif settings.groq_zdr_confirmed_on is None:
+        ai = "off for personal data: turn on Zero Data Retention, set GROQ_ZDR_CONFIRMED_ON"
+    else:
+        ai = "on (check with: uv run python -m app.cli check-ai)"
+    if settings.app_encryption_key is None:
+        gmail = f"off: APP_ENCRYPTION_KEY is missing. {SETUP_HINT}"
+    elif settings.public_url.startswith("http://"):
+        gmail = "ready, but Google cannot reach this computer: it works once deployed"
+    else:
+        gmail = f"on: the script posts to {settings.public_url}"
+    calendar = (
+        "on"
+        if google and settings.app_encryption_key
+        else "off: set GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET"
+    )
+    return [
+        ("AI", ai),
+        ("Phone alerts", "on" if push else "off: set the three VAPID_ settings"),
+        ("Gmail script", gmail),
+        ("Google Calendar", calendar),
+        ("Error reports", "on" if settings.sentry_dsn else "off (optional): set SENTRY_DSN"),
+        ("AI tracing", "on" if trace else "off (optional): set the LANGFUSE_ keys"),
+    ]
+
+
 async def run_check(
     name: str, check: Callable[[Settings], Awaitable[str]], settings: Settings
 ) -> bool:
@@ -122,6 +179,10 @@ async def check_config(env_file: Path | None = ENV_FILE) -> int:
         state = "set (hidden)" if value else "not set (only needed to run tests)"
         print(f"  {name} = {state}")
 
+    print("Features")
+    for feature, state in features(settings):
+        print(f"  {feature}: {state}")
+
     print("Connections")
     results = [
         await run_check("database", check_database, settings),
@@ -129,6 +190,9 @@ async def check_config(env_file: Path | None = ENV_FILE) -> int:
     ]
     if results[0]:
         results.append(await run_check("database user", check_database_user, settings))
+    results.append(await run_check("file storage", check_storage, settings))
+    if settings.langfuse_public_key and settings.langfuse_secret_key:
+        results.append(await run_check("langfuse", check_langfuse, settings))
     if settings.jwt_secret is None or settings.migration_database_url is None:
         print(f"  [FAIL] sign-in settings are missing. {SETUP_HINT}")
         results.append(False)

@@ -263,29 +263,38 @@ sequenceDiagram
 - **Limits per run:** 6 tool calls, 25 steps, 180 seconds, 40,000 tokens.
 - The morning run drafts packs for the 3 best High-trust matches (it can be switched off in Settings).
 
-## 8. Gmail webhook
+## 8. Gmail script and Calendar (D-066; built in Phase 12)
 
 ```mermaid
 sequenceDiagram
   participant S as Gmail script (owner's Google account)
   participant A as FastAPI webhook
   participant D as PostgreSQL
-  participant K as Worker
-  S->>A: POST /api/webhooks/gmail (body, timestamp, key id, HMAC-SHA256 signature)
-  A->>A: reject if older than 5 min, wrong signature, too large, or rate limited
-  A->>D: insert inbound_emails by message id (a replay does nothing)
-  A->>D: enqueue background_job 'classify_email'
-  A-->>S: 202
-  K->>D: take job - rules in code classify the email (no AI sees email text in v1 rules)
-  alt clear rejection or interview invite on a known application
-    K->>D: one transaction: move the card, history row 'Moved by Gmail', undo available
-  else anything else
-    K->>D: create a proposal for the owner
+  S->>A: POST /api/webhooks/gmail (ping)
+  A-->>S: 202 with the Gmail search to run
+  S->>A: POST /api/webhooks/gmail (emails, key id, time, HMAC-SHA256 signature)
+  A->>A: reject if older than 5 min, wrong signature, too large, or too often
+  A->>D: claim each message id (a repeat does nothing)
+  A->>A: rules in code read the email (no AI)
+  alt job alert from LinkedIn, Naukri or Instahyre
+    A->>D: add the owner's private jobs, then the trust check
+  else clear rejection or certain invite for one application
+    A->>D: one transaction: move the card, history row "Gmail", Undo
+  else anything else about an application
+    A->>D: a suggestion, or "which application?" / "have a look"
   end
-  K->>D: notification for the owner
+  A-->>S: 202 with the next search
 ```
 
-The script sends only emails that match the job filter, and the server stores only the minimal fields (D-019, D-035). The email text is processed in memory and not stored or logged.
+- The email's text is used in memory and forgotten. Kept for 30 days: sender domain, cut subject, time, kind and what was done.
+- The script remembers which messages NxtRole accepted, so a failed run sends them again; the server ignores repeats.
+- **Matching** is by company name or sender domain, narrowed by the job title. Two possible cards means the owner chooses.
+
+**Calendar.** `integrations/calendar/sync.py` makes Google Calendar look like the pipeline: it lists the events there should be (future rounds
+that are not cancelled), compares them with the events it made, and adds, changes or removes the difference. It runs after any request that may
+change a round (after the answer is sent) and in the morning run, so a failed or undone change is put right later. If Google refuses the saved
+sign-in the connection shows "Reconnect"; if Google is down, a **circuit breaker** (stop trying for a while after repeated failures) waits two
+minutes. The pipeline never depends on either.
 
 ## 9. Background work and the free scheduler budget
 
@@ -525,7 +534,7 @@ The single exception (D-004): rules in code may apply a "clear rejection" or "cl
 Stored in UTC and rupees; shown in IST with the zone named for other zones; LPA for yearly pay; English only in v1.
 
 ### 12.4 Observability
-`structlog` JSON logs with a request id and a redaction filter; `run_logs` for scheduled runs; the in-app agent log reads `agent_runs` and `events`; Sentry and Langfuse are optional and receive redacted data only (NFR-OBS).
+`structlog` JSON logs with a request id and a redaction filter; `run_logs` for scheduled runs; the in-app agent log reads `agent_runs` and `events`. Sentry (`observability/errors.py`, `web/src/lib/errorReports.ts`) and Langfuse (`observability/tracing.py`) are optional and off without keys. Error reports carry no user, request body, local values or trail, and text is scrubbed; traces carry counts only (D-066). `check-config` lists which features are switched on.
 
 ### 12.5 Configuration
 One module `api/app/config.py` reads environment variables with Pydantic settings, fails at start-up with a clear message listing missing names, and exposes `check-config`.

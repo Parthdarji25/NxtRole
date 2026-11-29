@@ -916,6 +916,37 @@ Verification sources for these records are listed in `docs/TECH_STACK.md`.
 
 ---
 
+## D-066 · Phase 12 build choices (uses D-004, D-019, D-023, D-031, D-035; settles a conflict)
+- **Date:** 2026-11-29 · **Status:** Accepted under the founder's instruction to work without waiting for approval
+- **Decision:**
+  1. **No AI sees email text.** The Phase 12 prompt asks for a small model to sort unclear replies. The security design (T-HOOK-4) and the
+     architecture, approved in Phase 1, forbid it, and privacy comes first (CLAUDE.md rule 4). Rules in code read every email. An unclear reply
+     becomes a suggestion ("mark it as answered?") or a line asking the owner to look. A plain "we received your application" changes nothing.
+  2. The rules read the subject **and the text** (T-HOOK-4 said subject and sender only), because FR-189 and FR-190 cannot be met without the
+     words. The text is used in memory, never stored, logged or sent anywhere. No sentence of it is kept.
+  3. A card moves on its own only for a clear rejection, or an invite with exactly one date, one time that cannot be misread and one time zone
+     (D-004). The history says "Gmail" and has Undo.
+  4. Emails are handled inside the signed request (the rules take milliseconds); there is no `classify_email` job. A request holds at most 20
+     emails and 300 KB; the script sends 5 at a time.
+  5. The script asks Google for **read-only** Gmail access (through the Gmail advanced service) and searches the last 3 days for alerts from
+     LinkedIn, Naukri and Instahyre and for mail naming up to 25 companies with an open application.
+  6. The facts kept about an email (sender domain, cut subject, time, kind, what was done) are deleted after **30 days** (the schema's 90-day
+     default is replaced; less is kept for the same use). Disconnecting deletes them at once.
+  7. **Calendar:** each sync compares interview rounds with the events made for them and changes only what differs, so Undo is followed too.
+     Events have no guests and send no emails. Sign-in uses a one-time `state`, a matching cookie and **PKCE**. The return address is built from
+     `PUBLIC_URL`, so there is no separate redirect setting. Disconnecting deletes the saved sign-in and switches it off at Google; events
+     already in the calendar stay.
+  8. Secrets that must be read back (the script key, Google's refresh token) are encrypted with `APP_ENCRYPTION_KEY` using **Fernet**
+     (AES-128 with a signature), not the AES-GCM first written in the security design: it is the library's safe ready-made recipe.
+  9. **Sentry** through `sentry-sdk` (API) and `@sentry/browser` (web), without source maps. **Langfuse** through its OpenTelemetry web address,
+     without its library: only task, prompt version, model, token counts, time and outcome are sent. Both are off until keys exist.
+  10. A **circuit breaker** (5 failures, then 2 minutes' rest) protects Calendar and tracing. AI providers keep the chain and queue of Phase 5.
+- **Why:** The written privacy design wins over the later prompt; the rest follows the Phase 12 prompt with the smallest data and access that work.
+- **Alternatives:** A model reading redacted email text (more cards sorted, but job emails often name people); a queue for emails; the full Gmail
+  scope (`GmailApp` needs it, and it can send and delete); `@sentry/nextjs` (more setup, uploads source maps).
+
+---
+
 # Where earlier wording is superseded by Phase 1 decisions
 
 Phase 1 may only change `DECISIONS.md` and `ROADMAP.md`, so the PRD and the phase prompts carried the old wording below. **Applied on 27 Nov 2026 after the founder approved Phase 1** (PRD amended in place; phase prompts 02, 05, 07, 08, 09, 10, 11, 12 and 15 edited). The tables are kept as a record of what changed.

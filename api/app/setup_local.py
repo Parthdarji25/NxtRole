@@ -9,6 +9,7 @@ import secrets
 from pathlib import Path
 
 import psycopg
+from cryptography.fernet import Fernet
 from dotenv import dotenv_values
 from psycopg import sql
 from sqlalchemy.engine import URL, make_url
@@ -98,6 +99,9 @@ def setup_local(env_file: Path, role: str = APP_ROLE) -> list[str]:
     if len(values.get("JWT_SECRET", "")) < MIN_SECRET_LENGTH:
         updates["JWT_SECRET"] = secrets.token_urlsafe(48)
         done.append("added JWT_SECRET")
+    if "APP_ENCRYPTION_KEY" not in values:
+        updates["APP_ENCRYPTION_KEY"] = Fernet.generate_key().decode()
+        done.append("added APP_ENCRYPTION_KEY")
     if updates:
         update_env_file(env_file, updates)
     return done

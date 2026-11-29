@@ -43,7 +43,7 @@ Boundaries: browser ⇄ proxy ⇄ API ⇄ database; API ⇄ AI gateway ⇄ Groq;
 | Lockout | 5 wrong attempts for one email from one address lock that pair for 15 minutes; 20 for one email lock the email (D-050). Counted in Redis, with a database copy on the user row that locks at 5 if Redis is down. Unknown emails get the same answers and similar timing. Also at most 5 sign-in attempts a minute per address (`LOGIN_RATE_PER_MINUTE`). |
 | Recovery | One-time recovery code (D-027), hashed, rate limited like sign-in, revokes all sessions, issues a new code. |
 | Transport | HTTPS only; HSTS with a long max-age; no mixed content. |
-| Encryption at rest | The host encrypts the database and storage. In addition, `refresh_token_encrypted`, `secret_encrypted` and `auth_secret` (push) use application-level AES-GCM with a key from the environment, kept separate from the database URL. |
+| Encryption at rest | The host encrypts the database and storage. In addition, Google's refresh token and the Gmail script key are encrypted by the application (Fernet: AES with a signature, D-066) with `APP_ENCRYPTION_KEY`, kept separate from the database URL. The push `auth` key is not yet (KI-081, Phase 14). |
 | Secrets | Only in `.env` (local) and Vercel/GitHub secrets (production), filled in by the owner, never in git, chat or logs. CI scans for committed secrets (see 8). |
 | Security headers | `Strict-Transport-Security`, `Content-Security-Policy` (default-src 'self'; no inline script except a nonce for the theme script; `frame-ancestors 'none'`; `connect-src` limited to our origin), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone, geolocation off), `Cross-Origin-Opener-Policy: same-origin`. Set in `proxy.ts` and the API. |
 
@@ -129,10 +129,10 @@ Tests: `test_fetcher_ssrf_and_limits_table`, `test_safe_fetch.py`, `test_source_
 
 | ID | Threat | Controls | Test, phase |
 |---|---|---|---|
-| T-HOOK-1 | Forged webhook call | HMAC-SHA256 over `timestamp + "." + body` with the founder's key (encrypted at rest); constant-time compare; key id in header | Signature tests, 12 |
-| T-HOOK-2 | Replay of a captured request | 5-minute timestamp window; message id uniqueness makes a repeat a no-op | Replay test (E-31), 12 |
-| T-HOOK-3 | Flooding | Size limit, rate limit per key, cheap rejection before any parsing | Load test, 12, 14 |
-| T-HOOK-4 | Malicious email content | Email text never stored or logged, never sent to AI in v1; rules read subject and sender domain only; the class decides the action; auto-move limited to two clear classes (D-004) | Fixture tests, 12 |
+| T-HOOK-1 | Forged webhook call | HMAC-SHA256 over `timestamp + "." + body` with the owner's key (encrypted at rest); constant-time compare; key id in header | `test_bad_requests_are_refused`, `test_a_new_key_switches_the_old_one_off` |
+| T-HOOK-2 | Replay of a captured request | 5-minute timestamp window; message id uniqueness makes a repeat a no-op | `test_a_rejection_closes_the_card_once_and_can_be_undone`, `test_bad_requests_are_refused` |
+| T-HOOK-3 | Flooding | Size limit; signature checked before the body is read as data; rate limit per key | Size tested; load test in Phase 14 |
+| T-HOOK-4 | Malicious email content | Email text never stored, logged or sent to AI; rules in code decide; a card moves only in two clear cases, with Undo (D-004, D-066); links from alerts are kept only if they are https job links and are never fetched | `test_gmail_rules.py`, `test_gmail.py` |
 | T-MCP-1 | Stolen or leaked MCP token | Prefix `nxr_live_` so secret scanners recognise it; shown once; stored as SHA-256 hash; scopes; instant revoke; rate limit; call log; expiry optional | Token tests, 11 |
 | T-MCP-2 | A tool does more than intended | Read tools only plus `save_draft_note`; never send, delete, settings or email text; schema validated | Tool allow-list test, 11 |
 | T-MCP-3 | Prompt injection through MCP results | Results are data; the client's model is outside our control, so tools return **plain text fields only** and no instructions | Review, 11 |
@@ -141,8 +141,8 @@ Tests: `test_fetcher_ssrf_and_limits_table`, `test_safe_fetch.py`, `test_source_
 
 | ID | Threat | Controls | Test, phase |
 |---|---|---|---|
-| T-OAUTH-1 | OAuth state forgery or code interception on the Calendar connection | One-time `state` bound to the session, PKCE, exact redirect URI, scope `calendar.events.owned` only, refresh token encrypted | State test, 12 |
-| T-OAUTH-2 | Calendar writes to the wrong place or invites others | Events on the owner's primary calendar, **no attendees** (so no invitations), every change in History with undo | Test, 12 |
+| T-OAUTH-1 | OAuth state forgery or code interception on the Calendar connection | One-time `state`, matched with a cookie in the same browser, PKCE, exact redirect address from `PUBLIC_URL`, scope `calendar.events.owned` only, refresh token encrypted | `test_a_sign_in_that_cannot_be_trusted_is_refused`, `test_the_saved_sign_in_is_encrypted_and_deleted_on_disconnect` |
+| T-OAUTH-2 | Calendar writes to the wrong place or invites others | Events on the owner's primary calendar, **no attendees** and `sendUpdates=none`, every change in History; undoing the round change updates the calendar | `test_a_round_is_added_changed_and_removed` |
 | T-PUSH-1 | Push to a stolen subscription or leak of content | Payloads carry a title and a link only; subscriptions per device, removed on sign-out, pruned when invalid | Test, 8 |
 | T-SRC-1 | A job source returns hostile or huge data | Parsers validate with Pydantic, caps on size and counts, timeouts | Fixture tests, 6 |
 
@@ -229,7 +229,7 @@ Tests: `test_fetcher_ssrf_and_limits_table`, `test_safe_fetch.py`, `test_source_
 | Groq: inputs and outputs not used for training | Read 28 Nov 2026: Services Agreement of June 2026, section 4.2, no training without permission; temporary logs up to 30 days unless zero data retention is on; processed in the United States. Section 2 says the services are not for consumer use: **founder to read** (KI-020). The data processing addendum has not been reviewed |
 | Groq: free limits and model names | Models re-read from Groq's documents (D-053). The free-plan limit numbers were not visible there: defaults are used until the founder reads the Limits page (KI-019) |
 | Cerebras: not used (D-024). If switched on later, terms verified first | n/a |
-| Langfuse and Sentry: off until keys exist; scrubbing rules in place before enabling | Phase 12 |
+| Langfuse and Sentry: off until keys exist; scrubbing rules in place before enabling | Done in Phase 12 (`test_observability.py`); not yet tried with real accounts (KI-079) |
 | Supabase: Data API off, row-level security on, private bucket, region noted | Phase 15 |
 
 ## 6. Mapping to standard lists
@@ -282,6 +282,16 @@ If a key or token may have leaked: revoke or rotate it first (MCP token revoke, 
 | 12 | Webhook signing, Gmail rules, OAuth with PKCE |
 | 13, 14 | Full security review, load test, dependency audit, export and delete verification |
 | 15 | Production configuration check, backup and restore drill, rotation runbook |
+
+### Phase 12: Gmail, Calendar and error reports as built
+
+- **Gmail script:** runs in the owner's Google account with read-only mail access. Anyone holding its key could post made-up emails to NxtRole
+  (which could close a card, with Undo), but could read nothing. A new key stops the old one at once. The key is shown once.
+- **Webhook:** no sign-in token; the signature is the lock. Without a valid one nothing is parsed or stored.
+- **Calendar:** the narrowest scope that writes events; the sign-in is deleted and revoked on disconnect.
+- **Error reports:** Sentry receives the error type and scrubbed message, no user, body, cookies, local values or trail. In the browser the
+  page's security policy allows the Sentry address only when one is configured.
+- **Traces:** Langfuse receives task, prompt version, model, token counts, time and outcome. No prompt or answer text.
 
 ## Phase 3 note: what the web app does today
 

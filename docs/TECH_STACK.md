@@ -64,8 +64,9 @@ Everything else in ROADMAP C is kept.
 | Resume text | pypdf, python-docx | 7.1.1, 1.2.0 | 3.10+ | Read PDF and Word resumes | pdfplumber (not needed), resume-parser packages |
 | PDF export from HTML | WeasyPrint | **to verify in Phase 10** | | Makes the PDF in the worker; no browser needed | A headless browser (heavy) |
 | Logging | structlog | 26.1.0 | 3.10+ | Structured logs, easy to redact | |
-| Errors | sentry-sdk | 3.0.1 | | Optional; off until a key exists | |
-| AI tracing | langfuse | 5.2.0 | 3.11+ | Optional; off until keys exist; receives redacted data only | |
+| Errors | sentry-sdk | 2.75.0 | 3.10+ | Optional; off until a key exists; scrubbed (D-066) | |
+| Encryption | cryptography (Fernet) | see `api/uv.lock` | 3.10+ | Encrypts the script key and Google's refresh token | Writing our own |
+| AI tracing | Langfuse's OpenTelemetry address, sent with httpx | no library | - | Optional; off until keys exist; counts only (D-066) | The langfuse library |
 | Tests | pytest, pytest-asyncio | 9.2.0, 1.5.0 | | | |
 | Lint, types | ruff, mypy | 0.17.6, 2.4.1 | | | |
 | Browser tests | Playwright (Python not used; JS version below) | | | | |
@@ -93,7 +94,7 @@ Notes:
 | End-to-end and visual | Playwright | 1.65.1 | Chromium, Firefox, WebKit; desktop and phone sizes | |
 | Accessibility tests | @axe-core/playwright | 4.14.1 | WCAG checks inside browser tests | |
 | Lint | ESLint | 10.15.0 | | |
-| Errors | @sentry/nextjs | 11.19.0 | Optional; off until a key exists | |
+| Errors | @sentry/browser | 10.78.0 | Optional; loaded only when an address is set; no source maps (D-066) | @sentry/nextjs |
 
 ## 5. Data, hosting and services
 

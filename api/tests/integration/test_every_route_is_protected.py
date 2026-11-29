@@ -30,6 +30,9 @@ OPEN = {
     ("post", "/api/auth/logout"),
     # This one needs the short-lived pass for that one file instead (D-029).
     ("put", "/api/files/{file_id}/content"),
+    # These two need a signature of the owner's Gmail key, or Google's one-time state.
+    ("post", "/api/webhooks/gmail"),
+    ("get", "/api/integrations/calendar/callback"),
 }
 
 

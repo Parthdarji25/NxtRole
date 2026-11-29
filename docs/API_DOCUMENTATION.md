@@ -453,19 +453,26 @@ Changes only through proposals (D-065). Rows are the signed-in person's own.
 | `search_notes` `{query}` | `read:notes` | The owner's notes |
 | `save_draft_note` `{title, text}` | `write:draft` | A Studio draft; nothing else changes |
 
-### Gmail script and Google Calendar (Phase 12)
+### Gmail script and Google Calendar (Phase 12, built)
 
-The webhook is signed; no sign-in token is involved.
+The webhook is signed with the script's key; no sign-in token is involved. The signature is HMAC-SHA256 of `time + "." + body`, in headers
+`X-NxtRole-Key`, `X-NxtRole-Time` (seconds) and `X-NxtRole-Signature`.
 
-| ID | Method and path | Auth | Request | Response | Errors | Tables | Phase |
-|---|---|---|---|---|---|---|---|
-| INTEG-1 | `GET /api/integrations/gmail` | user | none | Script text (with key id, never the secret after creation), status, last run, count | - | integration_keys, inbound_emails | Phase 12 |
-| INTEG-2 | `POST /api/integrations/gmail/key` | user | none | New key shown once; the old one is revoked | - | integration_keys | Phase 12 |
-| INTEG-3 | `POST /api/webhooks/gmail` | webhook (HMAC-SHA256 + timestamp) | Signed JSON with `message_id`, sender domain, subject, received time, class hint | 202 | `invalid_signature` 401, `stale_timestamp` 401, `too_large` 413, `rate_limited` 429 | integration_keys, inbound_emails, background_jobs | Phase 12 |
-| INTEG-4 | `GET /api/integrations/calendar` | user | none | Connection status (`connected`, `needs_reconnect`, `disconnected`) | - | oauth_connections | Phase 12 |
-| INTEG-5 | `POST /api/integrations/calendar/connect` | user | none | `{authorization_url}` with a one-time `state` | - | oauth_connections | Phase 12 |
-| INTEG-6 | `GET /api/integrations/calendar/callback` | user (state check) | `code`, `state` | Connection saved (refresh token encrypted); redirect to Settings | `invalid_state` 400, `scope_denied` 400 | oauth_connections, events | Phase 12 |
-| INTEG-7 | `DELETE /api/integrations/calendar` | user | none | 204; tokens deleted | - | oauth_connections, events | Phase 12 |
+| ID | Method and path | Request | Response and rules | Errors |
+|---|---|---|---|---|
+| INTEG-1 | `GET /api/integrations/gmail?application_id=` | - | `set_up`, `connected`, last run and count, up to 20 recent email facts | - |
+| INTEG-2 | `POST /api/integrations/gmail/key` | - | `201` `{script, manifest}`; the key is shown **only here**; the old one stops at once; 10 an hour | `not_set_up` 503 (no encryption key) |
+| INTEG-2b | `DELETE /api/integrations/gmail` | - | `204`; key switched off and email facts deleted | - |
+| INTEG-2c | `POST /api/integrations/gmail/emails/{id}/choose` | `{application_id}` | `204`; makes a suggestion for the chosen card | `validation_error` 422, `not_found` 404 |
+| INTEG-2d | `POST /api/integrations/gmail/emails/{id}/done` | - | `204`; marked as looked at | `not_found` 404 |
+| INTEG-3 | `POST /api/webhooks/gmail` | `{ping?, emails: [{message_id, from_domain, subject, received_at, text}]}`; at most 20 and 300 KB | `202` `{ok, processed, query}`; a repeated message does nothing; 120 calls an hour per key | `invalid_signature` 401, `stale_timestamp` 401 (over 5 minutes), `too_large` 413, `validation_error` 422, `rate_limited` 429 |
+| INTEG-4 | `GET /api/integrations/calendar` | - | `{set_up, status, problem, synced_at, events}`; status `connected`, `needs_reconnect`, `disconnected` | - |
+| INTEG-5 | `POST /api/integrations/calendar/connect` | - | `{url}` to Google, with a one-time state (10 minutes), PKCE and a cookie; 10 an hour | `not_set_up` 503 |
+| INTEG-6 | `GET /api/integrations/calendar/callback` | `state`, `code` from Google | Always a redirect to Settings with `calendar=connected` or `failed` | - |
+| INTEG-6b | `POST /api/integrations/calendar/sync` | - | `202`; syncs after answering; 10 per 10 minutes | `rate_limited` 429 |
+| INTEG-7 | `DELETE /api/integrations/calendar` | - | `204`; sign-in deleted and switched off at Google; events stay | - |
+
+Pipeline cards also return `moved_by_gmail` and `gmail_waiting`.
 
 ### Background jobs and commands (no HTTP route)
 

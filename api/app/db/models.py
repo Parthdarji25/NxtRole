@@ -12,6 +12,7 @@ from app.documents.models import Document, DocumentVersion
 from app.files.models import File
 from app.followups.models import FollowUpDraft
 from app.history.models import Event, Proposal
+from app.integrations.models import CalendarEvent, InboundEmail, IntegrationKey, OauthConnection
 from app.jobs.models import Job, JobContactKey, JobSighting, UserJobState
 from app.matching.models import EvalLabel, EvalRun, JobScore, ProfileEmbedding
 from app.network.models import Contact
@@ -37,6 +38,7 @@ __all__ = [
     "Application",
     "BackgroundJob",
     "Brief",
+    "CalendarEvent",
     "Chat",
     "ChatMessage",
     "CoachAdvice",
@@ -52,6 +54,8 @@ __all__ = [
     "File",
     "FollowUpDraft",
     "IdempotencyKey",
+    "InboundEmail",
+    "IntegrationKey",
     "InterviewLog",
     "InterviewQuestion",
     "Job",
@@ -63,6 +67,7 @@ __all__ = [
     "MockInterview",
     "NoteChunk",
     "Notification",
+    "OauthConnection",
     "OfferLetter",
     "PreparePlan",
     "ProfileEmbedding",

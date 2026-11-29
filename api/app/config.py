@@ -9,6 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from cryptography.fernet import Fernet
 from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -83,6 +84,22 @@ class Settings(BaseSettings):
     # A contact for the push services: "mailto:..." or a web address.
     vapid_subject: str | None = None
 
+    # The address people use NxtRole at: the Gmail script posts to it and Google sends the
+    # calendar sign-in back to it.
+    public_url: str = "http://localhost:3000"
+    # Encrypts the few secrets NxtRole must be able to read again, such as the Gmail
+    # script's key and the calendar token. Made by "app.cli setup-local" (D-066).
+    app_encryption_key: SecretStr | None = None
+    # Google Calendar, from your own Google Cloud project. Off without both.
+    google_oauth_client_id: str | None = None
+    google_oauth_client_secret: SecretStr | None = None
+    # Error reports (optional). Nothing personal is sent.
+    sentry_dsn: SecretStr | None = None
+    # AI call tracing (optional): model, tokens and time only, never any text.
+    langfuse_public_key: str | None = None
+    langfuse_secret_key: SecretStr | None = None
+    langfuse_host: str = "https://cloud.langfuse.com"
+
     # Used only by the automated tests (the owner of the test database).
     test_database_url: SecretStr | None = None
     test_redis_url: SecretStr | None = None
@@ -106,6 +123,23 @@ class Settings(BaseSettings):
     def check_jwt_secret(cls, value: SecretStr | None) -> SecretStr | None:
         if value is not None and len(value.get_secret_value()) < MIN_SECRET_LENGTH:
             raise ValueError(f"must be at least {MIN_SECRET_LENGTH} characters long")
+        return value
+
+    @field_validator("public_url", "langfuse_host")
+    @classmethod
+    def check_web_address(cls, value: str) -> str:
+        if not value.startswith(("https://", "http://localhost", "http://127.0.0.1")):
+            raise ValueError("must start with https:// (http:// only for this computer)")
+        return value.rstrip("/")
+
+    @field_validator("app_encryption_key")
+    @classmethod
+    def check_encryption_key(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is not None:
+            try:
+                Fernet(value.get_secret_value())
+            except ValueError:
+                raise ValueError(f"is not a key made by setup-local. {SETUP_HINT}") from None
         return value
 
     def require_jwt_secret(self) -> str:

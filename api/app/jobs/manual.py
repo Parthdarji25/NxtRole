@@ -79,7 +79,7 @@ async def read_link(
     return fields, host
 
 
-def _draft(wanted: AddJob, now: datetime) -> JobDraft:
+def draft_of(wanted: AddJob, now: datetime) -> JobDraft:
     posting = Posting(
         external_id=str(uuid.uuid4()),
         title=wanted.title,
@@ -99,7 +99,7 @@ def _draft(wanted: AddJob, now: datetime) -> JobDraft:
 async def add(db: AsyncSession, user_id: uuid.UUID, wanted: AddJob) -> Job:
     now = datetime.now(UTC)
     company = await companies.named(db, wanted.company)
-    draft = _draft(wanted, now)
+    draft = draft_of(wanted, now)
     same = (
         # Row-level security limits this to shared jobs and the owner's own.
         select(Job)

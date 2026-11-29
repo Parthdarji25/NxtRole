@@ -4,12 +4,13 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict
 
 from app.core.deps import CurrentUser
 from app.core.pagination import DEFAULT_LIMIT, Cursor, Limit, Page
 from app.history import repository, service
+from app.integrations.calendar.sync import after_change
 
 router = APIRouter(prefix="/api", tags=["history"])
 
@@ -75,7 +76,7 @@ async def history(
     return Page(items=[EventOut.model_validate(row) for row in rows], next_cursor=next_cursor)
 
 
-@router.post("/events/{event_id}/undo", response_model=Undone)
+@router.post("/events/{event_id}/undo", response_model=Undone, dependencies=[Depends(after_change)])
 async def undo(event_id: uuid.UUID, current: CurrentUser) -> Undone:
     event = await service.undo(current.db, current.user.id, event_id)
     return Undone(event_id=event.id)
@@ -94,7 +95,11 @@ async def proposals(
     return Page(items=[ProposalOut.model_validate(row) for row in rows], next_cursor=next_cursor)
 
 
-@router.post("/proposals/{proposal_id}/approve", response_model=Approved)
+@router.post(
+    "/proposals/{proposal_id}/approve",
+    response_model=Approved,
+    dependencies=[Depends(after_change)],
+)
 async def approve(
     proposal_id: uuid.UUID, current: CurrentUser, body: Approval | None = None
 ) -> Approved:

@@ -65,6 +65,7 @@ async def api(
     source_client: JsonGetter | None = None,
     fetch_page: FetchPage | None = None,
     embedder: Embedder | None = None,
+    google: httpx.AsyncClient | None = None,
     **changes: Any,
 ) -> AsyncIterator[httpx.AsyncClient]:
     """The app as a browser sees it. One trusted forwarder, so a test can pick its address
@@ -77,6 +78,7 @@ async def api(
         fetch_page=fetch_page,
         # Never the real model: tests download nothing.
         embedder=embedder or WordEmbedder(),
+        google=google,
     )
     # Secure cookies are only sent to secure addresses.
     async with running_client(app, base_url="https://test") as client:

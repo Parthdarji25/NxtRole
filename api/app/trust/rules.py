@@ -17,7 +17,7 @@ from typing import Literal
 
 from app.ai.privacy import EMAIL, PHONE
 
-RULES_VERSION = "2026-11-28.2"
+RULES_VERSION = "2026-11-29.1"
 
 Status = Literal["pass", "warn", "fail"]
 Level = Literal["high", "check", "risky"]
@@ -77,6 +77,8 @@ class JobFacts:
     salary_min_inr: int | None = None
     salary_max_inr: int | None = None
     experience_min: int | None = None
+    # Seen only in a job alert email (FR-191).
+    from_alert: bool = False
 
 
 def sentences(text: str) -> Iterator[str]:
@@ -285,6 +287,13 @@ def on_company_board(facts: JobFacts) -> Signal:
             "pass",
             "On the company's own job board",
             fact="Read from the company's public job board",
+        )
+    if facts.from_alert:
+        return Signal(
+            "company_page",
+            "warn",
+            "Found in one alert email",
+            fact="Seen only in a job alert email, not on a company job board",
         )
     return Signal(
         "company_page",

@@ -45,6 +45,12 @@ function CardButton({
         {card.next}
       </span>
       {card.reapplied && <span className="kicker text-[11px] text-blue">Reapplied · linked</span>}
+      {card.moved_by_gmail && (
+        <span className="kicker text-[11px] text-blue">Moved by Gmail · undo inside</span>
+      )}
+      {Boolean(card.gmail_waiting) && (
+        <span className="kicker text-[11px] text-amber">From Gmail · needs you</span>
+      )}
     </button>
   );
 }

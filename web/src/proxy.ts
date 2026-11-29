@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { buildContentSecurityPolicy } from "@/lib/csp";
+import { reportOrigin } from "@/lib/errorReports";
 
 /** Gives every page request its own nonce and content security policy. */
 export function proxy(request: NextRequest) {
@@ -10,6 +11,7 @@ export function proxy(request: NextRequest) {
     isDevelopment: process.env.NODE_ENV === "development",
     isHttps:
       request.nextUrl.protocol === "https:" || request.headers.get("x-forwarded-proto") === "https",
+    reportOrigin: reportOrigin(),
   });
 
   // Next.js reads the nonce from the request headers and puts it on its own scripts.

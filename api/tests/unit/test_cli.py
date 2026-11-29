@@ -45,3 +45,22 @@ async def test_check_config_explains_unreachable_services(
     assert "[FAIL] redis" in output
     assert "wsl docker compose up -d" in output
     assert "not-a-real-password" not in output
+
+
+async def test_check_config_says_what_is_off_without_showing_values(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        f"DATABASE_URL={unreachable_database_url()}\nREDIS_URL={unreachable_redis_url()}\n"
+        "GROQ_API_KEY=gsk_hidden_value\nSENTRY_DSN=https://hidden@example.invalid/1\n",
+        encoding="utf-8",
+    )
+
+    await check_config(env_file)
+
+    output = capsys.readouterr().out
+    assert "Zero Data Retention" in output
+    assert "GOOGLE_OAUTH_CLIENT_ID" in output
+    assert "Error reports: on" in output
+    assert "hidden" not in output.replace("set (hidden)", "")

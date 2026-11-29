@@ -43,7 +43,7 @@ The step-by-step guide is in [README.md](../README.md) sections 1 to 3. Summary:
 | 5 | **Cerebras** | Optional backup (off, D-024) | Trial credit needs a card | not planned | `api/.env`: `CEREBRAS_API_KEY` (leave empty) | Only if you decide to enable it later |
 | 6 | **VAPID keys** (web push) | Phone alerts | Free (generated on your laptop) | 8 | `api/.env`: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`; `web/.env.local`: `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | A command generates the pair; the private key never leaves secrets |
 | 7 | **App secrets** (generated on your laptop) | JWT signing; data encryption later | Free | 4 (done by `setup-local`) | `api/.env`: `JWT_SECRET`; `APP_ENCRYPTION_KEY` from Phase 12 | Long random values; different for local and production |
-| 8 | **Google Cloud project** with an OAuth client (testing mode) | Calendar connection (D-023, D-031) | Free | 12 | `api/.env`: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI` | Add yourself as the test user; scope `calendar.events.owned` only |
+| 8 | **Google Cloud project** with an OAuth client (testing mode) | Calendar connection (D-023, D-031) | Free | 12 | `api/.env`: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | Add yourself as the test user; scope `calendar.events.owned` only. Steps in section "Phase 12" |
 | 9 | **Google Apps Script** (in your own account) | Gmail script (D-019) | Free | 12 | The script holds the key id and secret that NxtRole shows you once | Created from Settings > Connections |
 | 10 | **Sentry** | Error reports | Free, optional | 12 | `api/.env`: `SENTRY_DSN`; `web/.env.local`: `NEXT_PUBLIC_SENTRY_DSN` | Off until set; scrubbing rules first |
 | 11 | **Langfuse** | AI call tracing | Free, optional | 12 | `api/.env`: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST` | Off until set; redacted data only |
@@ -67,7 +67,8 @@ Every setting comes from environment variables through **one module** (`api/app/
 | AI | `GROQ_API_KEY`, `GROQ_ZDR_CONFIRMED_ON`; optional `AI_MAIN_MODEL`, `AI_SMALL_MODEL`, `AI_JUDGE_MODEL`, `AI_REQUESTS_PER_MINUTE`, `AI_REQUESTS_PER_DAY`, `AI_TOKENS_PER_MINUTE`, `AI_TOKENS_PER_DAY` |
 | Sources | none: the three job boards need no key |
 | Push | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` |
-| Google | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI` |
+| Google | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` |
+| Address | `PUBLIC_URL` (the web address you open; default `http://localhost:3000`; used by the Gmail script and Google's return) |
 | Scheduling | `GITHUB_DISPATCH_TOKEN`, `GITHUB_REPOSITORY`, `SCHEDULE_QUIET_START`, `SCHEDULE_QUIET_END` |
 | Observability | `SENTRY_DSN`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST` |
 | Web (public, safe in a browser) | `NEXT_PUBLIC_API_BASE`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `NEXT_PUBLIC_SENTRY_DSN` |
@@ -158,3 +159,27 @@ Every setting comes from environment variables through **one module** (`api/app/
 - Production (Phase 15): the web app forwards `/mcp` to the API; check that the host streams server-sent events and allows answers of up to a
   few minutes (KI-071).
 
+## Phase 12: after updating
+
+1. In `api/`: `uv sync`, then `uv run python -m app.cli setup-local` (adds `APP_ENCRYPTION_KEY` to `api/.env` if missing), then
+   `uv run alembic upgrade head` (migration `0013`). In `web/`: `pnpm install`. Restart both servers.
+2. `uv run python -m app.cli check-config` now ends with a "Features" list: what is on, and what each missing one needs.
+
+Everything below is optional. NxtRole works without it.
+
+**Gmail script.** The script runs on Google's computers, so it can only reach NxtRole at a **public https address**: set `PUBLIC_URL` to it
+(after Phase 15, your Vercel address). A `localhost` address cannot be reached. Then Settings, Connections, "Show my script", and follow the
+steps on screen at script.google.com (including pasting the manifest and switching on the Gmail service it lists).
+
+**Google Calendar** (works locally too):
+1. console.cloud.google.com: create a project; enable the **Google Calendar API**.
+2. Set up the consent screen as **External**, leave it in **Testing**, and add your own address as a test user.
+3. Create an **OAuth client** of type *Web application*. Authorised redirect address: `PUBLIC_URL` followed by
+   `/api/integrations/calendar/callback` (locally `http://localhost:3000/api/integrations/calendar/callback`).
+4. Put the client id and secret in `api/.env` as `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`. Restart, then Settings,
+   Connections, "Connect Google Calendar". Open NxtRole at exactly the `PUBLIC_URL` address, or the sign-in is refused.
+   In testing mode Google may ask you to reconnect after about a week.
+
+**Sentry:** create a project for the API and one for the web (or use one), then set `SENTRY_DSN` (`api/.env`) and
+`NEXT_PUBLIC_SENTRY_DSN` (`web/.env.local`).
+**Langfuse:** set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and, if not the default EU cloud, `LANGFUSE_HOST`.

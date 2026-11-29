@@ -7,6 +7,7 @@ an answer of the required shape, asking again at most twice.
 
 import asyncio
 import copy
+import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, replace
 from typing import Any
@@ -32,6 +33,7 @@ from app.ai.transport import (
 from app.ai.usage import Used
 from app.config import Settings
 from app.core.errors import AppError
+from app.observability.tracing import Call, Tracer
 
 MAX_ANSWER_ATTEMPTS = 3  # the first try and two retries
 MAX_UNAVAILABLE_ATTEMPTS = 2
@@ -182,12 +184,31 @@ class Gateway:
         settings: Settings,
         record_usage: RecordUsage,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        tracer: Tracer | None = None,
     ) -> None:
+        self.tracer = tracer or Tracer(settings)
         self.transport = transport
         self.budget = budget
         self.settings = settings
         self.record_usage = record_usage
         self.sleep = sleep
+
+    def _trace(
+        self, request: ChatRequest, model: str, started: int, used: tuple[int, int], outcome: str
+    ) -> None:
+        """Counts only: never what was asked or answered."""
+        self.tracer.later(
+            Call(
+                purpose=request.prompt.split("@")[0],
+                prompt=request.prompt,
+                model=model,
+                tokens_in=used[0],
+                tokens_out=used[1],
+                started_ns=started,
+                ended_ns=time.time_ns(),
+                outcome=outcome,
+            )
+        )
 
     async def run[Output: BaseModel](
         self,
@@ -272,6 +293,7 @@ class Gateway:
             shown = False
             tokens_in = tokens_out = written = 0
             failure: TransportError | None = None
+            started = time.time_ns()
             try:
                 async for part in self.transport.stream(replace(request, model=model)):
                     tokens_in = part.tokens_in or tokens_in
@@ -296,6 +318,8 @@ class Gateway:
                     )
                 else:
                     await self.budget.release(model, slot.reservation)
+            outcome = "ok" if failure is None and written else "unavailable"
+            self._trace(request, model, started, (tokens_in, tokens_out), outcome)
             if failure is None and written:
                 if held:
                     yield str(redaction.restore(held)) if redaction else held
@@ -355,15 +379,18 @@ class Gateway:
                 continue
 
             reply: ChatReply | None = None
+            started = time.time_ns()
             try:
                 reply = await self.transport.complete(current)
             except RateLimited as error:
+                self._trace(request, model, started, (0, 0), "rate_limited")
                 await self.budget.release(model, slot.reservation)
                 await self.budget.pause(model, error.retry_after)
                 await self.record_usage(model, Used(rate_limited=1))
                 log.warning("ai_rate_limited", model=model)
                 return error.retry_after
             except Unavailable as error:
+                self._trace(request, model, started, (0, 0), "unavailable")
                 await self.budget.release(model, slot.reservation)
                 await self.record_usage(model, Used(errors=1))
                 log.warning("ai_unavailable", model=model, reason=str(error))
@@ -396,10 +423,12 @@ class Gateway:
                         for item in error.errors(include_input=False, include_url=False)[:5]
                     )
                 else:
+                    self._trace(request, model, started, (tokens_in, tokens_out), "ok")
                     await self.record_usage(
                         model, Used(requests=1, tokens_in=tokens_in, tokens_out=tokens_out)
                     )
                     return value
+            self._trace(request, model, started, (tokens_in, tokens_out), "bad_answer")
             await self.record_usage(
                 model, Used(requests=1, tokens_in=tokens_in, tokens_out=tokens_out, errors=1)
             )

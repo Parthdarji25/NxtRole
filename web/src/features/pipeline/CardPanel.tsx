@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/field";
 import { FormProblem } from "@/components/ui/form-problem";
+import { CardEmails } from "@/features/integrations/CardEmails";
 import { cn } from "@/lib/cn";
 import { mediumDate, TIME_ZONE } from "@/lib/dates";
 
@@ -515,6 +516,9 @@ export function CardPanel({
         <>
           {!conflict && <FormProblem>{problem}</FormProblem>}
           <Moves card={card} actions={actions} busy={busy} open={open} />
+          {(card.moved_by_gmail || Boolean(card.gmail_waiting)) && (
+            <CardEmails applicationId={card.id} />
+          )}
           {card.offer && (
             <OfferBox
               card={card}

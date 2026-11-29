@@ -56,6 +56,10 @@ export type Card = {
   rounds: Round[];
   offer: Offer | null;
   closings: CloseReason[];
+  /** The newest change came from an email, and can still be undone. */
+  moved_by_gmail?: boolean;
+  /** Emails about this card that wait for the owner. */
+  gmail_waiting?: number;
 };
 
 export type Board = {
